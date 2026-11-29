@@ -49,17 +49,16 @@ describe('Bubble Balloon', () => {
     expect(bubble).not.toContain('<ellipse');
     expect(bubble).not.toContain('<path');
 
-    // Shares the outline and shine styling of the other balloons
-    expect(defaultBalloon).toContain('stroke="rgb(30, 40, 90)"');
+    // Keeps the shared dash pattern and shine, with the original bubble border color
     expect(defaultBalloon).toContain('stroke-dasharray="4 10 4 12 200"');
-    expect(bubble).toContain('stroke="rgb(30, 40, 90)"');
     expect(bubble).toContain('stroke-dasharray="4 10 4 12 200"');
+    expect(bubble).toContain('stroke="#87CEEB"');
     expect(bubble).toContain('stroke="rgb(255, 240, 240)"');
     expect(bubble).toContain('stroke-dasharray="21 100"');
 
     // Bubble-specific colors
-    expect(bubble).toContain('#E0F6FF');
-    expect(bubble).toContain('#87CEEB');
+    expect(bubble).toContain('stop-color: #E0F6FF');
+    expect(bubble).toContain('stop-color: #87CEEB');
   });
 
   test('Bubble artwork is translucent', () => {
@@ -68,10 +67,6 @@ describe('Bubble Balloon', () => {
       (match) => Number(match[1])
     );
 
-    expect(opacities).toHaveLength(2);
-    opacities.forEach((opacity) => {
-      expect(opacity).toBeGreaterThan(0);
-      expect(opacity).toBeLessThan(1);
-    });
+    expect(opacities).toEqual([0.5, 0.3]);
   });
 });

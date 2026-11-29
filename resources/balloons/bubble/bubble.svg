@@ -2,8 +2,8 @@
     xmlns:xlink="http://www.w3.org/1999/xlink">
     <defs>
         <linearGradient id="bubbleGradient" x1="0%" y1="0%" x2="60%" y2="100%">
-            <stop offset="0%" style="stop-color: #E0F6FF; stop-opacity: 0.35" />
-            <stop offset="70%" style="stop-color: #87CEEB; stop-opacity: 0.15" />
+            <stop offset="0%" style="stop-color: #E0F6FF; stop-opacity: 0.5" />
+            <stop offset="70%" style="stop-color: #87CEEB; stop-opacity: 0.3" />
         </linearGradient>
     </defs>
     <!-- Bubble -->
@@ -12,7 +12,7 @@
         cy="64"
         r="56"
         fill="url(#bubbleGradient)"
-        stroke="rgb(30, 40, 90)"
+        stroke="#87CEEB"
         stroke-width="4px"
         stroke-dasharray="4 10 4 12 200"
         stroke-dashoffset="0"
