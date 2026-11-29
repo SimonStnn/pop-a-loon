@@ -38,27 +38,40 @@ describe('Bubble Balloon', () => {
     expect(balloon.options).toHaveProperty('swingOffset');
   });
 
-  test('Bubble artwork shares the silhouette of the default balloon', () => {
+  test('Bubble artwork is a round bubble without a knot or string', () => {
     const bubble = artwork('bubble', 'bubble.svg');
     const defaultBalloon = artwork('default', 'balloon.svg');
 
     expect(bubble).toContain('viewBox="0 0 128 128"');
-    [
-      'M 64 88.5 m 1 0 q -2 1.5 -1 5 q 3 7.5 1 15 q -3 5 -1 12',
-      'M 64 77 l -8 8 q 8 6 16 0 Z',
-    ].forEach((pathData) => {
-      expect(defaultBalloon).toContain(pathData);
-      expect(bubble).toContain(pathData);
-    });
-    ['cx="64"', 'cy="42"', 'rx="30"', 'ry="35"'].forEach((coordinate) => {
-      expect(bubble).toContain(coordinate);
-    });
+    expect(bubble).toContain('cx="64"');
+    expect(bubble).toContain('cy="64"');
+    expect(bubble).toContain('r="56"');
+    expect(bubble).not.toContain('<ellipse');
+    expect(bubble).not.toContain('<path');
+
+    // Shares the outline and shine styling of the other balloons
+    expect(defaultBalloon).toContain('stroke="rgb(30, 40, 90)"');
+    expect(defaultBalloon).toContain('stroke-dasharray="4 10 4 12 200"');
     expect(bubble).toContain('stroke="rgb(30, 40, 90)"');
     expect(bubble).toContain('stroke-dasharray="4 10 4 12 200"');
+    expect(bubble).toContain('stroke="rgb(255, 240, 240)"');
     expect(bubble).toContain('stroke-dasharray="21 100"');
 
     // Bubble-specific colors
     expect(bubble).toContain('#E0F6FF');
     expect(bubble).toContain('#87CEEB');
+  });
+
+  test('Bubble artwork is translucent', () => {
+    const bubble = artwork('bubble', 'bubble.svg');
+    const opacities = [...bubble.matchAll(/stop-opacity:\s*([\d.]+)/g)].map(
+      (match) => Number(match[1])
+    );
+
+    expect(opacities).toHaveLength(2);
+    opacities.forEach((opacity) => {
+      expect(opacity).toBeGreaterThan(0);
+      expect(opacity).toBeLessThan(1);
+    });
   });
 });
