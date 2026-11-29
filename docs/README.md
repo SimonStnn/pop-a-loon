@@ -28,6 +28,7 @@
   - [Adding a balloon](#adding-a-balloon)
 - [Architecture](#architecture)
 - [Balloon spawn chances](#balloon-spawn-chances)
+- [Balloon details](#balloon-details)
 - [Inheritance Tree](#inheritance-tree)
 - [Abstract balloon class](#abstract-balloon-class)
 - [Balloons](#balloons)
@@ -285,6 +286,25 @@ title Balloon spawn chances
    "Christmas": 0.3
 ```
 
+## Balloon details
+
+The Discovery page links each discovered balloon to a detail page showing its
+pop reward, seasonal availability and short description. The backend serves
+this metadata from `GET /api/configuration/balloons`; the extension keeps the
+same values on the balloon classes as a local fallback.
+
+| Balloon   | Reward | Season                            | Description                                                                |
+| --------- | ------ | --------------------------------- | -------------------------------------------------------------------------- |
+| Default   | +1     | All year                          | The classic balloon. It drifts gently upward and pops with a simple click. |
+| Confetti  | +1     | All year                          | A party balloon that showers confetti when popped.                         |
+| Gold      | +1     | All year                          | A rare, oversized balloon that stands out from the crowd.                  |
+| Splitter  | +1     | All year                          | Pop it and it splits into two smaller balloons, up to two generations.     |
+| Christmas | +1     | Nov 15 – Dec 30 (Europe/Brussels) | A festive holiday balloon with its own pop sound and a burst of snow.      |
+| Fast      | +1     | All year                          | A speedy balloon that rises much faster than the others.                   |
+| Ghost     | +1     | All year                          | A spooky balloon that sways widely and fades in and out.                   |
+| Disco     | +1     | All year                          | A colorful balloon that spins and glows like a dance floor.                |
+| Bubble    | +1     | All year                          | A lightweight bubble with a gentle sway and its own pop sound.             |
+
 ## Inheritance Tree
 
 ```mermaid
@@ -335,4 +355,3 @@ These properties and methods **must** be implemented in the child classes.
 
 > [!IMPORTANT]
 > The `element` is the html element that will be added to the DOM after the balloon is built.
-

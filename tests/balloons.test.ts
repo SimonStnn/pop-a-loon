@@ -77,6 +77,22 @@ describe('Balloons', () => {
     });
   });
 
+  test("all balloons' value is a positive number", () => {
+    balloonNames.forEach((name) => {
+      const BalloonClass = balloons[balloonName(name)];
+      expect(typeof BalloonClass.value).toBe('number');
+      expect(BalloonClass.value).toBeGreaterThan(0);
+    });
+  });
+
+  test("all balloons' description is a non-empty string", () => {
+    balloonNames.forEach((name) => {
+      const BalloonClass = balloons[balloonName(name)];
+      expect(typeof BalloonClass.description).toBe('string');
+      expect(BalloonClass.description?.length).toBeGreaterThan(0);
+    });
+  });
+
   test('all balloons have a corresponding test file', () => {
     balloonNames.forEach((name) => {
       const testName = `${name}.test.ts`;

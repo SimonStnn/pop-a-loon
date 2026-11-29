@@ -1,5 +1,5 @@
-import * as Balloons from '@/balloons';
 import { LogLevelNumbers } from '@/managers/log';
+import type { Season } from '@/balloon';
 
 //
 // * Config types
@@ -60,6 +60,14 @@ export type RemoteConfig = {
   };
 };
 
+/** Display metadata for a balloon type. The remote value (when present) wins. */
+export type BalloonMetadata = {
+  name: BalloonName;
+  value: number;
+  season?: Season;
+  description?: string;
+};
+
 export type RemoteResponse = {
   user: User;
   recoveryCode: {
@@ -75,6 +83,9 @@ export type RemoteResponse = {
     version: string;
   };
   configuration: RemoteConfig;
+  balloons: {
+    balloons: BalloonMetadata[];
+  };
   spawnToken: {
     serverTime: number;
     spawnToken: string;
@@ -105,6 +116,7 @@ export type RemoteResponse = {
 export type Endpoint =
   | '/status'
   | '/configuration'
+  | '/configuration/balloons'
   | '/configuration/spawn-token'
   | '/user/new'
   | '/user/recovery-code'
@@ -243,6 +255,8 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
       },
     },
     '/user/count/increment': {},
+    // Provided lazily by the proxy below to avoid an import cycle at init.
+    '/configuration/balloons': null as any,
     '/configuration/spawn-token': {
       serverTime: Date.now(),
       spawnToken: 'dev-token-' + Math.random().toString(36).slice(2),
@@ -285,6 +299,20 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
   },
   {
     get: function (target, prop, receiver) {
+      if (prop === '/configuration/balloons') {
+        // Loaded lazily because the balloon classes import this module.
+        const Balloons = require('@/balloons') as typeof import('@/balloons');
+        return {
+          balloons: Object.entries(Balloons).map(
+            ([exportName, BalloonClass]) => ({
+              name: exportName.toLowerCase() as BalloonName,
+              value: BalloonClass.value ?? 1,
+              ...(BalloonClass.season ? { season: BalloonClass.season } : {}),
+              description: BalloonClass.description ?? '',
+            })
+          ),
+        };
+      }
       if (prop === '/user/count/increment') {
         return {
           id: dev_user.id,
@@ -304,7 +332,7 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
 export const BalloonContainerId = 'balloon-container';
 
 export type BalloonInstance = InstanceType<
-  (typeof Balloons)[keyof typeof Balloons]
+  (typeof import('@/balloons'))[keyof typeof import('@/balloons')]
 >;
 export type BalloonName = BalloonInstance['name'];
 
