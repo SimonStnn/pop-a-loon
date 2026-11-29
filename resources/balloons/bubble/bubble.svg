@@ -14,7 +14,7 @@
         fill="url(#bubbleGradient)"
         stroke="#87CEEB"
         stroke-width="4px"
-        stroke-dasharray="4 10 4 12 200"
+        stroke-dasharray="14 12 8 12 4 8 295"
         stroke-dashoffset="0"
         stroke-linecap="round"
     />

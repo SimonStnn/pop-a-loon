@@ -40,7 +40,6 @@ describe('Bubble Balloon', () => {
 
   test('Bubble artwork is a round bubble without a knot or string', () => {
     const bubble = artwork('bubble', 'bubble.svg');
-    const defaultBalloon = artwork('default', 'balloon.svg');
 
     expect(bubble).toContain('viewBox="0 0 128 128"');
     expect(bubble).toContain('cx="64"');
@@ -49,10 +48,11 @@ describe('Bubble Balloon', () => {
     expect(bubble).not.toContain('<ellipse');
     expect(bubble).not.toContain('<path');
 
-    // Keeps the shared dash pattern and shine, with the original bubble border color
-    expect(defaultBalloon).toContain('stroke-dasharray="4 10 4 12 200"');
-    expect(bubble).toContain('stroke-dasharray="4 10 4 12 200"');
+    // Bubble border color, dashed outline and shine
+    expect(bubble).toContain('stroke-width="4px"');
     expect(bubble).toContain('stroke="#87CEEB"');
+    expect(bubble).toContain('stroke-dasharray="14 12 8 12 4 8 295"');
+    expect(bubble).not.toContain('stroke-dasharray="4 10 4 12 200"');
     expect(bubble).toContain('stroke="rgb(255, 240, 240)"');
     expect(bubble).toContain('stroke-dasharray="21 100"');
 
