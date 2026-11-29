@@ -12,6 +12,7 @@ Adding a new balloon to the extension is a simple process. In this document we w
   - [Extending the abstract balloon class](#extending-the-abstract-balloon-class)
   - [Extending the Default balloon class](#extending-the-default-balloon-class)
   - [Custom balloon styles](#custom-balloon-styles)
+- [Adding balloon details](#adding-balloon-details)
 - [Making the balloon available](#making-the-balloon-available)
 - [Tests](#tests)
 - [Documentation](#documentation)
@@ -99,6 +100,33 @@ class Example extends Default {
 In this example the `importStylesheet` function is used to import the `style.css` file from the `resources/balloons/example` directory. The `resourceLocation` property is provided by the `Default` class and is the path to the balloon resources.
 
 > The default value for the file name is `'style.css'`. So in this example it can even be excluded.
+
+## Adding balloon details
+
+The Discovery page shows extra information for each discovered balloon. Add the
+following static properties to your balloon class:
+
+```ts
+export default class Example extends Default {
+  public static readonly spawn_chance: number = 0.1;
+  public static readonly value: number = 1;
+  public static readonly description: string =
+    'A short summary of this balloon.';
+  // A season is optional. When omitted, the balloon is available all year.
+  public static readonly season: Season | undefined = undefined;
+}
+```
+
+- `value` is the pop reward: how many points one pop adds to the user's count.
+- `description` is the short text shown on the balloon detail page.
+- `season` uses the same shape as the existing Christmas balloon and is shown
+  as a formatted date range.
+
+These values are local fallbacks. The backend is the source of truth and serves
+the same metadata from `GET /api/configuration/balloons`; when a remote entry
+exists its `value` and `season` are used. Register the new balloon in the
+backend seed data and run the description migration when adding a balloon to a
+running server.
 
 ## Making the balloon available
 

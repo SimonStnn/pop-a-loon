@@ -44,6 +44,13 @@ const routeTitles: { [key: string]: string } = {
   '/recover': 'Recover account',
 };
 
+const balloonDetailTitle = (pathname: string) => {
+  const match = /^\/discovery\/([a-z]+)$/.exec(pathname);
+  return match
+    ? `${match[1].charAt(0).toUpperCase()}${match[1].slice(1)} balloon`
+    : undefined;
+};
+
 const HeaderIcon = (props: iconProps) => {
   const icon = <props.icon size={20} />;
 
@@ -187,9 +194,14 @@ export default (props: HeaderProps) => {
   >(null);
   const location = useLocation();
 
-  const title = Object.keys(routeTitles).includes(location.pathname)
-    ? routeTitles[location.pathname]
-    : props.title || 'Pop-a-loon';
+  const title =
+    balloonDetailTitle(location.pathname) ??
+    (Object.keys(routeTitles).includes(location.pathname)
+      ? routeTitles[location.pathname]
+      : props.title || 'Pop-a-loon');
+  const backTo = location.pathname.startsWith('/discovery/')
+    ? '/discovery'
+    : '/';
 
   useEffect(() => {
     remote.isAvailable().then(setIsAvailable);
@@ -229,7 +241,7 @@ export default (props: HeaderProps) => {
           <NavigationMenuList className="h-11 w-dvw max-w-full justify-end space-x-0 px-1">
             {location.pathname !== '/' && (
               <NavigationMenuItem>
-                <HeaderIcon to="/" icon={ArrowLeft} />
+                <HeaderIcon to={backTo} icon={ArrowLeft} />
               </NavigationMenuItem>
             )}
             <div className="flex-grow" />

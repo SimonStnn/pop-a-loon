@@ -27,6 +27,20 @@ const response: RemoteResponse = {
       max: 0.01 * 60000,
     },
   },
+  balloons: {
+    balloons: [
+      {
+        name: 'default',
+        value: 1,
+        description: 'The classic balloon.',
+      },
+      {
+        name: 'confetti',
+        value: 2,
+        description: 'A party balloon that showers confetti when popped.',
+      },
+    ],
+  },
   user: user,
   recoveryCode: { code: 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ' },
   count: {
@@ -72,6 +86,8 @@ export const mockFetchResponse = () => {
     switch (true) {
       case req.method === 'GET' && req.url.endsWith('/status'):
         return JSON.stringify(response.status);
+      case req.method === 'GET' && req.url.endsWith('/configuration/balloons'):
+        return JSON.stringify(response.balloons);
       case req.method === 'GET' && req.url.endsWith('/configuration'):
         return JSON.stringify(response.configuration);
       case req.method === 'POST' && req.url.endsWith('/user/new'):
