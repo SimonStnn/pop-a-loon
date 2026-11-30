@@ -4,8 +4,6 @@ import { random } from '@/utils';
 export default class Disco extends Default {
   public static readonly spawn_chance: number = 0.01;
   public static readonly value: number = 1;
-  public static readonly description: string =
-    'A colorful balloon that spins and glows like a dance floor.';
   // @ts-ignore
   public get name(): 'disco' {
     return 'disco';

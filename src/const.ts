@@ -308,7 +308,6 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
               name: exportName.toLowerCase() as BalloonName,
               value: BalloonClass.value ?? 1,
               ...(BalloonClass.season ? { season: BalloonClass.season } : {}),
-              description: BalloonClass.description ?? '',
             })
           ),
         };

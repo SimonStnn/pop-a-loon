@@ -45,8 +45,6 @@ export default abstract class Balloon {
   public static readonly season: Season | undefined = undefined;
   /** Points added to a user's count when this balloon is popped. */
   public static readonly value?: number = 1;
-  /** Short summary shown on the balloon detail page. */
-  public static readonly description?: string = '';
   public abstract readonly name: BalloonName;
 
   /**

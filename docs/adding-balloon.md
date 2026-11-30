@@ -103,30 +103,27 @@ In this example the `importStylesheet` function is used to import the `style.css
 
 ## Adding balloon details
 
-The Discovery page shows extra information for each discovered balloon. Add the
-following static properties to your balloon class:
+The Discovery page shows extra information for each discovered balloon. Pop
+reward and season are local fallbacks on the balloon class; the short
+description comes only from the backend.
 
 ```ts
 export default class Example extends Default {
   public static readonly spawn_chance: number = 0.1;
   public static readonly value: number = 1;
-  public static readonly description: string =
-    'A short summary of this balloon.';
   // A season is optional. When omitted, the balloon is available all year.
   public static readonly season: Season | undefined = undefined;
 }
 ```
 
 - `value` is the pop reward: how many points one pop adds to the user's count.
-- `description` is the short text shown on the balloon detail page.
 - `season` uses the same shape as the existing Christmas balloon and is shown
   as a formatted date range.
 
-These values are local fallbacks. The backend is the source of truth and serves
-the same metadata from `GET /api/configuration/balloons`; when a remote entry
-exists its `value` and `season` are used. Register the new balloon in the
-backend seed data and run the description migration when adding a balloon to a
-running server.
+Register the new balloon in the backend seed data with a `description`, and run
+the description migration when adding it to a running server. The backend
+serves the metadata from `GET /api/configuration/balloons`; if that endpoint is
+unavailable the detail page shows "No description available."
 
 ## Making the balloon available
 
