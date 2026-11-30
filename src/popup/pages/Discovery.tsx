@@ -1,4 +1,5 @@
 import { ClassValue } from 'clsx';
+import { Play } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
 import * as Balloons from '@/balloons';
 import Main from '@/components/Main';
@@ -6,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { BalloonInstance, BalloonName, RemoteResponse } from '@/const';
 import remote from '@/remote';
 import { cn } from '@/utils';
+import { sendMessage } from '@/utils';
 
 type Balloon = RemoteResponse['scores']['scores'][0] & {
   balloon: BalloonInstance;
@@ -59,6 +61,13 @@ function removeEventListeners(element: HTMLElement) {
 const Balloon = (props: { className?: ClassValue } & Balloon) => {
   const balloonRef = useRef<HTMLDivElement>(null);
 
+  const isDevNoRemote =
+    process.env.REMOTE === 'noremote' && process.env.NODE_ENV !== 'production';
+
+  const handleSpawnClick = () => {
+    sendMessage({ action: 'spawnBalloonNow' });
+  };
+
   useEffect(() => {
     props.balloon.build();
     props.balloon.element.className = '';
@@ -98,6 +107,16 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
             {props.count} {props.count === 1 ? 'pop' : 'pops'}
           </p>
         </>
+      )}
+      {isDevNoRemote && (
+        <button
+          onClick={handleSpawnClick}
+          className="flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          title="Spawn this balloon (dev only)"
+        >
+          <Play className="size-3" />
+          Spawn
+        </button>
       )}
       <div
         ref={balloonRef}
