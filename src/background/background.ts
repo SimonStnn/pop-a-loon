@@ -447,16 +447,6 @@ const updateBadgeColors = () => {
         pendingSpawnToken = null;
         return { spawnToken, balloonType };
       }
-      case 'spawnBalloonNow': {
-        log.debug('Manual spawn requested');
-        const schedule = await fetchSchedule();
-        if (schedule) {
-          await spawnBalloon(schedule);
-        } else {
-          log.warn('Failed to fetch spawn token for manual spawn');
-        }
-        break;
-      }
       case 'getDebugInfo':
         return {
           startedAt,

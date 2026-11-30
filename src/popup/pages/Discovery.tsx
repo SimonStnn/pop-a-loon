@@ -1,13 +1,13 @@
 import { ClassValue } from 'clsx';
 import { Play } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
+import browser from 'webextension-polyfill';
 import * as Balloons from '@/balloons';
 import Main from '@/components/Main';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BalloonInstance, BalloonName, RemoteResponse } from '@/const';
 import remote from '@/remote';
 import { cn } from '@/utils';
-import { sendMessage } from '@/utils';
 
 type Balloon = RemoteResponse['scores']['scores'][0] & {
   balloon: BalloonInstance;
@@ -60,12 +60,31 @@ function removeEventListeners(element: HTMLElement) {
 
 const Balloon = (props: { className?: ClassValue } & Balloon) => {
   const balloonRef = useRef<HTMLDivElement>(null);
+  const spawnContainerRef = useRef<HTMLDivElement>(null);
 
   const isDevNoRemote =
     process.env.REMOTE === 'noremote' && process.env.NODE_ENV !== 'production';
 
-  const handleSpawnClick = () => {
-    sendMessage({ action: 'spawnBalloonNow' });
+  const handleSpawnClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Create a fresh balloon instance for spawning (with animations)
+    const BalloonClass = Object.getPrototypeOf(props.balloon).constructor;
+    const balloon = new BalloonClass();
+    balloon.build();
+    // Import base styles for the rise animation (same as balloon.rise())
+    await import('@/utils').then(({ importStylesheet }) =>
+      importStylesheet(
+        'balloon-styles',
+        browser.runtime.getURL('resources/balloons/base-styles.css')
+      )
+    );
+    // Spawn into the card's spawn container (not the global balloon-container)
+    const container = spawnContainerRef.current;
+    if (container) {
+      container.appendChild(balloon.element);
+      // Trigger rise animation
+      balloon.element.style.animationName = 'rise';
+    }
   };
 
   useEffect(() => {
@@ -94,7 +113,10 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
 
   return (
     <div
-      className={cn('flex flex-col-reverse items-center py-4', props.className)}
+      className={cn(
+        'relative flex flex-col-reverse items-center py-4',
+        props.className
+      )}
     >
       {props.count === 0 ? (
         <h2 className="text-base font-semibold">???</h2>
@@ -108,10 +130,15 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
           </p>
         </>
       )}
+      {/* Spawn container for local balloon animation (inside card) */}
+      <div
+        ref={spawnContainerRef}
+        className="pointer-events-none absolute inset-0"
+      />
       {isDevNoRemote && (
         <button
           onClick={handleSpawnClick}
-          className="flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          className="relative z-10 flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
           title="Spawn this balloon (dev only)"
         >
           <Play className="size-3" />

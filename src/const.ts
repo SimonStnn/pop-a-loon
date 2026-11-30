@@ -183,10 +183,6 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
-type SpawnBalloonNowMessage = {
-  action: 'spawnBalloonNow';
-};
-
 export type SpawnTokenMessageResponse = Pick<
   SpawnSchedule,
   'spawnToken' | 'balloonType'
@@ -209,7 +205,6 @@ export type Message =
   | UpdateCounterMessage
   | IncrementCount
   | SpawnBalloonMessage
-  | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
   | GetSpawnTokenMessage;
