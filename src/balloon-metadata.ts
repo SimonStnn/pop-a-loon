@@ -7,7 +7,6 @@ export type BalloonClassLike = {
   name: string;
   value?: number;
   season?: Season;
-  description?: string;
 };
 
 /** Format an inclusive month/day season for display, without a year. */
@@ -27,9 +26,6 @@ export function metadataFromClass(
     name: BalloonClass.name.toLowerCase() as BalloonName,
     value: BalloonClass.value ?? 1,
     ...(BalloonClass.season ? { season: BalloonClass.season } : {}),
-    ...(BalloonClass.description
-      ? { description: BalloonClass.description }
-      : {}),
   };
 }
 
@@ -38,8 +34,7 @@ export function metadataFromClass(
  *
  * A missing remote entry means the backend doesn't know about the balloon, so
  * the local values are used. When an entry exists, its value and season are
- * authoritative; descriptions still fall back because older databases may not
- * have been backfilled yet.
+ * authoritative. Descriptions come only from the remote.
  */
 export function mergeMetadata(
   fallback: BalloonMetadata,
@@ -51,6 +46,6 @@ export function mergeMetadata(
     name: fallback.name,
     value: remote.value,
     ...(remote.season ? { season: remote.season } : {}),
-    description: remote.description ?? fallback.description,
+    ...(remote.description ? { description: remote.description } : {}),
   };
 }

@@ -28,12 +28,10 @@ describe('formatSeason', () => {
 
 describe('metadataFromClass', () => {
   test('uses the lowercase class name and falls back to a value of 1', () => {
-    expect(
-      metadataFromClass({
-        name: 'Gold',
-        description: 'A rare balloon.',
-      })
-    ).toEqual({ name: 'gold', value: 1, description: 'A rare balloon.' });
+    expect(metadataFromClass({ name: 'Gold' })).toEqual({
+      name: 'gold',
+      value: 1,
+    });
   });
 });
 
@@ -45,23 +43,30 @@ describe('mergeMetadata', () => {
       start: { month: 11, day: 15 },
       end: { month: 12, day: 30 },
     },
-    description: 'Local description',
   };
 
   test('returns the fallback when there is no remote entry', () => {
     expect(mergeMetadata(fallback)).toEqual(fallback);
   });
 
-  test('remote value and season win while description can fall back', () => {
+  test('remote value, season and description win', () => {
     expect(
       mergeMetadata(fallback, {
         name: 'christmas',
         value: 5,
+        season: {
+          start: { month: 12, day: 1 },
+          end: { month: 12, day: 31 },
+        },
         description: 'Remote description',
       })
     ).toEqual({
       name: 'christmas',
       value: 5,
+      season: {
+        start: { month: 12, day: 1 },
+        end: { month: 12, day: 31 },
+      },
       description: 'Remote description',
     });
   });
@@ -72,10 +77,6 @@ describe('mergeMetadata', () => {
         name: 'christmas',
         value: 1,
       })
-    ).toEqual({
-      name: 'christmas',
-      value: 1,
-      description: 'Local description',
-    });
+    ).toEqual({ name: 'christmas', value: 1 });
   });
 });

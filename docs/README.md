@@ -289,21 +289,21 @@ title Balloon spawn chances
 ## Balloon details
 
 The Discovery page links each discovered balloon to a detail page showing its
-pop reward, seasonal availability and short description. The backend serves
-this metadata from `GET /api/configuration/balloons`; the extension keeps the
-same values on the balloon classes as a local fallback.
+pop reward, seasonal availability and short description. Reward and season fall
+back to static values on the balloon classes; descriptions are served only by
+the backend from `GET /api/configuration/balloons`.
 
-| Balloon   | Reward | Season                            | Description                                                                |
-| --------- | ------ | --------------------------------- | -------------------------------------------------------------------------- |
-| Default   | +1     | All year                          | The classic balloon. It drifts gently upward and pops with a simple click. |
-| Confetti  | +1     | All year                          | A party balloon that showers confetti when popped.                         |
-| Gold      | +1     | All year                          | A rare, oversized balloon that stands out from the crowd.                  |
-| Splitter  | +1     | All year                          | Pop it and it splits into two smaller balloons, up to two generations.     |
-| Christmas | +1     | Nov 15 – Dec 30 (Europe/Brussels) | A festive holiday balloon with its own pop sound and a burst of snow.      |
-| Fast      | +1     | All year                          | A speedy balloon that rises much faster than the others.                   |
-| Ghost     | +1     | All year                          | A spooky balloon that sways widely and fades in and out.                   |
-| Disco     | +1     | All year                          | A colorful balloon that spins and glows like a dance floor.                |
-| Bubble    | +1     | All year                          | A lightweight bubble with a gentle sway and its own pop sound.             |
+| Balloon   | Reward | Season                            |
+| --------- | ------ | --------------------------------- |
+| Default   | +1     | All year                          |
+| Confetti  | +1     | All year                          |
+| Gold      | +1     | All year                          |
+| Splitter  | +1     | All year                          |
+| Christmas | +1     | Nov 15 – Dec 30 (Europe/Brussels) |
+| Fast      | +1     | All year                          |
+| Ghost     | +1     | All year                          |
+| Disco     | +1     | All year                          |
+| Bubble    | +1     | All year                          |
 
 ## Inheritance Tree
 

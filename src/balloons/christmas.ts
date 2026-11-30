@@ -10,8 +10,6 @@ const SNOWFLAKE_SVG =
 export default class Christmas extends Default {
   public static readonly spawn_chance: number = 0.3;
   public static readonly value: number = 1;
-  public static readonly description: string =
-    'A festive holiday balloon with its own pop sound and a burst of snow.';
   public static readonly season: Season = {
     start: { month: 11, day: 15 },
     end: { month: 12, day: 30 },

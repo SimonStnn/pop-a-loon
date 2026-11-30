@@ -77,8 +77,6 @@ export const basePopOptions: PopOptions = {
 export default class Default extends Balloon {
   public static readonly spawn_chance: number = 0.65;
   public static readonly value: number = 1;
-  public static readonly description: string =
-    'The classic balloon. It drifts gently upward and pops with a simple click.';
 
   public get name(): 'default' {
     return 'default';
