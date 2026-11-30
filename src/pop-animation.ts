@@ -1,0 +1,92 @@
+import { random } from '@/utils';
+
+const FRAGMENT_COUNT = 6;
+const FULL_TURN = Math.PI * 2;
+
+export function animateBalloonPop(
+  image: HTMLImageElement,
+  event?: MouseEvent
+): void {
+  const rect = image.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+
+  const clickX = event ? ((event.clientX - rect.left) / rect.width) * 100 : 50;
+  const clickY = event ? ((event.clientY - rect.top) / rect.height) * 100 : 50;
+  const burst = {
+    x: Math.min(75, Math.max(25, clickX)),
+    y: Math.min(75, Math.max(25, clickY)),
+  };
+  const imageStyle = getComputedStyle(image);
+  const balloon = image.closest('.balloon');
+  const balloonStyle = balloon ? getComputedStyle(balloon) : imageStyle;
+  const opacity =
+    Number(imageStyle.opacity || 1) * Number(balloonStyle.opacity || 1);
+  const startAngle = random(0, FULL_TURN);
+  const angles = Array.from(
+    { length: FRAGMENT_COUNT },
+    (_, index) =>
+      startAngle + (index / FRAGMENT_COUNT) * FULL_TURN + random(-0.16, 0.16)
+  );
+  const points = angles.map((angle) => ({
+    x: burst.x + Math.cos(angle) * 150,
+    y: burst.y + Math.sin(angle) * 150,
+  }));
+
+  for (let index = 0; index < FRAGMENT_COUNT; index += 1) {
+    const fragment = document.createElement('div');
+    const clone = image.cloneNode() as HTMLImageElement;
+    const next = (index + 1) % FRAGMENT_COUNT;
+    const nextAngle = next === 0 ? angles[0] + FULL_TURN : angles[next];
+    const midAngle = (angles[index] + nextAngle) / 2;
+    const distance = random(rect.width * 0.7, rect.width * 1.25);
+    const x = Math.cos(midAngle) * distance;
+    const y = Math.sin(midAngle) * distance;
+    const rotation = random(100, 260) * random([-1, 1]);
+    const scale = random(0.45, 0.7);
+
+    fragment.className = 'balloon-pop-fragment';
+    fragment.setAttribute('aria-hidden', 'true');
+    fragment.style.cssText = `
+      position: fixed;
+      left: ${rect.left}px;
+      top: ${rect.top}px;
+      width: ${rect.width}px;
+      height: ${rect.height}px;
+      z-index: 10000;
+      pointer-events: none;
+      opacity: ${opacity};
+      filter: ${balloonStyle.filter};
+      clip-path: polygon(${burst.x}% ${burst.y}%, ${points[index].x}% ${points[index].y}%, ${points[next].x}% ${points[next].y}%);
+      transform-origin: ${burst.x + Math.cos(midAngle) * 25}% ${burst.y + Math.sin(midAngle) * 25}%;
+      will-change: transform, opacity;
+    `;
+    clone.style.cssText =
+      'display: block; width: 100%; height: 100%; object-fit: contain; animation: none;';
+    fragment.appendChild(clone);
+    document.body.appendChild(fragment);
+
+    const animation = fragment.animate(
+      [
+        {
+          transform: 'translate(0, 0) rotate(0deg) scale(1)',
+          opacity,
+        },
+        {
+          offset: 0.35,
+          transform: `translate(${x * 0.55}px, ${y * 0.4}px) rotate(${rotation * 0.3}deg) scale(1.05, 0.95)`,
+          opacity,
+        },
+        {
+          transform: `translate(${x}px, ${y + rect.height * 0.8}px) rotate(${rotation}deg) scale(${scale})`,
+          opacity: 0,
+        },
+      ],
+      {
+        duration: random(500, 750),
+        easing: 'cubic-bezier(0.16, 0.7, 0.35, 1)',
+        fill: 'forwards',
+      }
+    );
+    animation.onfinish = () => fragment.remove();
+  }
+}
