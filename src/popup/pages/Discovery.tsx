@@ -143,16 +143,15 @@ export default () => {
       const res = await remote.getScores();
 
       setScores([
-        ...balloons.map((balloon) => {
+        ...balloons.map((BalloonClass) => {
+          const instance = new BalloonClass();
           const score = res.scores.find(
-            (score) =>
-              score.name.toLocaleLowerCase() ===
-              new balloon().name.toLowerCase()
+            (s) => s.name.toLocaleLowerCase() === instance.name.toLowerCase()
           );
           return {
-            name: score?.name as BalloonName,
+            name: (score?.name ?? instance.name) as BalloonName,
             count: score?.count || 0,
-            balloon: new balloon(),
+            balloon: instance,
           };
         }),
         ...new Array(0).fill({
