@@ -1,5 +1,5 @@
 import { CalendarDays, Gift } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   formatSeason,
@@ -21,6 +21,10 @@ export default () => {
   const [count, setCount] = useState<number | null>(null);
 
   const BalloonClass = balloonName ? getBalloonClass(balloonName) : undefined;
+  const balloon = useMemo(
+    () => (BalloonClass ? new BalloonClass() : null),
+    [BalloonClass]
+  );
 
   useEffect(() => {
     if (!BalloonClass) navigate('/discovery', { replace: true });
@@ -48,7 +52,7 @@ export default () => {
     };
   }, [balloonName]);
 
-  if (!BalloonClass) return null;
+  if (!BalloonClass || !balloon) return null;
 
   const fallback = metadataFromClass(BalloonClass);
   const metadata = mergeMetadata(
@@ -57,12 +61,28 @@ export default () => {
       (item) => item.name.toLowerCase() === fallback.name.toLowerCase()
     )
   );
-  const balloon = new BalloonClass();
 
   if (count === null)
     return (
       <Main>
-        <Skeleton className="h-48 w-full" />
+        <section className="flex flex-col items-center gap-3 py-2 text-center">
+          <BalloonPreview balloon={balloon} className="size-24" />
+
+          <div className="flex flex-col items-center gap-1">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-4 w-16" />
+          </div>
+
+          <div className="flex gap-1">
+            <Skeleton className="h-6 w-24 rounded-full" />
+            <Skeleton className="h-6 w-28 rounded-full" />
+          </div>
+
+          <div className="flex flex-col items-center gap-1">
+            <Skeleton className="h-4 w-48" />
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </section>
       </Main>
     );
 
