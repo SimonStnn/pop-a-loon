@@ -185,6 +185,7 @@ type GetSpawnTokenMessage = {
 
 type SpawnBalloonNowMessage = {
   action: 'spawnBalloonNow';
+  balloonType?: BalloonName;
 };
 
 export type SpawnTokenMessageResponse = Pick<

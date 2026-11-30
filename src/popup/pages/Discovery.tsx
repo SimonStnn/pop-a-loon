@@ -65,7 +65,7 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
 
   const handleSpawnClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    sendMessage({ action: 'spawnBalloonNow' });
+    sendMessage({ action: 'spawnBalloonNow', balloonType: props.name });
   };
 
   useEffect(() => {
