@@ -197,7 +197,7 @@ const updateBadgeColors = () => {
     await storage.local.remove('spawnSchedule');
   };
 
-  const spawnBalloon = async (schedule: SpawnSchedule) => {
+  const spawnBalloon = async (schedule: SpawnSchedule, force = false) => {
     log.groupCollapsed(
       'debug',
       `(${new Date().toLocaleTimeString()}) Spawning Balloon...`
@@ -219,25 +219,31 @@ const updateBadgeColors = () => {
       return skipSpawnMessage('spawn token already expired');
     log.debug(' - Spawn token still valid');
 
-    // Check if there is a spawn timeout
-    if (spawnTimeout !== null && Date.now() < spawnTimeout)
-      return skipSpawnMessage('balloon spawn in timeout');
-    log.debug(' - No spawn timeout');
+    if (!force) {
+      // Check if there is a spawn timeout
+      if (spawnTimeout !== null && Date.now() < spawnTimeout)
+        return skipSpawnMessage('balloon spawn in timeout');
+      log.debug(' - No spawn timeout');
 
-    // Check if the last spawn was too recent
-    if (lastSpawn && now - lastSpawn < minSpawnInterval) {
-      spawnTimeout = now + rapidSpawnPenalty;
-      return skipSpawnMessage('Spawned too recently, setting timeout');
+      // Check if the last spawn was too recent
+      if (lastSpawn && now - lastSpawn < minSpawnInterval) {
+        spawnTimeout = now + rapidSpawnPenalty;
+        return skipSpawnMessage('Spawned too recently, setting timeout');
+      }
+      log.debug(' - Last spawn was not too recent');
+    } else {
+      log.debug(' - Force spawn: skipping rate limit checks');
     }
-    log.debug(' - Last spawn was not too recent');
 
-    if (await isInSnooze()) return skipSpawnMessage('In snooze');
-    log.debug(' - Not in snooze');
+    if (!force && (await isInSnooze())) return skipSpawnMessage('In snooze');
+    log.debug(' - Not in snooze' + (force ? ' (forced)' : ''));
 
     // Check if the browser is idle
-    const state = await browser.idle.queryState(5 * 60);
-    if (state !== 'active') return skipSpawnMessage('Browser is idle');
-    log.debug(' - Browser is not idle');
+    if (!force) {
+      const state = await browser.idle.queryState(5 * 60);
+      if (state !== 'active') return skipSpawnMessage('Browser is idle');
+    }
+    log.debug(' - Browser is not idle' + (force ? ' (forced)' : ''));
 
     // Get all active tabs
     const tabs = await browser.tabs.query({ active: true });
@@ -451,7 +457,7 @@ const updateBadgeColors = () => {
         log.debug('Manual spawn requested');
         const schedule = await fetchSchedule();
         if (schedule) {
-          await spawnBalloon(schedule);
+          await spawnBalloon(schedule, true);
         } else {
           log.warn('Failed to fetch spawn token for manual spawn');
         }
