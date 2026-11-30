@@ -456,6 +456,7 @@ const updateBadgeColors = () => {
       case 'spawnBalloonNow': {
         log.debug('Manual spawn requested');
         const schedule = await fetchSchedule();
+        log.debug('Fetch schedule result:', schedule);
         if (schedule) {
           await spawnBalloon(schedule, true);
         } else {
