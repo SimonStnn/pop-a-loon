@@ -8,6 +8,8 @@ const chromewebstoreUrl =
   'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews';
 const firefoxAddonUrl =
   'https://addons.mozilla.org/.../firefox/addon/pop-a-loon/';
+const privacyPolicyUrl =
+  'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
 
 export default () => {
   const [isAvailable, setIsAvailable] = useState<boolean>(true);
@@ -28,6 +30,14 @@ export default () => {
           href="https://github.com/SimonStnn/pop-a-loon"
         >
           Github
+        </a>
+      </Button>
+      <Button
+        variant="link"
+        className="h-6 p-0 text-muted-foreground text-xs font-thin"
+      >
+        <a target="_blank" rel="noreferrer noopener" href={privacyPolicyUrl}>
+          Privacy
         </a>
       </Button>
       {isAvailable && (

@@ -41,6 +41,7 @@ Pop-a-loon is a browser extension that adds balloons to every website you visit.
   - [Firefox Add-ons](#firefox-add-ons)
   - [Manual Installation](#manual-installation)
 - [Documentation](#documentation)
+- [Privacy Policy](#privacy-policy)
 
 ## Installation
 
@@ -72,4 +73,8 @@ Refer to the [docs](./docs/README.md#getting-started) for manual installation in
 
 For more information about the architecture of the extension and on how to get started with development and building the extension, refer to the [documentation](./docs#readme).
 
-[^1]: The extension runs a small script on every page that adds balloons to the page. To do this it needs this permission. You can view this script in [src/content/content.ts](./src/content/content.ts).
+## Privacy Policy
+
+Pop-a-loon does not require an account and does not collect personal information, browsing history, URLs, or webpage content. Read the full [Privacy Policy](./PRIVACY.md) for details on what anonymous gameplay data is processed and how to delete it.
+
+[^1]: The extension runs a small script on every page that adds balloons to the page. To do this it needs this permission. You can view this script in [src/content/spawn-balloon.ts](./src/content/spawn-balloon.ts).
