@@ -39,7 +39,9 @@ spawning while you're away), and `scripting` (to inject the balloon).
 
 ## What anonymous data is processed
 
-Pop-a-loon can be used fully anonymously. To keep your pop count, stats, and
+Pop-a-loon can be used fully anonymously. Anonymous data is synced with the
+backend service at `https://pop-a-loon.stijnen.be`; all requests carry the
+anonymous token in an HTTP header, and no cookies are used for tracking. To keep your pop count, stats, and
 leaderboard position in sync across browsers, the extension creates an
 **anonymous account**: a randomly generated user ID and an access token stored
 in your browser's extension storage. No sign-up, email, or name is required.
@@ -62,23 +64,6 @@ Data processed:
    attempts). IPs are processed in memory for a short window and are **not
    stored** in our database. Standard server/infrastructure logs may
    transiently record IP addresses like any other website.
-
-## Backend API endpoints
-
-The extension communicates with `https://pop-a-loon.stijnen.be/api`:
-
-| Endpoints | Purpose |
-| --- | --- |
-| `GET /status`, `GET /configuration` | Check whether the service is available; fetch badge colors and spawn interval settings |
-| `GET /configuration/spawn-token` | Request the next balloon schedule (sends your spawn-rate preference) |
-| `POST /user/new`, `GET /user`, `GET /user/:id` | Create an anonymous account; your anonymous profile and pop count |
-| `POST /user/recovery-code`, `POST /auth/recover` | Generate and use a recovery code for your anonymous account |
-| `PUT /user`, `DELETE /user` | Optionally set your username/email (only if you enter them); permanently delete your account and all associated data |
-| `POST /user/count/increment` | Record a popped balloon |
-| `GET /leaderboard`, `GET /statistics`, `/statistics/history`, `/statistics/scores` | Global leaderboard and pop statistics |
-
-All requests carry the anonymous token in an HTTP header. No cookies are used
-for tracking.
 
 ## Data storage and retention
 
