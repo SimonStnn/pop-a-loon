@@ -1,41 +1,7 @@
 ---
-title: Pop-a-loon Privacy Policy
-type: privacy-policy
 version: 1
 last_updated: 2026-12-02
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
-collects_personal_data: false
-requires_account: false
-data_categories:
-  - anonymous_id_token
-  - gameplay_stats
-  - optional_user_provided_username_email
-  - transient_ip_rate_limiting
-excluded:
-  - browsing_history
-  - page_content
-  - urls
-  - personal_information
-permissions: [storage, alarms, idle, scripting]
-host_permissions: ["https://*/*", "http://*/*"]
-backend_base_url: https://pop-a-loon.stijnen.be/api
-endpoints:
-  - GET /status
-  - GET /configuration
-  - GET /configuration/spawn-token
-  - POST /user/new
-  - GET /user
-  - GET /user/:id
-  - POST /user/recovery-code
-  - POST /auth/recover
-  - PUT /user
-  - DELETE /user
-  - POST /user/count/increment
-  - GET /leaderboard
-  - GET /statistics
-  - GET /statistics/history
-  - GET /statistics/scores
-data_deletion: DELETE /user via extension settings
 contact: https://github.com/SimonStnn/pop-a-loon/issues
 ---
 
