@@ -8,6 +8,7 @@ const chromewebstoreUrl =
   'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews';
 const firefoxAddonUrl =
   'https://addons.mozilla.org/.../firefox/addon/pop-a-loon/';
+const discordUrl = 'https://discord.gg/gw5zeYScfq';
 const privacyPolicyUrl =
   'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
 
@@ -31,6 +32,16 @@ export default () => {
           href="https://github.com/SimonStnn/pop-a-loon"
         >
           Github
+        </a>
+      </Button>
+      <Separator orientation="vertical" className="max-h-3" />
+      <Button
+        asChild
+        variant="link"
+        className="h-6 p-0 text-xs font-thin text-muted-foreground"
+      >
+        <a target="_blank" rel="noreferrer noopener" href={discordUrl}>
+          Discord
         </a>
       </Button>
       <Separator orientation="vertical" className="max-h-3" />
