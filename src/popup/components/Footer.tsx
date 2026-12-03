@@ -21,6 +21,7 @@ export default () => {
   return (
     <footer className="flex justify-center items-center gap-2">
       <Button
+        asChild
         variant="link"
         className="h-6 p-0 text-muted-foreground text-xs font-thin"
       >
@@ -32,7 +33,9 @@ export default () => {
           Github
         </a>
       </Button>
+      <Separator orientation="vertical" className="max-h-3" />
       <Button
+        asChild
         variant="link"
         className="h-6 p-0 text-muted-foreground text-xs font-thin"
       >
@@ -44,6 +47,7 @@ export default () => {
         <>
           <Separator orientation="vertical" className="max-h-3" />
           <Button
+            asChild
             variant="link"
             className="h-6 p-0 text-muted-foreground text-xs font-thin"
           >

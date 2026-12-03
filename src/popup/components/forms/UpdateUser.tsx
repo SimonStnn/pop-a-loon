@@ -29,7 +29,6 @@ const formSchema = z.object({
     .refine((value) => /^[a-zA-Z0-9_]+$/.test(value), {
       message: 'Username can only contain letters, numbers, and underscores',
     }),
-  email: z.string().refine((value) => value === '' || z.string().email()),
 });
 
 export default () => {
@@ -39,7 +38,6 @@ export default () => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       username: '',
-      email: '',
     },
   });
 
@@ -48,17 +46,15 @@ export default () => {
       const storedUser = await storage.sync.get('user');
       setUser(storedUser);
       form.setValue('username', storedUser.username || '');
-      form.setValue('email', storedUser.email || '');
     };
 
     loadUser();
   }, []);
 
-  const onSubmit = async ({ username, email }: z.infer<typeof formSchema>) => {
-    if (username === user?.username && email === user?.email) return;
+  const onSubmit = async ({ username }: z.infer<typeof formSchema>) => {
+    if (username === user?.username) return;
     const newUser = await remote.putUser({
       username: username !== '' ? username : undefined,
-      email: email !== '' ? email : undefined,
     });
     setUser(newUser);
     await storage.sync.set('user', newUser);

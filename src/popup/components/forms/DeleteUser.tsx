@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import browser from 'webextension-polyfill';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -17,18 +17,21 @@ import { Button } from '@/components/ui/button';
 import storage from '@/managers/storage';
 import { User } from '@/const';
 import remote from '@/remote';
+import { createDeleteUserSchema } from './deleteUserSchema';
 
 export default () => {
   const [user, setUser] = useState<User | null>(null);
+  const username = user?.username;
 
-  const deleteFormSchema = z.object({
-    username: z.string().refine((value) => value === user?.username),
-  });
+  const deleteFormSchema = useMemo(
+    () => createDeleteUserSchema(username),
+    [username]
+  );
 
   const deleteForm = useForm<z.infer<typeof deleteFormSchema>>({
     resolver: zodResolver(deleteFormSchema),
     defaultValues: {
-      username: '',
+      confirmation: '',
     },
   });
 
@@ -55,16 +58,22 @@ export default () => {
       >
         <FormField
           control={deleteForm.control}
-          name="username"
+          name="confirmation"
           render={({ field }) => (
             <>
               <FormItem>
                 <FormLabel>
-                  Enter your username <b>{user?.username}</b> to continue:
+                  {username ? (
+                    <>
+                      Enter your username <b>{username}</b> to continue:
+                    </>
+                  ) : (
+                    'Type DELETE to confirm:'
+                  )}
                 </FormLabel>
                 <FormControl>
                   <div className="flex w-full max-w-sm items-center space-x-2">
-                    <Input id="usernameDelete" {...field} />
+                    <Input id="confirmationDelete" {...field} />
                     <Button type="submit">Delete my account</Button>
                   </div>
                 </FormControl>
