@@ -11,6 +11,9 @@ type _initialConfig = {
   fullScreenVideoSpawn: boolean;
 } & RemoteConfig;
 
+export const DEV_NOREMOTE =
+  process.env.REMOTE === 'noremote' && process.env.NODE_ENV !== 'production';
+
 export const initalConfig: _initialConfig = {
   // Local config
   popVolume: 70,
@@ -183,6 +186,16 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
+export type SpawnBalloonNowResponse = {
+  ok: boolean;
+  reason?: string;
+};
+
+type SpawnBalloonNowMessage = {
+  action: 'spawnBalloonNow';
+  balloonType?: BalloonName;
+};
+
 export type SpawnTokenMessageResponse = Pick<
   SpawnSchedule,
   'spawnToken' | 'balloonType'
@@ -205,6 +218,7 @@ export type Message =
   | UpdateCounterMessage
   | IncrementCount
   | SpawnBalloonMessage
+  | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
   | GetSpawnTokenMessage;
