@@ -22,6 +22,7 @@ export default () => {
       <Button
         variant="link"
         className="h-6 p-0 text-xs font-thin text-muted-foreground"
+        asChild
       >
         <a
           target="_blank"
@@ -35,6 +36,7 @@ export default () => {
       <Button
         variant="link"
         className="h-6 p-0 text-xs font-thin text-muted-foreground"
+        asChild
       >
         <a target="_blank" rel="noreferrer noopener" href={discordUrl}>
           Discord
@@ -46,6 +48,7 @@ export default () => {
           <Button
             variant="link"
             className="h-6 p-0 text-xs font-thin text-muted-foreground"
+            asChild
           >
             <a
               target="_blank"
