@@ -409,7 +409,11 @@ const updateBadgeColors = () => {
     sender,
     sendResponse
   ) {
-    log.debug('Message received:', message.action, message.action === 'spawnBalloonNow' ? message.balloonType : undefined);
+    log.debug(
+      'Message received:',
+      message.action,
+      message.action === 'spawnBalloonNow' ? message.balloonType : undefined
+    );
     switch (message.action) {
       case 'updateCounter':
         setBadgeNumber(message.balloonCount);
