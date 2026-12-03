@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import browser from 'webextension-polyfill';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -22,10 +22,13 @@ import { createDeleteUserSchema } from './deleteUserSchema';
 export default () => {
   const [user, setUser] = useState<User | null>(null);
   const username = user?.username;
+  // react-hook-form reads the resolver only once, so read the username through
+  // a ref instead of rebuilding the schema after the profile loads.
+  const usernameRef = useRef<string | undefined>(undefined);
 
   const deleteFormSchema = useMemo(
-    () => createDeleteUserSchema(username),
-    [username]
+    () => createDeleteUserSchema(() => usernameRef.current),
+    []
   );
 
   const deleteForm = useForm<z.infer<typeof deleteFormSchema>>({
@@ -44,6 +47,7 @@ export default () => {
   useEffect(() => {
     const loadUser = async () => {
       const storedUser = await storage.sync.get('user');
+      usernameRef.current = storedUser?.username;
       setUser(storedUser);
     };
 

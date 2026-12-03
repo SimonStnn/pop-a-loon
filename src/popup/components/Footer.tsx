@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Separator } from '@/components/ui/separator';
 import { Button } from './ui/button';
+import { Separator } from '@/components/ui/separator';
 import remote from '@/remote';
 import { getBrowser } from '@/utils';
 
@@ -19,11 +19,11 @@ export default () => {
   }, []);
 
   return (
-    <footer className="flex justify-center items-center gap-2">
+    <footer className="flex items-center justify-center gap-2">
       <Button
         asChild
         variant="link"
-        className="h-6 p-0 text-muted-foreground text-xs font-thin"
+        className="h-6 p-0 text-xs font-thin text-muted-foreground"
       >
         <a
           target="_blank"
@@ -37,7 +37,7 @@ export default () => {
       <Button
         asChild
         variant="link"
-        className="h-6 p-0 text-muted-foreground text-xs font-thin"
+        className="h-6 p-0 text-xs font-thin text-muted-foreground"
       >
         <a target="_blank" rel="noreferrer noopener" href={privacyPolicyUrl}>
           Privacy
@@ -49,7 +49,7 @@ export default () => {
           <Button
             asChild
             variant="link"
-            className="h-6 p-0 text-muted-foreground text-xs font-thin"
+            className="h-6 p-0 text-xs font-thin text-muted-foreground"
           >
             <a
               target="_blank"
