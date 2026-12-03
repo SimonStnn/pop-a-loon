@@ -9,6 +9,8 @@ const chromewebstoreUrl =
 const firefoxAddonUrl =
   'https://addons.mozilla.org/.../firefox/addon/pop-a-loon/';
 const discordUrl = 'https://discord.gg/gw5zeYScfq';
+const privacyPolicyUrl =
+  'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
 
 export default () => {
   const [isAvailable, setIsAvailable] = useState<boolean>(true);
@@ -20,9 +22,9 @@ export default () => {
   return (
     <footer className="flex items-center justify-center gap-2">
       <Button
+        asChild
         variant="link"
         className="h-6 p-0 text-xs font-thin text-muted-foreground"
-        asChild
       >
         <a
           target="_blank"
@@ -34,21 +36,31 @@ export default () => {
       </Button>
       <Separator orientation="vertical" className="max-h-3" />
       <Button
+        asChild
         variant="link"
         className="h-6 p-0 text-xs font-thin text-muted-foreground"
-        asChild
       >
         <a target="_blank" rel="noreferrer noopener" href={discordUrl}>
           Discord
+        </a>
+      </Button>
+      <Separator orientation="vertical" className="max-h-3" />
+      <Button
+        asChild
+        variant="link"
+        className="h-6 p-0 text-xs font-thin text-muted-foreground"
+      >
+        <a target="_blank" rel="noreferrer noopener" href={privacyPolicyUrl}>
+          Privacy
         </a>
       </Button>
       {isAvailable && (
         <>
           <Separator orientation="vertical" className="max-h-3" />
           <Button
+            asChild
             variant="link"
             className="h-6 p-0 text-xs font-thin text-muted-foreground"
-            asChild
           >
             <a
               target="_blank"
