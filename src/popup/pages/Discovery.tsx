@@ -4,7 +4,13 @@ import React, { useEffect, useState, useRef } from 'react';
 import * as Balloons from '@/balloons';
 import Main from '@/components/Main';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BalloonInstance, BalloonName, RemoteResponse } from '@/const';
+import {
+  BalloonInstance,
+  BalloonName,
+  DEV_NOREMOTE,
+  RemoteResponse,
+  SpawnBalloonNowResponse,
+} from '@/const';
 import remote from '@/remote';
 import { cn, sendMessage } from '@/utils';
 
@@ -59,13 +65,24 @@ function removeEventListeners(element: HTMLElement) {
 
 const Balloon = (props: { className?: ClassValue } & Balloon) => {
   const balloonRef = useRef<HTMLDivElement>(null);
+  const [isSpawning, setIsSpawning] = useState(false);
 
-  const isDevNoRemote =
-    process.env.REMOTE === 'noremote' && process.env.NODE_ENV !== 'production';
-
-  const handleSpawnClick = (e: React.MouseEvent) => {
+  const handleSpawnClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    sendMessage({ action: 'spawnBalloonNow', balloonType: props.name });
+    if (isSpawning) return;
+    setIsSpawning(true);
+    try {
+      const res = (await sendMessage({
+        action: 'spawnBalloonNow',
+        balloonType: props.name,
+      })) as SpawnBalloonNowResponse | undefined;
+      // sendMessage swallows errors and may return undefined; keep UI responsive.
+      if (res?.ok === false) {
+        console.debug('Manual spawn did not complete', res.reason);
+      }
+    } finally {
+      setIsSpawning(false);
+    }
   };
 
   useEffect(() => {
@@ -108,14 +125,15 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
           </p>
         </>
       )}
-      {isDevNoRemote && (
+      {DEV_NOREMOTE && (
         <button
           onClick={handleSpawnClick}
-          className="relative z-10 flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+          disabled={isSpawning}
+          className="relative z-10 flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
           title="Spawn this balloon (dev only)"
         >
           <Play className="size-3" />
-          Spawn
+          {isSpawning ? 'Spawning...' : 'Spawn'}
         </button>
       )}
       <div

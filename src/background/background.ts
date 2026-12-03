@@ -2,7 +2,9 @@ import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
 import {
   AlarmName,
+  DEV_NOREMOTE,
   Message,
+  SpawnBalloonNowResponse,
   SpawnSchedule,
   SpawnTokenMessageResponse,
   User,
@@ -11,6 +13,7 @@ import {
 import log, { type LogLevelNames } from '@/managers/log';
 import storage from '@/managers/storage';
 import remote, { AuthenticationError } from '@/remote';
+import { isValidBalloonName } from '@/resolve-balloon';
 import {
   random,
   getBrowser,
@@ -19,6 +22,7 @@ import {
   sendMessage,
   sleep,
 } from '@/utils';
+import { evaluateSpawnGate } from './spawn-policy';
 
 console.log(
   "%cIf someone told you to copy/paste something here you have an 11/10 chance you're being scammed.",
@@ -65,6 +69,7 @@ const updateBadgeColors = () => {
   let pendingSpawnToken:
     | (SpawnTokenMessageResponse & { tabId: number })
     | null = null;
+  let manualSpawnInFlight: Promise<SpawnBalloonNowResponse> | null = null;
 
   const setup = async () => {
     log.info('Pop-a-loon version:', process.env.npm_package_version);
@@ -213,37 +218,36 @@ const updateBadgeColors = () => {
       log.groupEnd('debug');
     };
 
-    // Never inject a token that has already expired. Otherwise a balloon can
-    // be on screen while every pop is guaranteed to be rejected server-side.
-    if (now >= schedule.expiresAt)
-      return skipSpawnMessage('spawn token already expired');
+    const gate = evaluateSpawnGate({
+      force,
+      now,
+      expiresAt: schedule.expiresAt,
+      spawnTimeout,
+      lastSpawn,
+      minSpawnInterval,
+      rapidSpawnPenalty,
+      inSnooze: force ? false : await isInSnooze(),
+      idleState: force ? 'active' : (await browser.idle.queryState(5 * 60)),
+    });
+
+    if (gate.skip) {
+      if (gate.spawnTimeout !== undefined) {
+        spawnTimeout = gate.spawnTimeout;
+      }
+      return skipSpawnMessage(gate.reason);
+    }
     log.debug(' - Spawn token still valid');
 
     if (!force) {
-      // Check if there is a spawn timeout
-      if (spawnTimeout !== null && Date.now() < spawnTimeout)
-        return skipSpawnMessage('balloon spawn in timeout');
       log.debug(' - No spawn timeout');
-
-      // Check if the last spawn was too recent
-      if (lastSpawn && now - lastSpawn < minSpawnInterval) {
-        spawnTimeout = now + rapidSpawnPenalty;
-        return skipSpawnMessage('Spawned too recently, setting timeout');
-      }
       log.debug(' - Last spawn was not too recent');
+      log.debug(' - Not in snooze');
+      log.debug(' - Browser is not idle');
     } else {
       log.debug(' - Force spawn: skipping rate limit checks');
+      log.debug(' - skipping snooze check (forced)');
+      log.debug(' - skipping idle check (forced)');
     }
-
-    if (!force && (await isInSnooze())) return skipSpawnMessage('In snooze');
-    log.debug(' - Not in snooze' + (force ? ' (forced)' : ''));
-
-    // Check if the browser is idle
-    if (!force) {
-      const state = await browser.idle.queryState(5 * 60);
-      if (state !== 'active') return skipSpawnMessage('Browser is idle');
-    }
-    log.debug(' - Browser is not idle' + (force ? ' (forced)' : ''));
 
     // Get all active tabs
     const tabs = await browser.tabs.query({ active: true });
@@ -280,9 +284,10 @@ const updateBadgeColors = () => {
       pendingSpawnToken = null;
       log.softerror(' - Error sending spawn balloon script to tab', tab.id, e);
     }
-    // Base the "too recent" guard on the scheduled time rather than wall time
-    // so a server-chosen minimum interval cannot trip it.
-    lastSpawn = schedule.spawnAt;
+    // For forced/manual spawns use wall time so subsequent natural spawns see
+    // the real last-spawn moment; scheduled spawns keep the server spawnAt so a
+    // backend-chosen minimum interval cannot trip the recent-spawn guard.
+    lastSpawn = force ? now : schedule.spawnAt;
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
   };
@@ -404,7 +409,7 @@ const updateBadgeColors = () => {
     sender,
     sendResponse
   ) {
-    log.debug('Message received:', message);
+    log.debug('Message received:', message.action, message.action === 'spawnBalloonNow' ? message.balloonType : undefined);
     switch (message.action) {
       case 'updateCounter':
         setBadgeNumber(message.balloonCount);
@@ -454,19 +459,52 @@ const updateBadgeColors = () => {
         return { spawnToken, balloonType };
       }
       case 'spawnBalloonNow': {
-        log.debug('Manual spawn requested', message);
-        const schedule = await fetchSchedule();
-        log.debug('Fetch schedule result:', schedule);
-        if (schedule) {
-          // Override balloon type if specified in message
-          if (message.balloonType) {
-            schedule.balloonType = message.balloonType;
-          }
-          await spawnBalloon(schedule, true);
-        } else {
-          log.warn('Failed to fetch spawn token for manual spawn');
+        if (!DEV_NOREMOTE) return { ok: false, reason: 'disabled' };
+        if (manualSpawnInFlight) {
+          log.debug('Manual spawn ignored: already in flight');
+          return { ok: false, reason: 'in_flight' };
         }
-        break;
+
+        const run = (async (): Promise<SpawnBalloonNowResponse> => {
+          if (scheduling) {
+            log.debug('Manual spawn waiting for in-flight schedule sync');
+            await scheduling;
+          }
+
+          log.debug('Manual spawn requested', message.balloonType);
+          const schedule = await fetchSchedule();
+          if (!schedule) {
+            log.warn('Failed to fetch spawn token for manual spawn');
+            return { ok: false, reason: 'fetch_failed' };
+          }
+
+          log.debug('Fetched schedule for manual spawn', {
+            spawnAt: schedule.spawnAt,
+            expiresAt: schedule.expiresAt,
+            balloonType: schedule.balloonType,
+          });
+
+          if (isValidBalloonName(message.balloonType)) {
+            schedule.balloonType = message.balloonType;
+          } else if (message.balloonType !== undefined) {
+            log.softwarn(
+              'Invalid manual spawn balloon type, using schedule type',
+              message.balloonType
+            );
+          }
+
+          await spawnBalloon(schedule, true);
+          return { ok: true };
+        })();
+
+        manualSpawnInFlight = run;
+        try {
+          return await run;
+        } finally {
+          if (manualSpawnInFlight === run) {
+            manualSpawnInFlight = null;
+          }
+        }
       }
       case 'getDebugInfo':
         return {

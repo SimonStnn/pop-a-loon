@@ -11,6 +11,9 @@ type _initialConfig = {
   fullScreenVideoSpawn: boolean;
 } & RemoteConfig;
 
+export const DEV_NOREMOTE =
+  process.env.REMOTE === 'noremote' && process.env.NODE_ENV !== 'production';
+
 export const initalConfig: _initialConfig = {
   // Local config
   popVolume: 70,
@@ -181,6 +184,11 @@ type GetDebugInfoMessage = {
 
 type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
+};
+
+export type SpawnBalloonNowResponse = {
+  ok: boolean;
+  reason?: string;
 };
 
 type SpawnBalloonNowMessage = {
