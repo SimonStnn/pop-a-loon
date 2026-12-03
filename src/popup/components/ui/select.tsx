@@ -1,9 +1,62 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
-import { cn } from '@/utils';
+import { cn, getBrowser } from '@/utils';
 
-const Select = SelectPrimitive.Root;
+// Radix Select closes on window `blur` and `resize`. Firefox extension popups
+// emit those events when their DOM changes (sometimes even when the size does
+// not actually change, see https://bugzilla.mozilla.org/show_bug.cgi?id=1700193),
+// which makes the dropdown close as soon as it opens. Users cannot resize a
+// popup, so swallow those events for the lifetime of an open Select.
+let openSelectCount = 0;
+
+if (typeof window !== 'undefined' && getBrowser() === 'Firefox') {
+  const stopPopupCloseEvent = (event: Event) => {
+    if (openSelectCount === 0) return;
+    event.stopImmediatePropagation();
+  };
+
+  // Registered at module load, before Radix installs its own listeners.
+  window.addEventListener('resize', stopPopupCloseEvent, true);
+  window.addEventListener('blur', stopPopupCloseEvent, true);
+}
+
+const Select = ({
+  open,
+  defaultOpen,
+  onOpenChange,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof SelectPrimitive.Root>) => {
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen ?? false);
+  const isControlled = open !== undefined;
+  const currentOpen = isControlled ? open : internalOpen;
+  const countedOpenRef = React.useRef(false);
+
+  const countOpen = React.useCallback((nextOpen: boolean) => {
+    if (countedOpenRef.current === nextOpen) return;
+    countedOpenRef.current = nextOpen;
+    openSelectCount += nextOpen ? 1 : -1;
+  }, []);
+
+  React.useEffect(() => {
+    countOpen(currentOpen);
+  }, [countOpen, currentOpen]);
+
+  React.useEffect(() => () => countOpen(false), [countOpen]);
+
+  return (
+    <SelectPrimitive.Root
+      {...props}
+      open={currentOpen}
+      onOpenChange={(nextOpen) => {
+        countOpen(nextOpen);
+        if (!isControlled) setInternalOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
+    />
+  );
+};
+Select.displayName = 'Select';
 
 const SelectGroup = SelectPrimitive.Group;
 

@@ -198,6 +198,7 @@ class BackendAPI {
     );
     await storage.sync.clear();
     await storage.local.remove('pendingRecoveryCode');
+    await storage.local.remove('spawnSchedule');
     return response;
   }
 
