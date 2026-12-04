@@ -261,6 +261,22 @@ class BackendAPI {
       '/statistics/scores'
     );
   }
+
+  /**
+   * Balloon display metadata. Older backends don't have this endpoint, so
+   * callers can safely fall back to the metadata defined on balloon classes.
+   */
+  public async getBalloons() {
+    try {
+      return await this.request<RemoteResponse['balloons']>(
+        'GET',
+        '/configuration/balloons'
+      );
+    } catch (e) {
+      log.debug('Balloon metadata unavailable, using local fallback');
+      return { balloons: [] as RemoteResponse['balloons']['balloons'] };
+    }
+  }
 }
 
 export default BackendAPI.getInstance();

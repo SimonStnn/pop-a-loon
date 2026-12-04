@@ -8,6 +8,7 @@ import Header from '@/components/Header';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
 import App from '@/popup/pages/App';
+import BalloonDetail from '@/popup/pages/BalloonDetail';
 import DeveloperInfo from '@/popup/pages/DeveloperInfo';
 import Discovery from '@/popup/pages/Discovery';
 import General from '@/popup/pages/General';
@@ -31,6 +32,7 @@ import Statistics from '@/popup/pages/Statistics';
           <Route path="/developer" element={<DeveloperInfo />} />
           <Route path="/statistics" element={<Statistics />} />
           <Route path="/discovery" element={<Discovery />} />
+          <Route path="/discovery/:balloonName" element={<BalloonDetail />} />
           <Route path="/recover" element={<RecoverAccount />} />
         </Routes>
       </Router>

@@ -1,7 +1,9 @@
 import { ClassValue } from 'clsx';
 import { Play } from 'lucide-react';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import * as Balloons from '@/balloons';
+import BalloonPreview from '@/components/BalloonPreview';
 import Main from '@/components/Main';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -19,52 +21,10 @@ type Balloon = RemoteResponse['scores']['scores'][0] & {
 };
 
 const balloons = Object.values(Balloons).sort(
-  (a, b) => a.spawn_chance + b.spawn_chance
+  (a, b) => a.spawn_chance - b.spawn_chance
 );
 
-function removeAnimations(element: HTMLElement, _depth: number = 0) {
-  // Remove animation properties from the element
-  element.style.setProperty('animation', 'none');
-  element.style.setProperty('transition', 'none');
-
-  if (_depth === 0) {
-    // If this is the root element, remove all animations
-    const styleTag = document.createElement('style');
-    styleTag.setAttribute('data-remove-animations', 'true');
-    styleTag.textContent = `
-      *::before,
-      *::after {
-        animation: none !important;
-        transition: none !important;
-        transform: none !important;
-      }
-    `;
-    element.appendChild(styleTag);
-  }
-
-  // Recursively remove animations from all child elements
-  Array.from(element.children).forEach((child) => {
-    removeAnimations(child as HTMLElement, _depth + 1);
-  });
-}
-
-function removeEventListeners(element: HTMLElement) {
-  // Clone the element to remove all event listeners
-  const clonedElement = element.cloneNode(true) as HTMLElement;
-
-  // Replace the original element with the cloned one
-  element.replaceWith(clonedElement);
-
-  // Recursively remove event listeners from all child elements
-  Array.from(clonedElement.children).forEach((child) => {
-    removeEventListeners(child as HTMLElement);
-  });
-
-  return clonedElement;
-}
-
 const Balloon = (props: { className?: ClassValue } & Balloon) => {
-  const balloonRef = useRef<HTMLDivElement>(null);
   const [isSpawning, setIsSpawning] = useState(false);
 
   const handleSpawnClick = async (e: React.MouseEvent) => {
@@ -85,34 +45,8 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
     }
   };
 
-  useEffect(() => {
-    props.balloon.build();
-    props.balloon.element.className = '';
-
-    // Clean up the balloon element by removing event listeners and animations
-    const cleanedElement = removeEventListeners(props.balloon.element);
-    removeAnimations(cleanedElement);
-    cleanedElement.style.width = '';
-    cleanedElement.style.height = cleanedElement.style.width;
-    // Add the cleaned element
-    balloonRef.current?.appendChild(cleanedElement);
-
-    // Get the balloon stylesheet and append it to the balloon element
-    // This is in a setTimeout to ensure the element is fully rendered
-    // as the stylesheet might not be ready immediately
-    // Importing is async, building is sync
-    setTimeout(() => {
-      const stylesheet = props.balloon.stylesheetElement;
-      if (stylesheet) {
-        cleanedElement.parentElement?.appendChild(stylesheet);
-      }
-    }, 250);
-  }, []);
-
-  return (
-    <div
-      className={cn('flex flex-col-reverse items-center py-4', props.className)}
-    >
+  const content = (
+    <>
       {props.count === 0 ? (
         <h2 className="text-base font-semibold">???</h2>
       ) : (
@@ -136,19 +70,28 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
           {isSpawning ? 'Spawning...' : 'Spawn'}
         </button>
       )}
-      <div
-        ref={balloonRef}
-        className={cn(
-          'relative size-16 select-none',
-          props.count === 0 ? 'opacity-75 brightness-0' : ''
-        )}
-        onDragStart={(e) => {
-          if ((e.target as HTMLElement).tagName === 'IMG') {
-            e.preventDefault();
-          }
-        }}
+      <BalloonPreview
+        balloon={props.balloon}
+        className={props.count === 0 ? 'opacity-75 brightness-0' : undefined}
       />
-    </div>
+    </>
+  );
+
+  const className = cn(
+    'flex flex-col-reverse items-center py-4',
+    props.className
+  );
+
+  if (props.count === 0) return <div className={className}>{content}</div>;
+
+  return (
+    <Link
+      to={`/discovery/${props.balloon.name}`}
+      className={className}
+      aria-label={`View ${props.name} balloon details`}
+    >
+      {content}
+    </Link>
   );
 };
 

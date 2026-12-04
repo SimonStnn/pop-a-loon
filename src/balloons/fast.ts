@@ -1,8 +1,8 @@
-
 import Default, { BalloonOptions } from './default';
 
 export default class Fast extends Default {
   public static readonly spawn_chance: number = 0.1;
+  public static readonly value: number = 1;
   // @ts-ignore
   public get name(): 'fast' {
     return 'fast';
