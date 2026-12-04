@@ -57,12 +57,19 @@ export default ({ balloon, className }: BalloonPreviewProps) => {
     balloonRef.current?.appendChild(cleanedElement);
 
     // The stylesheet import is async while build() is sync.
-    setTimeout(() => {
+    const timeout = setTimeout(() => {
       const stylesheet = balloon.stylesheetElement;
       if (stylesheet) {
         cleanedElement.parentElement?.appendChild(stylesheet);
       }
     }, 250);
+
+    // If the balloon prop ever changes without a remount, drop the old
+    // element so previews don't stack, and cancel the pending stylesheet move.
+    return () => {
+      clearTimeout(timeout);
+      cleanedElement.remove();
+    };
   }, [balloon]);
 
   return (

@@ -27,10 +27,22 @@ describe('formatSeason', () => {
 });
 
 describe('metadataFromClass', () => {
-  test('uses the lowercase class name and falls back to a value of 1', () => {
-    expect(metadataFromClass({ name: 'Gold' })).toEqual({
+  test('uses the given balloon name and falls back to a value of 1', () => {
+    expect(metadataFromClass('gold', {})).toEqual({
       name: 'gold',
       value: 1,
+    });
+  });
+
+  test('keeps the class season when present', () => {
+    const season = {
+      start: { month: 11, day: 15 },
+      end: { month: 12, day: 30 },
+    };
+    expect(metadataFromClass('christmas', { season })).toEqual({
+      name: 'christmas',
+      value: 1,
+      season,
     });
   });
 });
@@ -77,6 +89,15 @@ describe('mergeMetadata', () => {
         name: 'christmas',
         value: 1,
       })
+    ).toEqual({ name: 'christmas', value: 1 });
+  });
+
+  test('a remote entry without a value falls back to the local value', () => {
+    // The type promises a value, but runtime JSON can omit it — the guard
+    // exists for exactly that malformed case. The entry still counts as
+    // present, so its missing season removes the local season.
+    expect(
+      mergeMetadata(fallback, { name: 'christmas' } as BalloonMetadata)
     ).toEqual({ name: 'christmas', value: 1 });
   });
 });
