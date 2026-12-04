@@ -21,7 +21,7 @@ type Balloon = RemoteResponse['scores']['scores'][0] & {
 };
 
 const balloons = Object.values(Balloons).sort(
-  (a, b) => a.spawn_chance + b.spawn_chance
+  (a, b) => a.spawn_chance - b.spawn_chance
 );
 
 const Balloon = (props: { className?: ClassValue } & Balloon) => {

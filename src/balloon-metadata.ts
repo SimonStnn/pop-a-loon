@@ -4,7 +4,6 @@ import type { BalloonMetadata, BalloonName } from '@/const';
 
 /** The static metadata every balloon class provides as a local fallback. */
 export type BalloonClassLike = {
-  name: string;
   value?: number;
   season?: Season;
 };
@@ -18,12 +17,18 @@ export function formatSeason(season: Season): string {
   return season.timeZone ? `${range} (${season.timeZone})` : range;
 }
 
-/** Build fallback metadata from a balloon class's static properties. */
+/**
+ * Build fallback metadata from a balloon's name and its class's static
+ * properties. The name must be passed in from the instance getter or the route
+ * param: `Function.name` is dropped/mangled by the production minifier, so it
+ * can never be used to identify a balloon in shipped builds.
+ */
 export function metadataFromClass(
+  balloonName: BalloonName,
   BalloonClass: BalloonClassLike
 ): BalloonMetadata {
   return {
-    name: BalloonClass.name.toLowerCase() as BalloonName,
+    name: balloonName,
     value: BalloonClass.value ?? 1,
     ...(BalloonClass.season ? { season: BalloonClass.season } : {}),
   };
@@ -44,7 +49,9 @@ export function mergeMetadata(
 
   return {
     name: fallback.name,
-    value: remote.value,
+    // A malformed remote entry (e.g. value: undefined) must not blank the
+    // reward display; the static class value is the safer fallback.
+    value: remote.value ?? fallback.value,
     ...(remote.season ? { season: remote.season } : {}),
     ...(remote.description ? { description: remote.description } : {}),
   };

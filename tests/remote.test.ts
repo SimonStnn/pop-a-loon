@@ -33,6 +33,12 @@ describe('BackendAPI', () => {
     expect(fetchMock.mock.calls[0][0]).toContain('/configuration/balloons');
   });
 
+  test('should resolve empty balloon metadata when the endpoint fails', async () => {
+    fetchMock.mockRejectOnce(new Error('502 Bad Gateway'));
+    const response = await remote.getBalloons();
+    expect(response.balloons).toEqual([]);
+  });
+
   test('should return a user', async () => {
     const response = await remote.getUser(mockedUser.id);
     expect(response).toEqual(mockedUser);

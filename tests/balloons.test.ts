@@ -1,8 +1,10 @@
 import fs from 'fs';
 import fetchMock from 'jest-fetch-mock';
 import path from 'path';
+import { metadataFromClass } from '@/balloon-metadata';
 import Balloon from '@/balloon';
 import * as balloons from '@/balloons';
+import { BalloonName } from '@/const';
 import { getBalloonClass } from '@/resolve-balloon';
 
 fetchMock.enableMocks();
@@ -74,6 +76,17 @@ describe('Balloons', () => {
       const BalloonClass = balloons[balloonName(name)];
       expect(BalloonClass.spawn_chance).toBeGreaterThanOrEqual(0);
       expect(BalloonClass.spawn_chance).toBeLessThanOrEqual(1);
+    });
+  });
+
+  test('metadataFromClass derives the same name as the balloon', () => {
+    // Pins the contract that balloon names come from the instance/route param,
+    // never from `Function.name`, which the production minifier destroys.
+    balloonNames.forEach((name) => {
+      const BalloonClass = balloons[balloonName(name)];
+      expect(metadataFromClass(name as BalloonName, BalloonClass).name).toBe(
+        name
+      );
     });
   });
 

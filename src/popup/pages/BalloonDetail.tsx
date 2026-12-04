@@ -54,7 +54,7 @@ export default () => {
 
   if (!BalloonClass || !balloon) return null;
 
-  const fallback = metadataFromClass(BalloonClass);
+  const fallback = metadataFromClass(balloon.name, BalloonClass);
   const metadata = mergeMetadata(
     fallback,
     metadataList.find(

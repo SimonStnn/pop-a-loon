@@ -15,7 +15,11 @@ export default function useBalloonMetadata() {
     if (cachedMetadata) return;
 
     remote.getBalloons().then(({ balloons }) => {
-      cachedMetadata = balloons;
+      // Only cache non-empty responses: `getBalloons()` also resolves empty
+      // when the backend is old or the request failed, and caching that would
+      // pin the fallback to the whole popup session. Refetching on the next
+      // mount costs one request and recovers from transient failures.
+      if (balloons.length > 0) cachedMetadata = balloons;
       if (active) setMetadata(balloons);
     });
 
