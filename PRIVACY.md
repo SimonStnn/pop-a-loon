@@ -95,20 +95,24 @@ Data processed:
   you uninstall the extension.
 - **On the backend**: the anonymous user record, pop counts, and pop history
   (user ID + balloon type + timestamp). An optional username and a hashed
-  recovery code are stored only if you set them. Backend data is retained for
-  as long as your account exists. Deleting your account removes your profile,
-  counts, and history from the backend.
+  recovery code are stored only if you set them. Backend account data is
+  retained for as long as your account exists. Deleting your account removes
+  your profile and personal counts; individual pop records are retained in
+  de-identified form and keep feeding the global statistics and pop history.
 
 ## Deleting your data
 
-You can delete your account and its associated data at any time in the
-extension popup (**Settings → Delete account**), which calls `DELETE /user`.
-Anonymous accounts confirm by typing `DELETE`; accounts with a username confirm
-by entering that username. Deleting removes your profile, counts, and history
-from the backend and clears the extension's saved account data, including the
-local spawn schedule and any pending recovery code. Uninstalling the extension
-clears the remaining local data in your browser, but it does not delete the
-backend account — use Delete account first.
+You can delete your account at any time in the extension popup (**Settings →
+Delete account**), which calls `DELETE /user`. Anonymous accounts confirm by
+typing `DELETE`; accounts with a username confirm by entering that username.
+Deleting removes your profile, your personal pop count, pending spawn tokens,
+and the extension's saved account data, including the local spawn schedule and
+any pending recovery code. Individual pop records (balloon type + timestamp)
+are retained in de-identified form — the account is deleted, so they can no
+longer be linked to you — and continue to count toward the global statistics
+and global pop history, which therefore never change retroactively. Uninstalling
+the extension clears the remaining local data in your browser, but it does not
+delete the backend account — use Delete account first.
 
 ## Children's privacy
 
