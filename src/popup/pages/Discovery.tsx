@@ -1,11 +1,18 @@
 import { ClassValue } from 'clsx';
+import { Play } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
 import * as Balloons from '@/balloons';
 import Main from '@/components/Main';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BalloonInstance, BalloonName, RemoteResponse } from '@/const';
+import {
+  BalloonInstance,
+  BalloonName,
+  DEV_NOREMOTE,
+  RemoteResponse,
+  SpawnBalloonNowResponse,
+} from '@/const';
 import remote from '@/remote';
-import { cn } from '@/utils';
+import { cn, sendMessage } from '@/utils';
 
 type Balloon = RemoteResponse['scores']['scores'][0] & {
   balloon: BalloonInstance;
@@ -58,6 +65,25 @@ function removeEventListeners(element: HTMLElement) {
 
 const Balloon = (props: { className?: ClassValue } & Balloon) => {
   const balloonRef = useRef<HTMLDivElement>(null);
+  const [isSpawning, setIsSpawning] = useState(false);
+
+  const handleSpawnClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isSpawning) return;
+    setIsSpawning(true);
+    try {
+      const res = (await sendMessage({
+        action: 'spawnBalloonNow',
+        balloonType: props.name,
+      })) as SpawnBalloonNowResponse | undefined;
+      // sendMessage swallows errors and may return undefined; keep UI responsive.
+      if (res?.ok === false) {
+        console.debug('Manual spawn did not complete', res.reason);
+      }
+    } finally {
+      setIsSpawning(false);
+    }
+  };
 
   useEffect(() => {
     props.balloon.build();
@@ -99,6 +125,17 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
           </p>
         </>
       )}
+      {DEV_NOREMOTE && (
+        <button
+          onClick={handleSpawnClick}
+          disabled={isSpawning}
+          className="relative z-10 flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+          title="Spawn this balloon (dev only)"
+        >
+          <Play className="size-3" />
+          {isSpawning ? 'Spawning...' : 'Spawn'}
+        </button>
+      )}
       <div
         ref={balloonRef}
         className={cn(
@@ -124,16 +161,15 @@ export default () => {
       const res = await remote.getScores();
 
       setScores([
-        ...balloons.map((balloon) => {
+        ...balloons.map((BalloonClass) => {
+          const instance = new BalloonClass();
           const score = res.scores.find(
-            (score) =>
-              score.name.toLocaleLowerCase() ===
-              new balloon().name.toLowerCase()
+            (s) => s.name.toLocaleLowerCase() === instance.name.toLowerCase()
           );
           return {
-            name: score?.name as BalloonName,
+            name: (score?.name ?? instance.name) as BalloonName,
             count: score?.count || 0,
-            balloon: new balloon(),
+            balloon: instance,
           };
         }),
         ...new Array(0).fill({
