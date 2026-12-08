@@ -3,6 +3,7 @@ import { getBalloonContainer } from '@/utils';
 
 export default class Splitter extends Default {
   public static readonly spawn_chance: number = 0.1;
+  public static readonly value: number = 1;
   // @ts-ignore
   public get name(): 'splitter' {
     return 'splitter';

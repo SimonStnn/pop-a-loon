@@ -28,6 +28,7 @@
   - [Adding a balloon](#adding-a-balloon)
 - [Architecture](#architecture)
 - [Balloon spawn chances](#balloon-spawn-chances)
+- [Balloon details](#balloon-details)
 - [Inheritance Tree](#inheritance-tree)
 - [Abstract balloon class](#abstract-balloon-class)
 - [Balloons](#balloons)
@@ -285,6 +286,25 @@ title Balloon spawn chances
    "Christmas": 0.3
 ```
 
+## Balloon details
+
+The Discovery page links each discovered balloon to a detail page showing its
+pop reward, seasonal availability and short description. Reward and season fall
+back to static values on the balloon classes; descriptions are served only by
+the backend from `GET /api/configuration/balloons`.
+
+| Balloon   | Reward | Season                            |
+| --------- | ------ | --------------------------------- |
+| Default   | +1     | All year                          |
+| Confetti  | +1     | All year                          |
+| Gold      | +1     | All year                          |
+| Splitter  | +1     | All year                          |
+| Christmas | +1     | Nov 15 – Dec 30 (Europe/Brussels) |
+| Fast      | +1     | All year                          |
+| Ghost     | +1     | All year                          |
+| Disco     | +1     | All year                          |
+| Bubble    | +1     | All year                          |
+
 ## Inheritance Tree
 
 ```mermaid
@@ -335,4 +355,3 @@ These properties and methods **must** be implemented in the child classes.
 
 > [!IMPORTANT]
 > The `element` is the html element that will be added to the DOM after the balloon is built.
-
