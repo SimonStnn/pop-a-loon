@@ -1,4 +1,5 @@
 import * as balloons from '@/balloons';
+import { DEV_NOREMOTE, type SpawnTokenMessageResponse } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { getBalloonClass } from '@/resolve-balloon';
@@ -10,7 +11,6 @@ import {
   weightedRandom,
 } from '@/utils';
 import { isInSeason } from '@/utils';
-import type { SpawnTokenMessageResponse } from '@/const';
 
 (async () => {
   // Prevent running in popup
@@ -22,6 +22,11 @@ import type { SpawnTokenMessageResponse } from '@/const';
   const spawnTokenData = (await sendMessage({
     action: 'getSpawnToken',
   })) as SpawnTokenMessageResponse | undefined;
+
+  if (!spawnTokenData?.spawnToken && !DEV_NOREMOTE) {
+    log.warn('Not spawning a production balloon without a valid token');
+    return;
+  }
 
   const config = await storage.sync.get('config');
 

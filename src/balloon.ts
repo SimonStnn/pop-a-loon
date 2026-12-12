@@ -73,8 +73,16 @@ export default abstract class Balloon {
   }
 
   constructor() {
-    // Add an event listener to the balloon
+    this.element.tabIndex = 0;
+    this.element.setAttribute('role', 'button');
+    this.element.setAttribute('aria-label', 'Pop balloon');
     this.element.addEventListener('click', this.pop.bind(this));
+    this.element.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        this.element.click();
+      }
+    });
   }
 
   protected async importStylesheet(name?: string): Promise<void>;

@@ -65,6 +65,12 @@ Pop-a-loon is a browser extension that adds balloons to every website you visit.
 
 4. The extension is now installed and ready to use. Balloons will start rising soon!
 
+### Safari
+
+Refer to the [Safari build and distribution guide](./docs/safari.md) for the
+Safari Web Extension build, native macOS/iOS packaging, and TestFlight/App
+Store steps.
+
 ### Manual Installation
 
 Refer to the [docs](./docs/README.md#getting-started) for manual installation instructions.

@@ -80,19 +80,23 @@ export async function sendMessage(message: Message) {
       browser.runtime.lastError;
     }
     return res;
-  } catch (e) {}
+  } catch (e) {
+    log.softwarn('Failed to send extension message:', message.action, e);
+    return undefined;
+  }
 }
 
 export function getBrowser() {
-  const userAgent = navigator.userAgent.toLocaleLowerCase();
-
-  if (/firefox/i.test(userAgent)) {
-    return 'Firefox';
-  } else if (/chrome/i.test(userAgent)) {
-    return 'Chrome';
-  } else {
-    return 'Unknown';
+  const buildBrowser = process.env.BROWSER;
+  if (buildBrowser) {
+    return buildBrowser.charAt(0).toUpperCase() + buildBrowser.slice(1);
   }
+
+  const userAgent = navigator.userAgent.toLocaleLowerCase();
+  if (/firefox/i.test(userAgent)) return 'Firefox';
+  if (/chrome|chromium|crios/i.test(userAgent)) return 'Chrome';
+  if (/safari/i.test(userAgent)) return 'Safari';
+  return 'Unknown';
 }
 
 export function isRunningInBackground() {
@@ -142,25 +146,34 @@ export function getBalloonContainer() {
   );
 }
 
+const stylesheetCache = new Map<string, HTMLStyleElement>();
+
 export async function importStylesheet(
   id: string,
   href: string
 ): Promise<HTMLStyleElement> {
-  const styleElement = document.getElementById(id) as HTMLStyleElement | null;
-  if (styleElement) return styleElement;
+  const cached = stylesheetCache.get(id);
+  if (cached) return cached;
 
-  // Fetch the CSS file content
   const response = await fetch(href);
   const css = await response.text();
 
-  // Create a <style> element with the CSS content
-  let style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
+  const styleElement = document.createElement('style');
+  styleElement.id = id;
+  styleElement.textContent = css;
+  stylesheetCache.set(id, styleElement);
 
-  // Append the <style> element to the <head>
-  getBalloonContainer().appendChild(style);
-  return style;
+  if ('adoptedStyleSheets' in document) {
+    // Constructed stylesheets are not inline <style> elements, so a website's
+    // style-src CSP does not block them in Safari.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  } else {
+    getBalloonContainer().appendChild(styleElement);
+  }
+
+  return styleElement;
 }
 
 export async function askOriginPermissions() {

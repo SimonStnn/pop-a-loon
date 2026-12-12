@@ -25,6 +25,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Slider } from '@/components/ui/slider';
 import { initalConfig } from '@/const';
+import { playSound } from '@/managers/audio';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { askOriginPermissions } from '@/utils';
@@ -77,6 +78,7 @@ export default () => {
   popSound.src = defaultBalloon.popSoundUrl;
 
   const onPopVolumeChange = async (popVolume: number) => {
+    const playback = playSound(popSound, popVolume / 100);
     const config = await storage.sync.get('config');
     await storage.sync.set('config', { ...config, popVolume });
     setPopVolume(popVolume);
@@ -85,9 +87,7 @@ export default () => {
       (await storage.sync.get('config')).popVolume
     );
 
-    // Play the pop sound
-    popSound.volume = popVolume / 100;
-    popSound.play();
+    await playback;
   };
 
   const onSpawnRateChange = async (spawnRate: number) => {

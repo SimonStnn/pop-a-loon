@@ -1,6 +1,6 @@
 ---
 version: 1
-last_updated: 2026-12-03
+last_updated: 2026-12-12
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
 contact: https://github.com/SimonStnn/pop-a-loon/issues
 ---
@@ -21,8 +21,8 @@ URLs, passwords, or webpage content.
 To draw balloons on every page you visit, the extension requests host
 permissions for all `http://`/`https://` websites
 (`"host_permissions": ["https://*/*", "http://*/*"]`). This is required only to
-inject and animate a balloon on the page. It also requests the `storage`,
-`alarms`, `idle`, and `scripting` permissions.
+inject and animate a balloon on the page. Depending on browser support, it also
+requests the `storage`, `alarms`, `idle`, and `scripting` permissions.
 
 With these permissions the extension:
 
@@ -38,8 +38,9 @@ With these permissions the extension:
 - contains no ads and no analytics SDKs.
 
 The `storage` permission saves your settings and anonymous progress; `alarms`
-schedules the next balloon; `idle` avoids spawning while you are away; and
-`scripting` injects the balloon.
+schedules the next balloon; `idle`, where supported, avoids spawning while you
+are away; and `scripting` injects the balloon. Safari builds do not request the
+unsupported `idle` permission.
 
 ## What we do NOT collect
 
@@ -88,11 +89,13 @@ Data processed:
   sync is enabled in your browser, this storage area can be synced through your
   own browser account (for example, a Google or Mozilla account). That sync is
   provided by your browser vendor and is subject to their privacy policy;
-  Pop-a-loon does not control it.
-- **Local extension storage** (`storage.local`): the pending spawn schedule, a
-  pending recovery code, and debug logging preferences. This stays on this
-  device and is not synced by the browser. Both storage areas are removed when
-  you uninstall the extension.
+  Pop-a-loon does not control it. Safari implements this storage area locally
+  and does not synchronize it between devices; use account recovery to move a
+  Safari profile to another device.
+- **Local extension storage** (`storage.local`): the pending spawn schedule and
+  injection state, spawn rate-limit timestamps, a pending recovery code, and
+  debug logging preferences. This stays on this device and is not synced by the
+  browser. Both storage areas are removed when you uninstall the extension.
 - **On the backend**: the anonymous user record, pop counts, and pop history
   (user ID + balloon type + timestamp). An optional username and a hashed
   recovery code are stored only if you set them. Backend account data is

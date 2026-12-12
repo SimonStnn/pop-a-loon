@@ -3,7 +3,8 @@ import Balloon, {
   PopOptions as BasePopOptions,
   basePopOptions as baseBalloonPopOptions,
 } from '@/balloon';
-import { BalloonName } from '@/const';
+import { BalloonName, initalConfig } from '@/const';
+import { playSound } from '@/managers/audio';
 import storage from '@/managers/storage';
 import { joinPaths, random } from '@/utils';
 
@@ -97,13 +98,14 @@ export default class Default extends Balloon {
   /**
    * The image element for the balloon image.
    */
-  public readonly balloonImage: HTMLImageElement =
-    document.createElement('img');
+  public readonly balloonImage: HTMLSpanElement =
+    document.createElement('span');
 
   /**
    * The sound element for the pop sound.
    */
   public readonly popSound: HTMLAudioElement = new Audio();
+  private popVolume = initalConfig.popVolume / 100;
 
   /**
    * The URL of the balloon image.
@@ -114,6 +116,24 @@ export default class Default extends Balloon {
       this.options.dir_name,
       this.options.imageUrl
     );
+  }
+
+  private async loadBalloonImage() {
+    try {
+      const response = await fetch(this.balloonImageUrl);
+      if (!response.ok) throw new Error('Unable to load balloon SVG');
+      const svg = new DOMParser().parseFromString(
+        await response.text(),
+        'image/svg+xml'
+      ).documentElement;
+      if (svg.nodeName !== 'svg') throw new Error('Invalid balloon SVG');
+      this.balloonImage.replaceChildren(document.importNode(svg, true));
+    } catch {
+      // Other image formats and failed inline SVG loads retain the normal path.
+      const image = document.createElement('img');
+      image.src = this.balloonImageUrl;
+      this.balloonImage.replaceChildren(image);
+    }
   }
 
   /**
@@ -207,12 +227,12 @@ export default class Default extends Balloon {
 
     // Load the pop sound
     this.popSound.src = this.popSoundUrl;
-    // Load the balloon image
-    this.balloonImage.src = this.balloonImageUrl;
-    (async () => {
-      // Set volume
-      this.popSound.volume = (await storage.sync.get('config')).popVolume / 100;
-    })();
+    // Inline the SVG so strict website img-src policies cannot hide it.
+    this.balloonImage.className = 'balloon-art';
+    void this.loadBalloonImage();
+    void storage.sync.get('config').then((config) => {
+      this.popVolume = config.popVolume / 100;
+    });
 
     this.element.classList.add('balloon');
     // Set data attribute
@@ -261,8 +281,7 @@ export default class Default extends Balloon {
     super.pop(event, options);
 
     if (options.playSound) {
-      // Play the pop sound
-      this.popSound.play();
+      await playSound(this.popSound, this.popVolume);
     }
   }
 }

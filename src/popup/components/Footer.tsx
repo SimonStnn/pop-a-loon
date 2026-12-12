@@ -54,7 +54,7 @@ export default () => {
           Privacy
         </a>
       </Button>
-      {isAvailable && (
+      {isAvailable && getBrowser() !== 'Safari' && (
         <>
           <Separator orientation="vertical" className="max-h-3" />
           <Button

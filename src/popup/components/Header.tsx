@@ -82,7 +82,12 @@ const Banner = (props: BannerProps) => {
       setAlarms(alarms);
     };
     const fetchPermissions = async () => {
-      setPermissions(await browser.permissions.getAll());
+      const current = await browser.permissions.getAll();
+      const origins = browser.runtime.getManifest().host_permissions ?? [];
+      const granted =
+        origins.length === 0 ||
+        (await browser.permissions.contains({ origins }));
+      setPermissions({ ...current, origins: granted ? current.origins : [] });
     };
     fetchAlarms();
     fetchPermissions();
