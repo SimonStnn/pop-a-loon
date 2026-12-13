@@ -265,6 +265,7 @@ const updateBadgeColors = async () => {
     if (!tab?.id) return skipSpawnMessage('No injectable tab', 'warn');
     log.debug(' - Selected tab', tab.id);
 
+    let injected = false;
     try {
       // Hand the one-time token to the content script over the extension
       // message channel after it starts. It is scoped to this tab and cleared
@@ -289,6 +290,7 @@ const updateBadgeColors = async () => {
       });
 
       log.info(' - Successfully sent spawn balloon script to tab', tab.id);
+      injected = true;
 
       // Mark this schedule as spawned so the same balloon is not spawned twice.
       schedule.spawned = true;
@@ -301,8 +303,10 @@ const updateBadgeColors = async () => {
     // For forced/manual spawns use wall time so subsequent natural spawns see
     // the real last-spawn moment; scheduled spawns keep the server spawnAt so a
     // backend-chosen minimum interval cannot trip the recent-spawn guard.
-    lastSpawn = force ? now : schedule.spawnAt;
-    await storage.local.set('lastSpawn', lastSpawn);
+    if (injected) {
+      lastSpawn = force ? now : schedule.spawnAt;
+      await storage.local.set('lastSpawn', lastSpawn);
+    }
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
   };

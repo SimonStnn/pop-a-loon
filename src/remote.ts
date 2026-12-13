@@ -200,6 +200,9 @@ class BackendAPI {
     await storage.sync.clear();
     await storage.local.remove('pendingRecoveryCode');
     await storage.local.remove('spawnSchedule');
+    await storage.local.remove('pendingSpawnToken');
+    await storage.local.remove('lastSpawn');
+    await storage.local.remove('spawnTimeout');
     return response;
   }
 

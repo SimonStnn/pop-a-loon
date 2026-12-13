@@ -58,6 +58,32 @@ test('resumes Web Audio and applies gain before playback', async () => {
   expect(play).not.toHaveBeenCalled();
 });
 
+test('falls back to the media element when Web Audio loading fails', async () => {
+  class AudioContextMock {
+    state = 'running';
+    destination = {};
+    createGain() {
+      return { gain: { value: 0 }, connect: jest.fn() };
+    }
+    createBufferSource() {
+      return { connect: jest.fn(), start: jest.fn() };
+    }
+  }
+  (window as any).AudioContext = AudioContextMock;
+  (globalThis as any).AudioContext = AudioContextMock;
+  (globalThis as any).fetch = jest
+    .fn()
+    .mockRejectedValue(new Error('decode failed'));
+
+  const { playSound } = await import('@/managers/audio');
+  const audio = new Audio();
+  audio.src = 'pop.mp3';
+  await playSound(audio, 0.45);
+
+  expect(audio.volume).toBe(0.45);
+  expect(play).toHaveBeenCalledTimes(1);
+});
+
 test('audio rejection does not escape', async () => {
   play.mockRejectedValue(new Error('NotAllowedError'));
   const { playSound } = await import('@/managers/audio');

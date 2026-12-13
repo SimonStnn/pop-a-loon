@@ -7,6 +7,7 @@ import { BalloonName, initalConfig } from '@/const';
 import { playSound } from '@/managers/audio';
 import storage from '@/managers/storage';
 import { joinPaths, random } from '@/utils';
+import { createInlineSvg } from '@/utils/inline-svg';
 
 export type BuildProps = {
   size: number;
@@ -75,6 +76,8 @@ export const basePopOptions: PopOptions = {
   playSound: true,
 };
 
+let nextBalloonImageId = 0;
+
 export default class Default extends Balloon {
   public static readonly spawn_chance: number = 0.65;
 
@@ -122,12 +125,11 @@ export default class Default extends Balloon {
     try {
       const response = await fetch(this.balloonImageUrl);
       if (!response.ok) throw new Error('Unable to load balloon SVG');
-      const svg = new DOMParser().parseFromString(
+      const svg = createInlineSvg(
         await response.text(),
-        'image/svg+xml'
-      ).documentElement;
-      if (svg.nodeName !== 'svg') throw new Error('Invalid balloon SVG');
-      this.balloonImage.replaceChildren(document.importNode(svg, true));
+        `pal-${this.name}-${++nextBalloonImageId}`
+      );
+      this.balloonImage.replaceChildren(svg);
     } catch {
       // Other image formats and failed inline SVG loads retain the normal path.
       const image = document.createElement('img');

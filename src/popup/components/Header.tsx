@@ -4,7 +4,7 @@ import { ArrowLeft, List, Settings } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import browser, { type Permissions } from 'webextension-polyfill';
+import browser from 'webextension-polyfill';
 import { Button } from './ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/navigation-menu';
 import storage from '@/managers/storage';
 import remote from '@/remote';
-import { askOriginPermissions, cn } from '@/utils';
+import { askOriginPermissions, cn, hasAllHostPermissions } from '@/utils';
 
 type iconProps = {
   to?: string;
@@ -73,21 +73,16 @@ const Banner = (props: BannerProps) => {
     );
 
   const [alarms, setAlarms] = useState<browser.Alarms.Alarm[]>([]);
-  const [permissions, setPermissions] = useState<Permissions.AnyPermissions>(
-    {}
-  );
+  const [missingHostPermissions, setMissingHostPermissions] = useState(false);
+
+  const fetchPermissions = async () => {
+    setMissingHostPermissions(!(await hasAllHostPermissions()));
+  };
+
   useEffect(() => {
     const fetchAlarms = async () => {
       const alarms = await browser.alarms.getAll();
       setAlarms(alarms);
-    };
-    const fetchPermissions = async () => {
-      const current = await browser.permissions.getAll();
-      const origins = browser.runtime.getManifest().host_permissions ?? [];
-      const granted =
-        origins.length === 0 ||
-        (await browser.permissions.contains({ origins }));
-      setPermissions({ ...current, origins: granted ? current.origins : [] });
     };
     fetchAlarms();
     fetchPermissions();
@@ -128,7 +123,7 @@ const Banner = (props: BannerProps) => {
       </div>
     );
 
-  if (permissions.origins && permissions.origins.length === 0)
+  if (missingHostPermissions)
     return (
       <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
         <span>Pop-a-loon is missing recommended permissions.</span>
@@ -137,7 +132,7 @@ const Banner = (props: BannerProps) => {
           className="h-fit p-0 text-xs"
           onClick={async () => {
             await askOriginPermissions();
-            setPermissions(await browser.permissions.getAll());
+            await fetchPermissions();
           }}
         >
           Allow

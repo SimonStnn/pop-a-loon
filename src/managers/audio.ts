@@ -35,13 +35,17 @@ async function getBuffer(audioContext: AudioContext, url: string) {
 }
 
 export async function playSound(element: HTMLAudioElement, volume: number) {
-  try {
-    if (typeof window.AudioContext !== 'function') {
+  if (typeof window.AudioContext !== 'function') {
+    try {
       element.volume = volume;
       await element.play();
-      return;
+    } catch (error) {
+      log.softwarn('Unable to play pop sound', error);
     }
+    return;
+  }
 
+  try {
     const audioContext = getAudioContext(volume);
     if (audioContext.state !== 'running') {
       // This must be called directly from the user's click/tap handler.
@@ -53,7 +57,13 @@ export async function playSound(element: HTMLAudioElement, volume: number) {
     source.connect(gain!);
     source.start();
   } catch (error) {
-    // A blocked or failed sound must never prevent the visual pop or score.
-    log.softwarn('Unable to play pop sound', error);
+    log.softwarn('Web Audio failed, using media element fallback', error);
+    try {
+      element.volume = volume;
+      await element.play();
+    } catch (fallbackError) {
+      // A blocked or failed sound must never prevent the visual pop or score.
+      log.softwarn('Unable to play pop sound', fallbackError);
+    }
   }
 }

@@ -176,6 +176,11 @@ export async function importStylesheet(
   return styleElement;
 }
 
+export async function hasAllHostPermissions() {
+  const origins = browser.runtime.getManifest().host_permissions ?? [];
+  return origins.length === 0 || browser.permissions.contains({ origins });
+}
+
 export async function askOriginPermissions() {
   const host_permissions = await browser.runtime.getManifest().host_permissions;
   if (!host_permissions) return log.error('No host_permissions found');
