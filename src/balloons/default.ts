@@ -5,6 +5,7 @@ import Balloon, {
 } from '@/balloon';
 import { BalloonName } from '@/const';
 import storage from '@/managers/storage';
+import { animateBalloonPop } from '@/pop-animation';
 import { joinPaths, random } from '@/utils';
 
 export type BuildProps = {
@@ -258,6 +259,7 @@ export default class Default extends Balloon {
 
   public async pop(event: MouseEvent, options?: PopOptions) {
     options = { ...basePopOptions, ...options };
+    animateBalloonPop(this.balloonImage, event);
     super.pop(event, options);
 
     if (options.playSound) {
