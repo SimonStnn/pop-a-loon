@@ -126,7 +126,7 @@ describe('animateBalloonPop', () => {
       return element.style.clipPath;
     });
 
-    paths.forEach((p) => expect(p).toContain('path('));
+    paths.forEach((path) => expect(path).toMatch(/^path\('M .+ Z'\)$/));
     const uniquePaths = new Set(paths);
     expect(uniquePaths.size).toBe(6);
   });

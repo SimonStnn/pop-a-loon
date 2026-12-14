@@ -76,13 +76,13 @@ export function animateBalloonPop(
       pointer-events: none;
       opacity: ${opacity};
       filter: ${balloonStyle.filter};
-      clip-path: path(${curvedPath(
+      clip-path: path('${curvedPath(
         burst,
         points[index],
         points[next],
         rect.width,
         rect.height
-      )});
+      )}');
       transform-origin: ${(burst.x / rect.width) * 100}% ${
         (burst.y / rect.height) * 100
       }%;
@@ -141,7 +141,7 @@ function curvedPath(
   const cpBC = bulge(b, c, cx, cy, width, height, 0.22);
   const cpCA = bulge(c, a, cx, cy, width, height, 0.1);
 
-  return `M ${a.x} ${a.y} C ${cpAB[0]} ${cpAB[1]}, ${cpAB[2]} ${cpAB[3]}, ${b.x} ${b.y} C ${cpBC[0]} ${cpBC[1]}, ${cpBC[2]} ${cpBC[3]}, ${c.x} ${c.y} C ${cpCA[0]} ${cpCA[1]}, ${cpCA[2]} ${cpCA[3]}, ${a.x} ${a.y}`;
+  return `M ${a.x} ${a.y} C ${cpAB[0]} ${cpAB[1]}, ${cpAB[2]} ${cpAB[3]}, ${b.x} ${b.y} C ${cpBC[0]} ${cpBC[1]}, ${cpBC[2]} ${cpBC[3]}, ${c.x} ${c.y} C ${cpCA[0]} ${cpCA[1]}, ${cpCA[2]} ${cpCA[3]}, ${a.x} ${a.y} Z`;
 }
 
 function bulge(
