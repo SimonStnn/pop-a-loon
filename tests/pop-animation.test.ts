@@ -20,11 +20,16 @@ function createImage() {
 
 function mockAnimate() {
   const animations: Array<{ onfinish: (() => void) | null }> = [];
-  const animate = jest.fn(() => {
-    const animation = { onfinish: null as (() => void) | null };
-    animations.push(animation);
-    return animation as unknown as Animation;
-  });
+  const animate = jest.fn(
+    (
+      _keyframes: Array<{ transform: string }>,
+      _options: KeyframeAnimationOptions
+    ) => {
+      const animation = { onfinish: null as (() => void) | null };
+      animations.push(animation);
+      return animation as unknown as Animation;
+    }
+  );
   Element.prototype.animate = animate as any;
   return { animate, animations };
 }
@@ -129,6 +134,22 @@ describe('animateBalloonPop', () => {
     paths.forEach((path) => expect(path).toMatch(/^path\('M .+ Z'\)$/));
     const uniquePaths = new Set(paths);
     expect(uniquePaths.size).toBe(6);
+  });
+
+  test('squashes each fragment independently during the burst', () => {
+    const { animate } = mockAnimate();
+    const image = createImage();
+
+    animateBalloonPop(image);
+
+    const scales = animate.mock.calls.map(
+      ([keyframes]) => keyframes[1].transform.match(/scale\(([^)]+)\)/)![1]
+    );
+    scales.forEach((scale) => {
+      const [x, y] = scale.split(',').map(Number);
+      expect(x).not.toBe(y);
+    });
+    expect(new Set(scales).size).toBeGreaterThan(1);
   });
 
   test('does nothing when the image has no size', () => {

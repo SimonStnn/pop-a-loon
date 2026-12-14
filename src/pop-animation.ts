@@ -61,6 +61,11 @@ export function animateBalloonPop(
     const distance = rect.width * 0.95 * clampedFactor;
     const rotation = random(100, 260) * clampedFactor * random([-1, 1]);
     const scale = random(0.45, 0.7);
+    const squash = random(0.65, 0.85);
+    const stretch = random(1.1, 1.25);
+    const squashAlongX = random([true, false]);
+    const scaleX = squashAlongX ? stretch : squash;
+    const scaleY = squashAlongX ? squash : stretch;
     const x = Math.cos(midAngle) * distance;
     const y = Math.sin(midAngle) * distance;
 
@@ -101,7 +106,7 @@ export function animateBalloonPop(
         },
         {
           offset: 0.35,
-          transform: `translate(${x * 0.55}px, ${y * 0.4}px) rotate(${rotation * 0.3}deg) scale(1.05, 0.95)`,
+          transform: `translate(${x * 0.55}px, ${y * 0.4}px) rotate(${rotation * 0.3}deg) scale(${scaleX}, ${scaleY})`,
           opacity,
         },
         {
