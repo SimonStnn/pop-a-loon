@@ -1,19 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from './ui/button';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import { Separator } from '@/components/ui/separator';
 import remote from '@/remote';
-import { getBrowser } from '@/utils';
 
-const chromewebstoreUrl =
-  'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews';
-const firefoxAddonUrl =
-  'https://addons.mozilla.org/.../firefox/addon/pop-a-loon/';
 const discordUrl = 'https://discord.gg/gw5zeYScfq';
 const privacyPolicyUrl =
   'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
 
 export default () => {
   const [isAvailable, setIsAvailable] = useState<boolean>(true);
+  const reviewUrl = browserCompatibility.getReviewUrl();
 
   useEffect(() => {
     remote.isAvailable().then(setIsAvailable);
@@ -54,7 +51,7 @@ export default () => {
           Privacy
         </a>
       </Button>
-      {isAvailable && getBrowser() !== 'Safari' && (
+      {isAvailable && reviewUrl && (
         <>
           <Separator orientation="vertical" className="max-h-3" />
           <Button
@@ -62,13 +59,7 @@ export default () => {
             variant="link"
             className="h-6 p-0 text-xs font-thin text-muted-foreground"
           >
-            <a
-              target="_blank"
-              rel="noreferrer noopener"
-              href={
-                getBrowser() === 'Firefox' ? firefoxAddonUrl : chromewebstoreUrl
-              }
-            >
+            <a target="_blank" rel="noreferrer noopener" href={reviewUrl}>
               Leave a review
             </a>
           </Button>

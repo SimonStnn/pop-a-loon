@@ -86,19 +86,6 @@ export async function sendMessage(message: Message) {
   }
 }
 
-export function getBrowser() {
-  const buildBrowser = process.env.BROWSER;
-  if (buildBrowser) {
-    return buildBrowser.charAt(0).toUpperCase() + buildBrowser.slice(1);
-  }
-
-  const userAgent = navigator.userAgent.toLocaleLowerCase();
-  if (/firefox/i.test(userAgent)) return 'Firefox';
-  if (/chrome|chromium|crios/i.test(userAgent)) return 'Chrome';
-  if (/safari/i.test(userAgent)) return 'Safari';
-  return 'Unknown';
-}
-
 export function isRunningInBackground() {
   const views = browser.extension?.getViews?.() as Window[] | undefined;
   const isRunningInPopup =

@@ -74,7 +74,7 @@ module.exports = {
   },
   plugins: [
     new EnvironmentPlugin(['REMOTE', 'npm_package_version', 'BROWSER']),
-    new EnvironmentPlugin({ API_BASE_URL: '' }),
+    new EnvironmentPlugin({ API_BASE_URL: '', SAFARI_APP_STORE_URL: '' }),
     new HtmlWebpackPlugin({
       template: './src/popup/index.html', // Specify the path to your HTML template
       filename: './popup.html', // Specify the output filename

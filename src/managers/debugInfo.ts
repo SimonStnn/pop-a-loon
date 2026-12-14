@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import remote from '@/remote';
-import { getBrowser } from '@/utils';
 import type { DebugInfoResponse, SpawnSchedule } from '@/const';
 
 const SECRET_KEYS = new Set([
@@ -90,7 +90,7 @@ export async function getPopupDebugInfo(
     runtime: {
       version: process.env.npm_package_version ?? 'unknown',
       mode: process.env.NODE_ENV ?? 'unknown',
-      browser: getBrowser(),
+      browser: browserCompatibility.name,
       remoteFlag: process.env.REMOTE ?? 'remote',
       extensionId: browser.runtime.id,
       extensionUrl: browser.runtime.getURL(''),

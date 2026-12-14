@@ -110,6 +110,10 @@ labels, export-compliance answers, and review notes explaining activation and
 why all HTTP/HTTPS website access is necessary. Keep the backend available
 throughout review.
 
+After the App Store listing exists, set `SAFARI_APP_STORE_URL` during the web
+extension build so the popup's review link points to that listing. Until it is
+configured, the review link stays hidden instead of pointing to another store.
+
 App Store submissions do not need separate notarization. For optional direct
 macOS distribution instead, sign with Developer ID, enable Hardened Runtime,
 notarize with `xcrun notarytool`, and staple the resulting ticket.

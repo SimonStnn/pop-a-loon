@@ -1,11 +1,8 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
-import {
-  getIdleState,
-  selectInjectableTab,
-  setBadgeColors,
-} from './browser-compat';
 import { evaluateSpawnGate } from './spawn-policy';
+import { selectInjectableTab } from './tab-selection';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -20,13 +17,7 @@ import log, { type LogLevelNames } from '@/managers/log';
 import storage from '@/managers/storage';
 import remote, { AuthenticationError } from '@/remote';
 import { isValidBalloonName } from '@/resolve-balloon';
-import {
-  getBrowser,
-  isRunningInBackground,
-  isInSnooze,
-  sendMessage,
-  sleep,
-} from '@/utils';
+import { isRunningInBackground, isInSnooze, sendMessage, sleep } from '@/utils';
 
 console.log(
   "%cIf someone told you to copy/paste something here you have an 11/10 chance you're being scammed.",
@@ -34,14 +25,15 @@ console.log(
 );
 
 const setBadgeNumber = (count: number) => {
-  browser.action.setBadgeText({
-    text: abbreviateNumber(count),
-  });
+  void browserCompatibility.setBadgeNumber(abbreviateNumber(count));
 };
 
 const updateBadgeColors = async () => {
   const config = await storage.sync.get('config');
-  await setBadgeColors(config.badge.backgroundColor, config.badge.color);
+  await browserCompatibility.setBadgeColors(
+    config.badge.backgroundColor,
+    config.badge.color
+  );
 };
 
 (() => {
@@ -82,7 +74,7 @@ const updateBadgeColors = async () => {
   const setup = async () => {
     log.info('Pop-a-loon version:', process.env.npm_package_version);
     log.debug(`Mode: ${process.env.NODE_ENV}`);
-    log.debug('Browser:', getBrowser());
+    log.debug('Browser:', browserCompatibility.name);
     log.debug('Running in background:', isRunningInBackground());
     log.debug(
       'Logging level:',
@@ -234,7 +226,9 @@ const updateBadgeColors = async () => {
       minSpawnInterval,
       rapidSpawnPenalty,
       inSnooze: force ? false : await isInSnooze(),
-      idleState: force ? 'active' : await getIdleState(5 * 60),
+      idleState: force
+        ? 'active'
+        : await browserCompatibility.getIdleState(5 * 60),
     });
 
     if (gate.skip) {
@@ -389,12 +383,6 @@ const updateBadgeColors = async () => {
 
     backgroundScriptRunning = (async () => {
       try {
-        // If extension is being run in firefox, set the browserAction popup
-        if (getBrowser() === 'Firefox' && !('action' in browser)) {
-          log.debug('Setting browser action to browser.browserAction');
-          (browser as any).action = (browser as any).browserAction;
-        }
-
         await stateReady;
         await setup();
       } catch (e) {
@@ -548,7 +536,7 @@ const updateBadgeColors = async () => {
           logLevel: log.getLevel(),
           version: process.env.npm_package_version,
           mode: process.env.NODE_ENV,
-          browser: getBrowser(),
+          browser: browserCompatibility.name,
         };
     }
   });
