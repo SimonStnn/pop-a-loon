@@ -16,9 +16,11 @@ export function animateBalloonPop(
   const clickX = event ? ((event.clientX - rect.left) / rect.width) * 100 : 50;
   const clickY = event ? ((event.clientY - rect.top) / rect.height) * 100 : 50;
 
+  // Soften the tear origin toward the center so edge clicks do not leave
+  // oversized fragments. Coordinates are in pixels relative to the image.
   const burst = {
-    x: 50 + (clickX - 50) * CLICK_INFLUENCE,
-    y: 50 + (clickY - 50) * CLICK_INFLUENCE,
+    x: (rect.width * (50 + (clickX - 50) * CLICK_INFLUENCE)) / 100,
+    y: (rect.height * (50 + (clickY - 50) * CLICK_INFLUENCE)) / 100,
   };
 
   const imageStyle = getComputedStyle(image);
@@ -33,9 +35,14 @@ export function animateBalloonPop(
     (_, index) =>
       startAngle + (index / FRAGMENT_COUNT) * FULL_TURN + random(-0.06, 0.06)
   );
+
+  // Outer points extend slightly beyond the element so each wedge covers a
+  // good portion of the balloon without the path ballooning out of control.
+  const distanceX = rect.width * 0.9;
+  const distanceY = rect.height * 0.9;
   const points = angles.map((angle) => ({
-    x: burst.x + Math.cos(angle) * 150,
-    y: burst.y + Math.sin(angle) * 150,
+    x: burst.x + Math.cos(angle) * distanceX,
+    y: burst.y + Math.sin(angle) * distanceY,
   }));
 
   const averageWedgeSize = FULL_TURN / FRAGMENT_COUNT;
@@ -76,7 +83,9 @@ export function animateBalloonPop(
         rect.width,
         rect.height
       )});
-      transform-origin: ${burst.x + Math.cos(midAngle) * 25}% ${burst.y + Math.sin(midAngle) * 25}%;
+      transform-origin: ${(burst.x / rect.width) * 100}% ${
+        (burst.y / rect.height) * 100
+      }%;
       will-change: transform, opacity;
     `;
     clone.style.cssText =
@@ -116,6 +125,7 @@ export function animateBalloonPop(
  * The fragment is a triangle of burst point A and outer points B and C. Each
  * edge is a cubic Bézier whose control points bulge outward from the fragment
  * centroid, so tears look like stretched rubber instead of straight cuts.
+ * All coordinates are in pixels relative to the fragment element.
  */
 function curvedPath(
   a: { x: number; y: number },
@@ -124,22 +134,14 @@ function curvedPath(
   width: number,
   height: number
 ): string {
-  const A = pct(a.x, a.y, width, height);
-  const B = pct(b.x, b.y, width, height);
-  const C = pct(c.x, c.y, width, height);
+  const cx = (a.x + b.x + c.x) / 3;
+  const cy = (a.y + b.y + c.y) / 3;
 
-  const cx = (A.x + B.x + C.x) / 3;
-  const cy = (A.y + B.y + C.y) / 3;
+  const cpAB = bulge(a, b, cx, cy, width, height, 0.1);
+  const cpBC = bulge(b, c, cx, cy, width, height, 0.22);
+  const cpCA = bulge(c, a, cx, cy, width, height, 0.1);
 
-  const cpAB = bulge(A, B, cx, cy, width, height, 0.1);
-  const cpBC = bulge(B, C, cx, cy, width, height, 0.22);
-  const cpCA = bulge(C, A, cx, cy, width, height, 0.1);
-
-  return `M ${A.x} ${A.y} C ${cpAB[0]} ${cpAB[1]}, ${cpAB[2]} ${cpAB[3]}, ${B.x} ${B.y} C ${cpBC[0]} ${cpBC[1]}, ${cpBC[2]} ${cpBC[3]}, ${C.x} ${C.y} C ${cpCA[0]} ${cpCA[1]}, ${cpCA[2]} ${cpCA[3]}, ${A.x} ${A.y}`;
-}
-
-function pct(x: number, y: number, width: number, height: number) {
-  return { x: (x / 100) * width, y: (y / 100) * height };
+  return `M ${a.x} ${a.y} C ${cpAB[0]} ${cpAB[1]}, ${cpAB[2]} ${cpAB[3]}, ${b.x} ${b.y} C ${cpBC[0]} ${cpBC[1]}, ${cpBC[2]} ${cpBC[3]}, ${c.x} ${c.y} C ${cpCA[0]} ${cpCA[1]}, ${cpCA[2]} ${cpCA[3]}, ${a.x} ${a.y}`;
 }
 
 function bulge(

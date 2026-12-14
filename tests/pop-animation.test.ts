@@ -113,6 +113,24 @@ describe('animateBalloonPop', () => {
     expect(document.querySelectorAll('.balloon-pop-fragment')).toHaveLength(6);
   });
 
+  test('gives each fragment a distinct wedge clip-path rather than a whole-balloon clip', () => {
+    mockAnimate();
+    const image = createImage();
+
+    animateBalloonPop(image);
+
+    const paths = Array.from(
+      document.querySelectorAll('.balloon-pop-fragment')
+    ).map((fragment) => {
+      const element = fragment as HTMLElement;
+      return element.style.clipPath;
+    });
+
+    paths.forEach((p) => expect(p).toContain('path('));
+    const uniquePaths = new Set(paths);
+    expect(uniquePaths.size).toBe(6);
+  });
+
   test('does nothing when the image has no size', () => {
     const appendChild = jest.spyOn(document.body, 'appendChild');
     const image = document.createElement('img');
