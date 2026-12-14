@@ -56,7 +56,7 @@ describe('animateBalloonPop', () => {
       expect(fragment.getAttribute('aria-hidden')).toBe('true');
       expect(element.style.position).toBe('fixed');
       expect(element.style.pointerEvents).toBe('none');
-      expect(element.style.clipPath).toContain('polygon');
+      expect(element.style.clipPath).toContain('path');
       expect(fragment.firstChild).toBeInstanceOf(HTMLImageElement);
       expect(fragment.parentElement).toBe(document.body);
     });

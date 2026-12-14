@@ -2,8 +2,8 @@ import { random } from '@/utils';
 
 const FRAGMENT_COUNT = 6;
 const FULL_TURN = Math.PI * 2;
-// Keeps the tear origin inside the central part of the balloon, so clicks near
-// the edge no longer leave oversized fragments.
+// Keeps the tear origin inside the central part of the balloon, so edge clicks
+// do not leave oversized fragments.
 const CLICK_INFLUENCE = 0.3;
 
 export function animateBalloonPop(
@@ -69,7 +69,13 @@ export function animateBalloonPop(
       pointer-events: none;
       opacity: ${opacity};
       filter: ${balloonStyle.filter};
-      clip-path: polygon(${burst.x}% ${burst.y}%, ${points[index].x}% ${points[index].y}%, ${points[next].x}% ${points[next].y}%);
+      clip-path: path(${curvedPath(
+        burst,
+        points[index],
+        points[next],
+        rect.width,
+        rect.height
+      )});
       transform-origin: ${burst.x + Math.cos(midAngle) * 25}% ${burst.y + Math.sin(midAngle) * 25}%;
       will-change: transform, opacity;
     `;
@@ -102,4 +108,55 @@ export function animateBalloonPop(
     );
     animation.onfinish = () => fragment.remove();
   }
+}
+
+/**
+ * Build a curved clip-path for one rubbery fragment.
+ *
+ * The fragment is a triangle of burst point A and outer points B and C. Each
+ * edge is a cubic Bézier whose control points bulge outward from the fragment
+ * centroid, so tears look like stretched rubber instead of straight cuts.
+ */
+function curvedPath(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  c: { x: number; y: number },
+  width: number,
+  height: number
+): string {
+  const A = pct(a.x, a.y, width, height);
+  const B = pct(b.x, b.y, width, height);
+  const C = pct(c.x, c.y, width, height);
+
+  const cx = (A.x + B.x + C.x) / 3;
+  const cy = (A.y + B.y + C.y) / 3;
+
+  const cpAB = bulge(A, B, cx, cy, width, height, 0.1);
+  const cpBC = bulge(B, C, cx, cy, width, height, 0.22);
+  const cpCA = bulge(C, A, cx, cy, width, height, 0.1);
+
+  return `M ${A.x} ${A.y} C ${cpAB[0]} ${cpAB[1]}, ${cpAB[2]} ${cpAB[3]}, ${B.x} ${B.y} C ${cpBC[0]} ${cpBC[1]}, ${cpBC[2]} ${cpBC[3]}, ${C.x} ${C.y} C ${cpCA[0]} ${cpCA[1]}, ${cpCA[2]} ${cpCA[3]}, ${A.x} ${A.y}`;
+}
+
+function pct(x: number, y: number, width: number, height: number) {
+  return { x: (x / 100) * width, y: (y / 100) * height };
+}
+
+function bulge(
+  p1: { x: number; y: number },
+  p2: { x: number; y: number },
+  cx: number,
+  cy: number,
+  width: number,
+  height: number,
+  factor: number
+): [number, number, number, number] {
+  const mx = (p1.x + p2.x) / 2;
+  const my = (p1.y + p2.y) / 2;
+  let dx = mx - cx;
+  let dy = my - cy;
+  const len = Math.hypot(dx, dy) || 1;
+  dx = (dx / len) * width * factor;
+  dy = (dy / len) * height * factor;
+  return [mx + dx, my + dy, mx + dx, my + dy];
 }
