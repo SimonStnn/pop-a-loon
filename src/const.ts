@@ -1,5 +1,6 @@
 import * as Balloons from '@/balloons';
 import { LogLevelNumbers } from '@/managers/log';
+import type { MessageId } from '@/popup/messages';
 
 //
 // * Config types
@@ -134,6 +135,8 @@ export type SyncStorageStructure = {
   accountInitialized?: boolean;
   needsRecovery?: boolean;
   recoveryCodeSaved?: boolean;
+  /** When the user dismissed each message, in milliseconds since the epoch. */
+  dismissedMessages?: Partial<Record<MessageId, number>>;
 };
 export type SyncStorageKey = keyof SyncStorageStructure;
 
@@ -150,6 +153,8 @@ export type SpawnSchedule = {
 export type LocalStorageStructure = {
   loglevel?: LogLevelNumbers;
   pendingRecoveryCode?: string;
+  /** The last background setup threw; a restart is scheduled. */
+  setupFailed?: boolean;
   spawnSchedule?: SpawnSchedule;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;
@@ -186,10 +191,16 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
-export type SpawnBalloonNowResponse = {
-  ok: boolean;
-  reason?: string;
-};
+export type SpawnFailureReason =
+  | 'disabled'
+  | 'in_flight'
+  | 'fetch_failed'
+  | 'skipped'
+  | 'page_not_allowed';
+
+export type SpawnBalloonNowResponse =
+  | { ok: true }
+  | { ok: false; reason: SpawnFailureReason };
 
 type SpawnBalloonNowMessage = {
   action: 'spawnBalloonNow';

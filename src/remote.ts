@@ -12,6 +12,12 @@ interface RequestParams {
   [key: string]: string | number | undefined;
 }
 
+/**
+ * Stay below the 30 seconds after which browsers stop an idle background, so a
+ * server that never answers becomes a normal error.
+ */
+const REQUEST_TIMEOUT_MS = 20 * 1000;
+
 export class AuthenticationError extends Error {
   constructor() {
     super('Authentication failed');
@@ -82,6 +88,7 @@ class BackendAPI {
 
     const fetchOptions: RequestInit = {
       method,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: {
         authorization: (await storage.sync.get('token')) || '',
       },

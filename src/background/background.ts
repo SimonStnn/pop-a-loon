@@ -1,5 +1,6 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
+import { evaluateSpawnGate } from './spawn-policy';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -22,7 +23,6 @@ import {
   sendMessage,
   sleep,
 } from '@/utils';
-import { evaluateSpawnGate } from './spawn-policy';
 
 console.log(
   "%cIf someone told you to copy/paste something here you have an 11/10 chance you're being scammed.",
@@ -62,6 +62,7 @@ const updateBadgeColors = () => {
   const spawnTokenFetchAttempts = 3;
   const spawnTokenRetryBaseMs = 1000;
   const spawnTokenRetryAlarmMs = 30 * 1000;
+  const setupFallbackMs = 2 * 60 * 1000;
   let lastSpawn: number;
   let spawnTimeout: number | null = null;
   // One-time token handed to the content script injected into a tab. Scoped by
@@ -87,6 +88,11 @@ const updateBadgeColors = () => {
 
     // Clear all alarms
     await browser.alarms.clearAll();
+    // The browser may stop the background before setup finishes or fails. Keep
+    // a fallback armed until then, or nothing would ever start it again.
+    await browser.alarms.create('restart', {
+      when: Date.now() + setupFallbackMs,
+    });
 
     const remoteAvailable = await remote.isAvailable();
     if (!remoteAvailable) {
@@ -116,6 +122,7 @@ const updateBadgeColors = () => {
       if (e instanceof AuthenticationError) {
         log.warn('Account needs recovery');
         await storage.sync.set('needsRecovery', true);
+        await browser.alarms.clear('restart');
         return;
       }
       throw e;
@@ -141,6 +148,7 @@ const updateBadgeColors = () => {
     setBadgeNumber(user.count || 0);
     updateBadgeColors();
 
+    await browser.alarms.clear('restart');
     log.debug('Setup complete');
   };
 
@@ -202,7 +210,10 @@ const updateBadgeColors = () => {
     await storage.local.remove('spawnSchedule');
   };
 
-  const spawnBalloon = async (schedule: SpawnSchedule, force = false) => {
+  const spawnBalloon = async (
+    schedule: SpawnSchedule,
+    force = false
+  ): Promise<SpawnBalloonNowResponse> => {
     log.groupCollapsed(
       'debug',
       `(${new Date().toLocaleTimeString()}) Spawning Balloon...`
@@ -212,10 +223,14 @@ const updateBadgeColors = () => {
     const now = Date.now();
     const minSpawnInterval = (await storage.sync.get('config')).spawnInterval
       .min;
-    const skipSpawnMessage = (note: any, level: LogLevelNames = 'softwarn') => {
+    const skipSpawnMessage = (
+      note: any,
+      level: LogLevelNames = 'softwarn'
+    ): SpawnBalloonNowResponse => {
       log[level](`Skipping spawnBalloon message: \r\n\t`, note);
       log.timeEnd('debug', 'Spawn Time');
       log.groupEnd('debug');
+      return { ok: false, reason: 'skipped' };
     };
 
     const gate = evaluateSpawnGate({
@@ -227,7 +242,7 @@ const updateBadgeColors = () => {
       minSpawnInterval,
       rapidSpawnPenalty,
       inSnooze: force ? false : await isInSnooze(),
-      idleState: force ? 'active' : (await browser.idle.queryState(5 * 60)),
+      idleState: force ? 'active' : await browser.idle.queryState(5 * 60),
     });
 
     if (gate.skip) {
@@ -249,14 +264,19 @@ const updateBadgeColors = () => {
       log.debug(' - skipping idle check (forced)');
     }
 
-    // Get all active tabs
-    const tabs = await browser.tabs.query({ active: true });
+    // A manual spawn belongs in the window the user is looking at. Scheduled
+    // spawns pick from the active tabs of all windows.
+    let tabs = force
+      ? await browser.tabs.query({ active: true, lastFocusedWindow: true })
+      : [];
+    if (tabs.length === 0) tabs = await browser.tabs.query({ active: true });
     // Select a random tab
     const num = Math.round(random(0, tabs.length - 1));
     const tab = tabs[num];
-    if (!tab.id) return skipSpawnMessage('No tab id', 'warn');
+    if (!tab?.id) return skipSpawnMessage('No tab id', 'warn');
     log.debug(' - Selected tab', tab.id);
 
+    let response: SpawnBalloonNowResponse = { ok: true };
     try {
       // Hand the one-time token to the content script over the extension
       // message channel after it starts. It is scoped to this tab and cleared
@@ -281,6 +301,8 @@ const updateBadgeColors = () => {
       schedule.spawned = true;
       await storage.local.set('spawnSchedule', schedule);
     } catch (e) {
+      // Browser pages and extension stores do not allow content scripts.
+      response = { ok: false, reason: 'page_not_allowed' };
       pendingSpawnToken = null;
       log.softerror(' - Error sending spawn balloon script to tab', tab.id, e);
     }
@@ -290,6 +312,7 @@ const updateBadgeColors = () => {
     lastSpawn = force ? now : schedule.spawnAt;
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
+    return response;
   };
 
   const doSyncSchedule = async (forceRefresh: boolean) => {
@@ -364,6 +387,16 @@ const updateBadgeColors = () => {
   const scheduleNext = () => syncSchedule();
   const refreshSchedule = () => syncSchedule(true);
 
+  /** Tell the popup whether setup failed. Never affects setup itself. */
+  const reportSetupFailed = async (failed: boolean) => {
+    try {
+      if (failed) await storage.local.set('setupFailed', true);
+      else await storage.local.remove('setupFailed');
+    } catch (e) {
+      log.warn('Could not update the setup status', e);
+    }
+  };
+
   let backgroundScriptRunning = false;
   const backgroundScript = async () => {
     if (backgroundScriptRunning) return;
@@ -379,8 +412,12 @@ const updateBadgeColors = () => {
     } catch (e) {
       log.error(e);
       log.info('Restarting in 1 minute');
-      browser.alarms.create('restart', { when: Date.now() + 60000 });
+      // Arm the restart first: it must not depend on the storage write below.
+      await browser.alarms.create('restart', { when: Date.now() + 60000 });
+      await reportSetupFailed(true);
+      return;
     }
+    await reportSetupFailed(false);
   };
 
   browser.alarms.onAlarm.addListener(async (alarm) => {
@@ -497,8 +534,7 @@ const updateBadgeColors = () => {
             );
           }
 
-          await spawnBalloon(schedule, true);
-          return { ok: true };
+          return await spawnBalloon(schedule, true);
         })();
 
         manualSpawnInFlight = run;
