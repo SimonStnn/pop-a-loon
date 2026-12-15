@@ -1,10 +1,10 @@
-const fs = require('fs');
-const path = require('path');
-const glob = require('glob');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const fs = require('fs');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
+const path = require('path');
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 const { EnvironmentPlugin } = require('webpack');
+const glob = require('glob');
 
 function checkEnvVar(varName, defaultValue) {
   if (process.env[varName] === undefined) {
@@ -57,13 +57,13 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.ts$/,
-        use: 'ts-loader',
-        exclude: /node_modules/,
-      },
-      {
-        test: /\.tsx$/,
-        use: 'ts-loader',
+        test: /\.tsx?$/,
+        loader: 'ts-loader',
+        options: {
+          // Keep ES modules so webpack can drop unused library code. Jest still
+          // uses the CommonJS setting from tsconfig.json.
+          compilerOptions: { module: 'esnext', moduleResolution: 'bundler' },
+        },
         exclude: /node_modules/,
       },
       {
@@ -77,6 +77,7 @@ module.exports = {
     new HtmlWebpackPlugin({
       template: './src/popup/index.html', // Specify the path to your HTML template
       filename: './popup.html', // Specify the output filename
+      chunks: ['popup'], // Other entries run outside the popup
     }),
     new CopyWebpackPlugin({
       patterns: [
@@ -103,5 +104,7 @@ module.exports = {
       ],
     }),
   ],
-  devtool: mode == 'development' ? 'inline-source-map' : undefined,
+  // Separate files: a debugger reads inline maps every time the popup opens,
+  // which makes it slow to appear.
+  devtool: mode == 'development' ? 'source-map' : undefined,
 };
