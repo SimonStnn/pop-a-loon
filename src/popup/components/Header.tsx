@@ -1,6 +1,13 @@
 import { ClassValue } from 'clsx';
 import { LucideIcon } from 'lucide-react';
-import { ArrowLeft, List, Settings } from 'lucide-react';
+import {
+  ArrowLeft,
+  BarChart3,
+  List,
+  PartyPopper,
+  Settings,
+  Trophy,
+} from 'lucide-react';
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { Link } from 'react-router-dom';
@@ -55,25 +62,25 @@ const HeaderIcon = (props: iconProps) => {
   );
 };
 
-const ListItem = (props: { href: string; title: string; children: string }) => {
+const ListItem = (props: { href: string; title: string; icon: LucideIcon }) => {
+  const { pathname } = useLocation();
+
   return (
-    <NavigationMenuLink
-      className={cn(
-        navigationMenuTriggerStyle(),
-        'flex h-auto w-full flex-col items-start justify-start px-2.5 py-1.5 pb-2'
-      )}
-      asChild
-    >
-      <Link to={props.href} className="relative w-full">
-        <h2 className="text-base font-semibold">{props.title}</h2>
-        <p
-          className="w-full truncate text-xs text-muted-foreground"
-          title={props.children}
-        >
-          {props.children}
-        </p>
-      </Link>
-    </NavigationMenuLink>
+    <li>
+      <NavigationMenuLink
+        className={cn(
+          navigationMenuTriggerStyle(),
+          'h-9 w-full justify-start gap-2 px-2.5'
+        )}
+        active={pathname === props.href}
+        asChild
+      >
+        <Link to={props.href}>
+          <props.icon size={16} className="shrink-0 text-muted-foreground" />
+          {props.title}
+        </Link>
+      </NavigationMenuLink>
+    </li>
   );
 };
 
@@ -108,16 +115,18 @@ export default (props: HeaderProps) => {
               </NavigationMenuTrigger>
               <NavigationMenuContent>
                 <NavigationMenuIndicator />
-                <ul className="grid w-[400px] grid-cols-2 p-2">
-                  <ListItem href="/general" title="Leaderboard">
-                    View the top players of all time.
-                  </ListItem>
-                  <ListItem href="/statistics" title="History">
-                    View your pop history.
-                  </ListItem>
-                  <ListItem href="/discovery" title="Discovered balloons">
-                    A list of your discovered balloons.
-                  </ListItem>
+                <ul className="w-max p-1">
+                  <ListItem href="/general" title="Leaderboard" icon={Trophy} />
+                  <ListItem
+                    href="/statistics"
+                    title="History"
+                    icon={BarChart3}
+                  />
+                  <ListItem
+                    href="/discovery"
+                    title="Discovered balloons"
+                    icon={PartyPopper}
+                  />
                 </ul>
               </NavigationMenuContent>
             </NavigationMenuItem>
