@@ -1,5 +1,6 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
+import { evaluateSpawnGate } from './spawn-policy';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -22,7 +23,6 @@ import {
   sendMessage,
   sleep,
 } from '@/utils';
-import { evaluateSpawnGate } from './spawn-policy';
 
 console.log(
   "%cIf someone told you to copy/paste something here you have an 11/10 chance you're being scammed.",
@@ -227,7 +227,7 @@ const updateBadgeColors = () => {
       minSpawnInterval,
       rapidSpawnPenalty,
       inSnooze: force ? false : await isInSnooze(),
-      idleState: force ? 'active' : (await browser.idle.queryState(5 * 60)),
+      idleState: force ? 'active' : await browser.idle.queryState(5 * 60),
     });
 
     if (gate.skip) {
@@ -376,8 +376,10 @@ const updateBadgeColors = () => {
       }
 
       await setup();
+      await storage.local.remove('setupFailed');
     } catch (e) {
       log.error(e);
+      await storage.local.set('setupFailed', true);
       log.info('Restarting in 1 minute');
       browser.alarms.create('restart', { when: Date.now() + 60000 });
     }

@@ -1,5 +1,6 @@
 import * as Balloons from '@/balloons';
 import { LogLevelNumbers } from '@/managers/log';
+import type { MessageId } from '@/popup/messages';
 
 //
 // * Config types
@@ -134,6 +135,7 @@ export type SyncStorageStructure = {
   accountInitialized?: boolean;
   needsRecovery?: boolean;
   recoveryCodeSaved?: boolean;
+  dismissedMessages?: MessageId[];
 };
 export type SyncStorageKey = keyof SyncStorageStructure;
 
@@ -150,6 +152,8 @@ export type SpawnSchedule = {
 export type LocalStorageStructure = {
   loglevel?: LogLevelNumbers;
   pendingRecoveryCode?: string;
+  /** The last background setup threw; a restart is scheduled. */
+  setupFailed?: boolean;
   spawnSchedule?: SpawnSchedule;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;

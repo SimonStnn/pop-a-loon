@@ -52,6 +52,12 @@ export default () => {
       setCopied(false);
       setHasCode(true);
       await storage.local.set('pendingRecoveryCode', newCode);
+      // A dismissed reminder was about an older code.
+      const dismissed = (await storage.sync.get('dismissedMessages')) ?? [];
+      await storage.sync.set(
+        'dismissedMessages',
+        dismissed.filter((id) => id !== 'recovery-code-pending')
+      );
       setUser(await remote.getSelf());
     } finally {
       setBusy(false);
