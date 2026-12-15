@@ -46,12 +46,8 @@ jobs:
         id: create_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # Pass the zips to `create`: gh then uploads them to a draft and publishes
+        # it last. An immutable release refuses new assets once it is published.
         run: |
-          set -x
-          assets=()
-          for asset in ./build/*.zip; do
-            assets+=("$asset")
-          done
-          tag_name="v${{ env.VERSION }}"
-          gh release create --generate-notes --latest "$tag_name"
-          gh release upload "$tag_name" "${assets[@]}"
+          gh release create "v${{ env.VERSION }}" ./build/*.zip \
+            --target "$GITHUB_SHA" --generate-notes --latest
