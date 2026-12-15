@@ -12,17 +12,17 @@ const App: React.FC = () => {
     setBalloonCount(count || 0);
   };
 
-  browser.runtime.onMessage.addListener(
-    (message: Message, sender, sendResponse) => {
+  useEffect(() => {
+    const listener = (message: Message) => {
       if (message.action === 'updateCounter') {
         setBalloonCount(message.balloonCount);
       }
-    }
-  );
-
-  useEffect(() => {
+    };
+    browser.runtime.onMessage.addListener(listener);
     fetchBalloonCount();
-  });
+
+    return () => browser.runtime.onMessage.removeListener(listener);
+  }, []);
 
   return (
     <>

@@ -168,6 +168,11 @@ npm run dev:firefox:remote -- --watch
 
 [^1]: The requests to the remote will be 'mocked' so the extension can be developed without the need for a running server.
 
+### Safari
+
+For the Safari build, testing on macOS, and App Store release,
+see [Safari build and distribution](./safari.md).
+
 ### Load the extension to chrome
 
 The extension can be loaded in the browser by following the steps below:
@@ -335,4 +340,3 @@ These properties and methods **must** be implemented in the child classes.
 
 > [!IMPORTANT]
 > The `element` is the html element that will be added to the DOM after the balloon is built.
-

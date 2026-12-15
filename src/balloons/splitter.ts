@@ -103,7 +103,7 @@ export default class Splitter extends Default {
       this.element.style.setProperty('--rise-from', `${this.pos[1]}px`);
       this.element.style.setProperty(
         '--rise-to',
-        `calc(100vh + ${this.pos[1]}px)`
+        `calc(var(--viewport-height) + ${this.pos[1]}px)`
       );
 
       this.size = this.parent.size * (1 - this.depth * 0);

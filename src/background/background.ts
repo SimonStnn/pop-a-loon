@@ -1,5 +1,8 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
+import { evaluateSpawnGate } from './spawn-policy';
+import { selectInjectableTab } from './tab-selection';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -14,15 +17,7 @@ import log, { type LogLevelNames } from '@/managers/log';
 import storage from '@/managers/storage';
 import remote, { AuthenticationError } from '@/remote';
 import { isValidBalloonName } from '@/resolve-balloon';
-import {
-  random,
-  getBrowser,
-  isRunningInBackground,
-  isInSnooze,
-  sendMessage,
-  sleep,
-} from '@/utils';
-import { evaluateSpawnGate } from './spawn-policy';
+import { isRunningInBackground, isInSnooze, sendMessage, sleep } from '@/utils';
 
 console.log(
   "%cIf someone told you to copy/paste something here you have an 11/10 chance you're being scammed.",
@@ -30,25 +25,18 @@ console.log(
 );
 
 const setBadgeNumber = (count: number) => {
-  browser.action.setBadgeText({
-    text: abbreviateNumber(count),
-  });
+  void browserCompatibility.setBadgeNumber(abbreviateNumber(count));
 };
 
-const updateBadgeColors = () => {
-  (async () => {
-    const config = await storage.sync.get('config');
-    browser.action.setBadgeBackgroundColor({
-      color: config.badge.backgroundColor,
-    });
-    browser.action.setBadgeTextColor({ color: config.badge.color });
-  })();
+const updateBadgeColors = async () => {
+  const config = await storage.sync.get('config');
+  await browserCompatibility.setBadgeColors(
+    config.badge.backgroundColor,
+    config.badge.color
+  );
 };
 
 (() => {
-  // Check if the background script is running in the background
-  if (!isRunningInBackground()) return;
-
   // Stored loglevel is the single source of truth across extension contexts.
   (async () => {
     const storedLevel = await storage.local.get('loglevel');
@@ -62,7 +50,7 @@ const updateBadgeColors = () => {
   const spawnTokenFetchAttempts = 3;
   const spawnTokenRetryBaseMs = 1000;
   const spawnTokenRetryAlarmMs = 30 * 1000;
-  let lastSpawn: number;
+  let lastSpawn: number | undefined;
   let spawnTimeout: number | null = null;
   // One-time token handed to the content script injected into a tab. Scoped by
   // tab id and cleared on first request; never written to the page's window.
@@ -71,10 +59,22 @@ const updateBadgeColors = () => {
     | null = null;
   let manualSpawnInFlight: Promise<SpawnBalloonNowResponse> | null = null;
 
+  const stateReady = (async () => {
+    const [storedLastSpawn, storedSpawnTimeout, storedPendingToken] =
+      await Promise.all([
+        storage.local.get('lastSpawn'),
+        storage.local.get('spawnTimeout'),
+        storage.local.get('pendingSpawnToken'),
+      ]);
+    lastSpawn = storedLastSpawn;
+    spawnTimeout = storedSpawnTimeout ?? null;
+    pendingSpawnToken = storedPendingToken ?? null;
+  })();
+
   const setup = async () => {
     log.info('Pop-a-loon version:', process.env.npm_package_version);
     log.debug(`Mode: ${process.env.NODE_ENV}`);
-    log.debug('Browser:', getBrowser());
+    log.debug('Browser:', browserCompatibility.name);
     log.debug('Running in background:', isRunningInBackground());
     log.debug(
       'Logging level:',
@@ -85,15 +85,13 @@ const updateBadgeColors = () => {
     );
     log.debug('');
 
-    // Clear all alarms
-    await browser.alarms.clearAll();
-
     const remoteAvailable = await remote.isAvailable();
     if (!remoteAvailable) {
       log.warn('Remote is not available, retrying in 1 minute');
       await browser.alarms.create('restart', { when: Date.now() + 60000 });
       return;
     }
+    await browser.alarms.clear('restart');
 
     // A token from an older version also means this account is already set up.
     // Never create a new account once one exists locally: a lost token must
@@ -203,6 +201,7 @@ const updateBadgeColors = () => {
   };
 
   const spawnBalloon = async (schedule: SpawnSchedule, force = false) => {
+    await stateReady;
     log.groupCollapsed(
       'debug',
       `(${new Date().toLocaleTimeString()}) Spawning Balloon...`
@@ -227,12 +226,15 @@ const updateBadgeColors = () => {
       minSpawnInterval,
       rapidSpawnPenalty,
       inSnooze: force ? false : await isInSnooze(),
-      idleState: force ? 'active' : (await browser.idle.queryState(5 * 60)),
+      idleState: force
+        ? 'active'
+        : await browserCompatibility.getIdleState(5 * 60),
     });
 
     if (gate.skip) {
       if (gate.spawnTimeout !== undefined) {
         spawnTimeout = gate.spawnTimeout;
+        await storage.local.set('spawnTimeout', spawnTimeout);
       }
       return skipSpawnMessage(gate.reason);
     }
@@ -249,14 +251,12 @@ const updateBadgeColors = () => {
       log.debug(' - skipping idle check (forced)');
     }
 
-    // Get all active tabs
     const tabs = await browser.tabs.query({ active: true });
-    // Select a random tab
-    const num = Math.round(random(0, tabs.length - 1));
-    const tab = tabs[num];
-    if (!tab.id) return skipSpawnMessage('No tab id', 'warn');
+    const tab = selectInjectableTab(tabs);
+    if (!tab?.id) return skipSpawnMessage('No injectable tab', 'warn');
     log.debug(' - Selected tab', tab.id);
 
+    let injected = false;
     try {
       // Hand the one-time token to the content script over the extension
       // message channel after it starts. It is scoped to this tab and cleared
@@ -268,6 +268,11 @@ const updateBadgeColors = () => {
             tabId: tab.id,
           }
         : null;
+      if (pendingSpawnToken) {
+        await storage.local.set('pendingSpawnToken', pendingSpawnToken);
+      } else {
+        await storage.local.remove('pendingSpawnToken');
+      }
 
       // Execute content script on tab
       await browser.scripting.executeScript({
@@ -276,18 +281,23 @@ const updateBadgeColors = () => {
       });
 
       log.info(' - Successfully sent spawn balloon script to tab', tab.id);
+      injected = true;
 
       // Mark this schedule as spawned so the same balloon is not spawned twice.
       schedule.spawned = true;
       await storage.local.set('spawnSchedule', schedule);
     } catch (e) {
       pendingSpawnToken = null;
+      await storage.local.remove('pendingSpawnToken');
       log.softerror(' - Error sending spawn balloon script to tab', tab.id, e);
     }
     // For forced/manual spawns use wall time so subsequent natural spawns see
     // the real last-spawn moment; scheduled spawns keep the server spawnAt so a
     // backend-chosen minimum interval cannot trip the recent-spawn guard.
-    lastSpawn = force ? now : schedule.spawnAt;
+    if (injected) {
+      lastSpawn = force ? now : schedule.spawnAt;
+      await storage.local.set('lastSpawn', lastSpawn);
+    }
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
   };
@@ -364,23 +374,24 @@ const updateBadgeColors = () => {
   const scheduleNext = () => syncSchedule();
   const refreshSchedule = () => syncSchedule(true);
 
-  let backgroundScriptRunning = false;
-  const backgroundScript = async () => {
-    if (backgroundScriptRunning) return;
-    backgroundScriptRunning = true;
-    try {
-      // If extension is being run in firefox, set the browserAction popup
-      if (getBrowser() === 'Firefox' && !('action' in browser)) {
-        log.debug('Setting browser action to browser.browserAction');
-        (browser as any).action = (browser as any).browserAction;
-      }
+  let backgroundScriptRunning: Promise<void> | null = null;
+  const backgroundScript = () => {
+    if (backgroundScriptRunning) return backgroundScriptRunning;
 
-      await setup();
-    } catch (e) {
-      log.error(e);
-      log.info('Restarting in 1 minute');
-      browser.alarms.create('restart', { when: Date.now() + 60000 });
-    }
+    backgroundScriptRunning = (async () => {
+      try {
+        await stateReady;
+        await setup();
+      } catch (e) {
+        log.error(e);
+        log.info('Restarting in 1 minute');
+        browser.alarms.create('restart', { when: Date.now() + 60000 });
+      }
+    })();
+
+    return backgroundScriptRunning.finally(() => {
+      backgroundScriptRunning = null;
+    });
   };
 
   browser.alarms.onAlarm.addListener(async (alarm) => {
@@ -454,12 +465,14 @@ const updateBadgeColors = () => {
         log.setLevel(message.level);
         break;
       case 'getSpawnToken': {
+        await stateReady;
         // Only the content script injected into the spawn tab may take the
         // one-time token, and only once. Page scripts have no extension API.
         if (!pendingSpawnToken || sender.tab?.id !== pendingSpawnToken.tabId)
           return undefined;
         const { spawnToken, balloonType } = pendingSpawnToken;
         pendingSpawnToken = null;
+        await storage.local.remove('pendingSpawnToken');
         return { spawnToken, balloonType };
       }
       case 'spawnBalloonNow': {
@@ -520,12 +533,12 @@ const updateBadgeColors = () => {
           logLevel: log.getLevel(),
           version: process.env.npm_package_version,
           mode: process.env.NODE_ENV,
-          browser: getBrowser(),
+          browser: browserCompatibility.name,
         };
     }
   });
 
   browser.runtime.onStartup.addListener(backgroundScript);
   browser.runtime.onInstalled.addListener(backgroundScript);
-  setTimeout(backgroundScript, 500);
+  void backgroundScript();
 })();

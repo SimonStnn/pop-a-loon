@@ -1,0 +1,18 @@
+{
+  "permissions": ["storage", "alarms", "scripting"],
+  "icons": {
+    "512": "resources/icons/balloon.svg"
+  },
+  "action": {
+    "default_icon": {
+      "512": "resources/icons/balloon.svg"
+    },
+    "default_title": "Pop-a-loon",
+    "default_popup": "popup.html"
+  },
+  "browser_specific_settings": {
+    "safari": {
+      "strict_min_version": "16.4"
+    }
+  }
+}

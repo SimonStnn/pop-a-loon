@@ -11,12 +11,17 @@
     "dev:firefox": "npm run dev:firefox:noremote --",
     "dev:firefox:remote": "cross-env REMOTE=\"remote\" BROWSER=firefox webpack --mode development",
     "dev:firefox:noremote": "cross-env REMOTE=\"noremote\" BROWSER=firefox webpack --mode development",
+    "dev:safari": "npm run dev:safari:noremote --",
+    "dev:safari:remote": "cross-env REMOTE=\"remote\" BROWSER=safari webpack --mode development",
+    "dev:safari:noremote": "cross-env REMOTE=\"noremote\" BROWSER=safari webpack --mode development",
     "_build:prepare": "mkdirp build && rimraf dist/",
     "build:chrome": "npm run _build:prepare && cross-env BROWSER=chrome webpack --mode production",
     "build:chrome:zip": "npm run _build:prepare && rimraf ./build/pop-a-loon-chrome.zip && npm run build:chrome && cd dist && bestzip ../build/pop-a-loon-chrome.zip * && cd ..",
     "build:firefox": "npm run _build:prepare && cross-env BROWSER=firefox webpack --mode production",
     "build:firefox:zip": "npm run _build:prepare && rimraf ./build/pop-a-loon-firefox.zip && npm run build:firefox && cd dist && bestzip ../build/pop-a-loon-firefox.zip * && cd ..",
-    "build:all:zip": "npm run build:chrome:zip && npm run build:firefox:zip",
+    "build:safari": "npm run _build:prepare && cross-env BROWSER=safari webpack --mode production",
+    "build:safari:zip": "npm run _build:prepare && rimraf ./build/pop-a-loon-safari.zip && npm run build:safari && cd dist && bestzip ../build/pop-a-loon-safari.zip * && cd ..",
+    "build:all:zip": "npm run build:chrome:zip && npm run build:firefox:zip && npm run build:safari:zip",
     "zip:source": "npm run _build:prepare && node tasks/zip-source.js",
     "prepare": "husky"
   },
@@ -24,6 +29,11 @@
     "name": "Simon Stijnen"
   },
   "license": "Apache-2.0",
+  "browserslist": [
+    "Safari >= 16.4",
+    "last 2 Chrome versions",
+    "last 2 Firefox versions"
+  ],
   "husky": {
     "hooks": {
       "pre-commit": "echo 'Running pre-commit hook' && lint-staged"
@@ -95,7 +105,7 @@
     "ts-jest": "^29.1.2",
     "ts-loader": "^9.5.1",
     "tsconfig-paths-webpack-plugin": "^4.1.0",
-    "webextension-polyfill": "^0.10.0",
+    "webextension-polyfill": "^0.12.0",
     "webpack": "^5.90.0",
     "webpack-cli": "^5.1.4"
   }

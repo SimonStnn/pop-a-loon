@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import browser, { type Permissions } from 'webextension-polyfill';
 import { z } from 'zod';
 import { Default as DefaultBalloon } from '@/balloons';
 import InfoIcon from '@/components/InfoIcon';
@@ -25,9 +24,10 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { Slider } from '@/components/ui/slider';
 import { initalConfig } from '@/const';
+import { playSound } from '@/managers/audio';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
-import { askOriginPermissions } from '@/utils';
+import { askOriginPermissions, hasAllHostPermissions } from '@/utils';
 
 const MIN_POP_VOLUME = 0;
 const VOLUME_STEP = 20;
@@ -63,9 +63,7 @@ export default () => {
   const [fullScreenVideoSpawn, setFullScreenVideoSpawn] = useState(
     initalConfig.fullScreenVideoSpawn
   );
-  const [permissions, setPermissions] = useState<Permissions.AnyPermissions>(
-    {}
-  );
+  const [hasHostPermissions, setHasHostPermissions] = useState(true);
   const [snooze, setSnooze] = useState<number | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -77,6 +75,7 @@ export default () => {
   popSound.src = defaultBalloon.popSoundUrl;
 
   const onPopVolumeChange = async (popVolume: number) => {
+    const playback = playSound(popSound, popVolume / 100);
     const config = await storage.sync.get('config');
     await storage.sync.set('config', { ...config, popVolume });
     setPopVolume(popVolume);
@@ -85,9 +84,7 @@ export default () => {
       (await storage.sync.get('config')).popVolume
     );
 
-    // Play the pop sound
-    popSound.volume = popVolume / 100;
-    popSound.play();
+    await playback;
   };
 
   const onSpawnRateChange = async (spawnRate: number) => {
@@ -114,7 +111,7 @@ export default () => {
 
   const onGrantOriginPermissionClick = async () => {
     await askOriginPermissions();
-    setPermissions(await browser.permissions.getAll());
+    setHasHostPermissions(await hasAllHostPermissions());
   };
 
   const updateSnooze = async (
@@ -160,12 +157,16 @@ export default () => {
 
   useEffect(() => {
     const loadConfig = async () => {
-      const config = await storage.sync.get('config');
+      // The config is only stored once the background setup has succeeded.
+      const config = {
+        ...initalConfig,
+        ...(await storage.sync.get('config')),
+      };
 
       setPopVolume(config.popVolume);
       setSpawnRate(config.spawnRate);
       setFullScreenVideoSpawn(config.fullScreenVideoSpawn);
-      setPermissions(await browser.permissions.getAll());
+      setHasHostPermissions(await hasAllHostPermissions());
       await updateSnooze(await storage.sync.get('snooze'), false);
       setIsConfigLoaded(true); // Set loading status to true after config is loaded
     };
@@ -348,7 +349,7 @@ export default () => {
           )}
         />
         {/* If the user hasn't granted the host permissions; show the grant permission button */}
-        {!(permissions.origins?.length !== 0) && (
+        {!hasHostPermissions && (
           <FormField
             control={form.control}
             name="permissions.origins"

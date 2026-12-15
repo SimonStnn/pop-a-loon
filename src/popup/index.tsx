@@ -21,7 +21,7 @@ import Statistics from '@/popup/pages/Statistics';
 
   const root = ReactDOM.createRoot(document.getElementById('root')!);
   root.render(
-    <div className="max-h-[600px] w-[398px] overflow-hidden">
+    <div className="max-h-dvh w-[398px] max-w-full overflow-auto">
       <Router initialEntries={[needsRecovery ? '/recover' : '/']}>
         <Header />
         <Routes>

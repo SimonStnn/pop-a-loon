@@ -151,6 +151,9 @@ export type LocalStorageStructure = {
   loglevel?: LogLevelNumbers;
   pendingRecoveryCode?: string;
   spawnSchedule?: SpawnSchedule;
+  lastSpawn?: number;
+  spawnTimeout?: number | null;
+  pendingSpawnToken?: (SpawnTokenMessageResponse & { tabId: number }) | null;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;
 

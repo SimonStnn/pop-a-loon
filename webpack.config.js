@@ -1,10 +1,10 @@
-const fs = require('fs');
-const path = require('path');
-const glob = require('glob');
-const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const fs = require('fs');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
+const path = require('path');
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 const { EnvironmentPlugin } = require('webpack');
+const glob = require('glob');
 
 function checkEnvVar(varName, defaultValue) {
   if (process.env[varName] === undefined) {
@@ -73,10 +73,12 @@ module.exports = {
     ],
   },
   plugins: [
-    new EnvironmentPlugin(['REMOTE', 'npm_package_version']),
+    new EnvironmentPlugin(['REMOTE', 'npm_package_version', 'BROWSER']),
+    new EnvironmentPlugin({ API_BASE_URL: '', SAFARI_APP_STORE_URL: '' }),
     new HtmlWebpackPlugin({
       template: './src/popup/index.html', // Specify the path to your HTML template
       filename: './popup.html', // Specify the output filename
+      chunks: ['popup'],
     }),
     new CopyWebpackPlugin({
       patterns: [
@@ -103,5 +105,5 @@ module.exports = {
       ],
     }),
   ],
-  devtool: mode == 'development' ? 'inline-source-map' : undefined,
+  devtool: mode == 'development' ? 'source-map' : undefined,
 };

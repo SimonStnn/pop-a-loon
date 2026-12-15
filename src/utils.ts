@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import browser from 'webextension-polyfill';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import { Message, BalloonContainerId } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
@@ -80,18 +81,9 @@ export async function sendMessage(message: Message) {
       browser.runtime.lastError;
     }
     return res;
-  } catch (e) {}
-}
-
-export function getBrowser() {
-  const userAgent = navigator.userAgent.toLocaleLowerCase();
-
-  if (/firefox/i.test(userAgent)) {
-    return 'Firefox';
-  } else if (/chrome/i.test(userAgent)) {
-    return 'Chrome';
-  } else {
-    return 'Unknown';
+  } catch (e) {
+    log.softwarn('Failed to send extension message:', message.action, e);
+    return undefined;
   }
 }
 
@@ -142,25 +134,43 @@ export function getBalloonContainer() {
   );
 }
 
+const stylesheetCache = new Map<string, HTMLStyleElement>();
+
 export async function importStylesheet(
   id: string,
   href: string
 ): Promise<HTMLStyleElement> {
-  const styleElement = document.getElementById(id) as HTMLStyleElement | null;
-  if (styleElement) return styleElement;
+  const existing =
+    stylesheetCache.get(id) ??
+    (document.getElementById(id) as HTMLStyleElement | null);
+  if (existing) return existing;
 
-  // Fetch the CSS file content
   const response = await fetch(href);
   const css = await response.text();
 
-  // Create a <style> element with the CSS content
-  let style = document.createElement('style');
-  style.id = id;
-  style.textContent = css;
+  const styleElement = document.createElement('style');
+  styleElement.id = id;
+  styleElement.textContent = css;
+  stylesheetCache.set(id, styleElement);
 
-  // Append the <style> element to the <head>
-  getBalloonContainer().appendChild(style);
-  return style;
+  if (browserCompatibility.name === 'Safari') {
+    // Constructed stylesheets are not inline <style> elements, so a website's
+    // style-src CSP does not block them in Safari. Other browsers keep the
+    // <style> element: Firefox before 153 throws on adoptedStyleSheets in
+    // content scripts.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  } else {
+    getBalloonContainer().appendChild(styleElement);
+  }
+
+  return styleElement;
+}
+
+export async function hasAllHostPermissions() {
+  const origins = browser.runtime.getManifest().host_permissions ?? [];
+  return origins.length === 0 || browser.permissions.contains({ origins });
 }
 
 export async function askOriginPermissions() {
