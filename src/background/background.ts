@@ -62,6 +62,7 @@ const updateBadgeColors = () => {
   const spawnTokenFetchAttempts = 3;
   const spawnTokenRetryBaseMs = 1000;
   const spawnTokenRetryAlarmMs = 30 * 1000;
+  const setupFallbackMs = 2 * 60 * 1000;
   let lastSpawn: number;
   let spawnTimeout: number | null = null;
   // One-time token handed to the content script injected into a tab. Scoped by
@@ -87,6 +88,11 @@ const updateBadgeColors = () => {
 
     // Clear all alarms
     await browser.alarms.clearAll();
+    // The browser may stop the background before setup finishes or fails. Keep
+    // a fallback armed until then, or nothing would ever start it again.
+    await browser.alarms.create('restart', {
+      when: Date.now() + setupFallbackMs,
+    });
 
     const remoteAvailable = await remote.isAvailable();
     if (!remoteAvailable) {
@@ -116,6 +122,7 @@ const updateBadgeColors = () => {
       if (e instanceof AuthenticationError) {
         log.warn('Account needs recovery');
         await storage.sync.set('needsRecovery', true);
+        await browser.alarms.clear('restart');
         return;
       }
       throw e;
@@ -141,6 +148,7 @@ const updateBadgeColors = () => {
     setBadgeNumber(user.count || 0);
     updateBadgeColors();
 
+    await browser.alarms.clear('restart');
     log.debug('Setup complete');
   };
 
@@ -379,6 +387,16 @@ const updateBadgeColors = () => {
   const scheduleNext = () => syncSchedule();
   const refreshSchedule = () => syncSchedule(true);
 
+  /** Tell the popup whether setup failed. Never affects setup itself. */
+  const reportSetupFailed = async (failed: boolean) => {
+    try {
+      if (failed) await storage.local.set('setupFailed', true);
+      else await storage.local.remove('setupFailed');
+    } catch (e) {
+      log.warn('Could not update the setup status', e);
+    }
+  };
+
   let backgroundScriptRunning = false;
   const backgroundScript = async () => {
     if (backgroundScriptRunning) return;
@@ -391,13 +409,15 @@ const updateBadgeColors = () => {
       }
 
       await setup();
-      await storage.local.remove('setupFailed');
     } catch (e) {
       log.error(e);
-      await storage.local.set('setupFailed', true);
       log.info('Restarting in 1 minute');
-      browser.alarms.create('restart', { when: Date.now() + 60000 });
+      // Arm the restart first: it must not depend on the storage write below.
+      await browser.alarms.create('restart', { when: Date.now() + 60000 });
+      await reportSetupFailed(true);
+      return;
     }
+    await reportSetupFailed(false);
   };
 
   browser.alarms.onAlarm.addListener(async (alarm) => {
