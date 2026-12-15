@@ -5,7 +5,7 @@ import Balloon, {
 } from '@/balloon';
 import { BalloonName } from '@/const';
 import storage from '@/managers/storage';
-import { animateBalloonPop } from '@/pop-animation';
+import { FlyAway, PopAnimation, RubberTear } from '@/pop-animations';
 import { joinPaths, random } from '@/utils';
 
 export type BuildProps = {
@@ -94,6 +94,11 @@ export default class Default extends Balloon {
       waveDegrees: 8,
     };
   }
+
+  /**
+   * The chance (0 to 1) that the balloon flies away instead of tearing.
+   */
+  protected readonly flyAwayChance: number = 0.05;
 
   /**
    * The image element for the balloon image.
@@ -257,9 +262,20 @@ export default class Default extends Balloon {
     waveElement.appendChild(this.balloonImage);
   }
 
+  /**
+   * Create the animation that plays when the balloon is popped.
+   *
+   * Override this to give a balloon its own pop animation.
+   */
+  protected createPopAnimation(event?: MouseEvent): PopAnimation {
+    return random(1) < this.flyAwayChance
+      ? new FlyAway(this.balloonImage, event)
+      : new RubberTear(this.balloonImage, event);
+  }
+
   public async pop(event: MouseEvent, options?: PopOptions) {
     options = { ...basePopOptions, ...options };
-    animateBalloonPop(this.balloonImage, event);
+    this.createPopAnimation(event).play();
     super.pop(event, options);
 
     if (options.playSound) {

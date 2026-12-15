@@ -12,6 +12,7 @@ Adding a new balloon to the extension is a simple process. In this document we w
   - [Extending the abstract balloon class](#extending-the-abstract-balloon-class)
   - [Extending the Default balloon class](#extending-the-default-balloon-class)
   - [Custom balloon styles](#custom-balloon-styles)
+  - [Custom pop animation](#custom-pop-animation)
 - [Making the balloon available](#making-the-balloon-available)
 - [Tests](#tests)
 - [Documentation](#documentation)
@@ -99,6 +100,22 @@ class Example extends Default {
 In this example the `importStylesheet` function is used to import the `style.css` file from the `resources/balloons/example` directory. The `resourceLocation` property is provided by the `Default` class and is the path to the balloon resources.
 
 > The default value for the file name is `'style.css'`. So in this example it can even be excluded.
+
+### Custom pop animation
+
+Balloons that extend the `Default` class tear apart when popped, and on rare occasions fly away. To use another animation from [`/src/pop-animations/`](/src/pop-animations/), override the `createPopAnimation` method.
+
+```ts
+import { Dots, PopAnimation } from '@/pop-animations';
+
+class Example extends Default {
+  protected createPopAnimation(event?: MouseEvent): PopAnimation {
+    return new Dots(this.balloonImage, event);
+  }
+}
+```
+
+To make a new animation, extend the `PopAnimation` class and implement its `animate` method. Set `flyAwayChance` to `0` if only the rare fly away animation doesn't suit your balloon.
 
 ## Making the balloon available
 

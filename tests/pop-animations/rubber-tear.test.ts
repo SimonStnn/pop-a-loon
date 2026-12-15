@@ -1,9 +1,9 @@
 import fetchMock from 'jest-fetch-mock';
-import { animateBalloonPop } from '@/pop-animation';
+import { RubberTear } from '@/pop-animations';
 
 fetchMock.enableMocks();
 
-const mockRect = { left: 100, top: 100, width: 50, height: 60 };
+const mockRect = { left: 100, top: 100, width: 50, height: 50 };
 const mockComputedStyle = { opacity: '1', filter: 'none' };
 
 function createImage() {
@@ -22,7 +22,7 @@ function mockAnimate() {
   const animations: Array<{ onfinish: (() => void) | null }> = [];
   const animate = jest.fn(
     (
-      _keyframes: Array<{ transform: string }>,
+      _keyframes: Array<{ transform: string; opacity: number }>,
       _options: KeyframeAnimationOptions
     ) => {
       const animation = { onfinish: null as (() => void) | null };
@@ -34,7 +34,7 @@ function mockAnimate() {
   return { animate, animations };
 }
 
-describe('animateBalloonPop', () => {
+describe('RubberTear', () => {
   beforeEach(() => {
     fetchMock.resetMocks();
   });
@@ -47,11 +47,11 @@ describe('animateBalloonPop', () => {
     delete (Element.prototype as any).animate;
   });
 
-  test('creates six semi-transparent fragments from the balloon image', () => {
+  test('creates six fragments from the balloon image', () => {
     const { animate, animations } = mockAnimate();
 
     const image = createImage();
-    animateBalloonPop(image);
+    new RubberTear(image).play();
 
     expect(animate.mock.calls).toHaveLength(6);
     const fragments = document.querySelectorAll('.balloon-pop-fragment');
@@ -62,7 +62,7 @@ describe('animateBalloonPop', () => {
       expect(element.style.position).toBe('fixed');
       expect(element.style.pointerEvents).toBe('none');
       expect(element.style.clipPath).toContain('path');
-      expect(fragment.firstChild).toBeInstanceOf(HTMLImageElement);
+      expect(fragment).toBeInstanceOf(HTMLImageElement);
       expect(fragment.parentElement).toBe(document.body);
     });
 
@@ -74,7 +74,7 @@ describe('animateBalloonPop', () => {
     mockAnimate();
     const image = createImage();
 
-    animateBalloonPop(image);
+    new RubberTear(image).play();
 
     document.querySelectorAll('.balloon-pop-fragment').forEach((fragment) => {
       const element = fragment as HTMLElement;
@@ -89,7 +89,7 @@ describe('animateBalloonPop', () => {
     mockAnimate();
     const image = createImage();
 
-    animateBalloonPop(image);
+    new RubberTear(image).play();
 
     expect(document.querySelectorAll('.balloon-pop-fragment')).toHaveLength(6);
   });
@@ -98,10 +98,10 @@ describe('animateBalloonPop', () => {
     mockAnimate();
     const image = createImage();
 
-    animateBalloonPop(
+    new RubberTear(
       image,
       new MouseEvent('click', { clientX: 125, clientY: 130 })
-    );
+    ).play();
 
     expect(document.querySelectorAll('.balloon-pop-fragment')).toHaveLength(6);
   });
@@ -110,10 +110,10 @@ describe('animateBalloonPop', () => {
     mockAnimate();
     const image = createImage();
 
-    animateBalloonPop(
+    new RubberTear(
       image,
       new MouseEvent('click', { clientX: 5, clientY: 5 })
-    );
+    ).play();
 
     expect(document.querySelectorAll('.balloon-pop-fragment')).toHaveLength(6);
   });
@@ -122,7 +122,7 @@ describe('animateBalloonPop', () => {
     mockAnimate();
     const image = createImage();
 
-    animateBalloonPop(image);
+    new RubberTear(image).play();
 
     const paths = Array.from(
       document.querySelectorAll('.balloon-pop-fragment')
@@ -136,20 +136,50 @@ describe('animateBalloonPop', () => {
     expect(uniquePaths.size).toBe(6);
   });
 
-  test('squashes each fragment independently during the burst', () => {
+  test('starts as the intact, tilted balloon', () => {
+    const { animate } = mockAnimate();
+    const image = createImage();
+    document.createElement('div').appendChild(image);
+    const tilt = 0.1;
+    const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)];
+    jest.spyOn(window, 'getComputedStyle').mockImplementation(
+      () =>
+        ({
+          ...mockComputedStyle,
+          transform: `matrix(${cos}, ${sin}, ${-sin}, ${cos}, 0, 0)`,
+        }) as any
+    );
+
+    new RubberTear(image).play();
+
+    expect(animate.mock.calls).toHaveLength(6);
+    animate.mock.calls.forEach(([keyframes]) => {
+      const { transform } = keyframes[0];
+      const [outer, inner] = Array.from(
+        transform.matchAll(/rotate\(([^)]+)rad\)/g),
+        (match) => Number(match[1])
+      );
+      expect(outer + inner).toBeCloseTo(tilt, 2);
+      expect(transform).toContain('scale(1.000, 1.000)');
+    });
+  });
+
+  test('snaps every fragment back, then lets it fall and fade out', () => {
     const { animate } = mockAnimate();
     const image = createImage();
 
-    animateBalloonPop(image);
+    new RubberTear(image).play();
 
-    const scales = animate.mock.calls.map(
-      ([keyframes]) => keyframes[1].transform.match(/scale\(([^)]+)\)/)![1]
-    );
-    scales.forEach((scale) => {
-      const [x, y] = scale.split(',').map(Number);
-      expect(x).not.toBe(y);
+    const getY = ({ transform }: { transform: string }) =>
+      Number(transform.match(/translate\([^,]+, ([^)]+)px\)/)![1]);
+    expect(animate.mock.calls).toHaveLength(6);
+    animate.mock.calls.forEach(([keyframes]) => {
+      const last = keyframes[keyframes.length - 1];
+      const scale = Number(last.transform.match(/scale\(([^,]+),/)![1]);
+      expect(scale).toBeLessThan(1);
+      expect(getY(last)).toBeGreaterThan(getY(keyframes[keyframes.length - 3]));
+      expect(last.opacity).toBe(0);
     });
-    expect(new Set(scales).size).toBeGreaterThan(1);
   });
 
   test('does nothing when the image has no size', () => {
@@ -159,7 +189,7 @@ describe('animateBalloonPop', () => {
       .spyOn(image, 'getBoundingClientRect')
       .mockReturnValue({ ...mockRect, width: 0, height: 0 } as DOMRect);
 
-    animateBalloonPop(image);
+    new RubberTear(image).play();
     expect(appendChild).not.toHaveBeenCalled();
   });
 });
