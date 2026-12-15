@@ -190,10 +190,16 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
-export type SpawnBalloonNowResponse = {
-  ok: boolean;
-  reason?: string;
-};
+export type SpawnFailureReason =
+  | 'disabled'
+  | 'in_flight'
+  | 'fetch_failed'
+  | 'skipped'
+  | 'page_not_allowed';
+
+export type SpawnBalloonNowResponse =
+  | { ok: true }
+  | { ok: false; reason: SpawnFailureReason };
 
 type SpawnBalloonNowMessage = {
   action: 'spawnBalloonNow';

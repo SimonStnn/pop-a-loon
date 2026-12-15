@@ -202,7 +202,10 @@ const updateBadgeColors = () => {
     await storage.local.remove('spawnSchedule');
   };
 
-  const spawnBalloon = async (schedule: SpawnSchedule, force = false) => {
+  const spawnBalloon = async (
+    schedule: SpawnSchedule,
+    force = false
+  ): Promise<SpawnBalloonNowResponse> => {
     log.groupCollapsed(
       'debug',
       `(${new Date().toLocaleTimeString()}) Spawning Balloon...`
@@ -212,10 +215,14 @@ const updateBadgeColors = () => {
     const now = Date.now();
     const minSpawnInterval = (await storage.sync.get('config')).spawnInterval
       .min;
-    const skipSpawnMessage = (note: any, level: LogLevelNames = 'softwarn') => {
+    const skipSpawnMessage = (
+      note: any,
+      level: LogLevelNames = 'softwarn'
+    ): SpawnBalloonNowResponse => {
       log[level](`Skipping spawnBalloon message: \r\n\t`, note);
       log.timeEnd('debug', 'Spawn Time');
       log.groupEnd('debug');
+      return { ok: false, reason: 'skipped' };
     };
 
     const gate = evaluateSpawnGate({
@@ -249,14 +256,19 @@ const updateBadgeColors = () => {
       log.debug(' - skipping idle check (forced)');
     }
 
-    // Get all active tabs
-    const tabs = await browser.tabs.query({ active: true });
+    // A manual spawn belongs in the window the user is looking at. Scheduled
+    // spawns pick from the active tabs of all windows.
+    let tabs = force
+      ? await browser.tabs.query({ active: true, lastFocusedWindow: true })
+      : [];
+    if (tabs.length === 0) tabs = await browser.tabs.query({ active: true });
     // Select a random tab
     const num = Math.round(random(0, tabs.length - 1));
     const tab = tabs[num];
-    if (!tab.id) return skipSpawnMessage('No tab id', 'warn');
+    if (!tab?.id) return skipSpawnMessage('No tab id', 'warn');
     log.debug(' - Selected tab', tab.id);
 
+    let response: SpawnBalloonNowResponse = { ok: true };
     try {
       // Hand the one-time token to the content script over the extension
       // message channel after it starts. It is scoped to this tab and cleared
@@ -281,6 +293,8 @@ const updateBadgeColors = () => {
       schedule.spawned = true;
       await storage.local.set('spawnSchedule', schedule);
     } catch (e) {
+      // Browser pages and extension stores do not allow content scripts.
+      response = { ok: false, reason: 'page_not_allowed' };
       pendingSpawnToken = null;
       log.softerror(' - Error sending spawn balloon script to tab', tab.id, e);
     }
@@ -290,6 +304,7 @@ const updateBadgeColors = () => {
     lastSpawn = force ? now : schedule.spawnAt;
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
+    return response;
   };
 
   const doSyncSchedule = async (forceRefresh: boolean) => {
@@ -499,8 +514,7 @@ const updateBadgeColors = () => {
             );
           }
 
-          await spawnBalloon(schedule, true);
-          return { ok: true };
+          return await spawnBalloon(schedule, true);
         })();
 
         manualSpawnInFlight = run;
