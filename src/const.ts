@@ -135,7 +135,8 @@ export type SyncStorageStructure = {
   accountInitialized?: boolean;
   needsRecovery?: boolean;
   recoveryCodeSaved?: boolean;
-  dismissedMessages?: MessageId[];
+  /** When the user dismissed each message, in milliseconds since the epoch. */
+  dismissedMessages?: Partial<Record<MessageId, number>>;
 };
 export type SyncStorageKey = keyof SyncStorageStructure;
 

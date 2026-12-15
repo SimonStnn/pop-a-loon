@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import browser from 'webextension-polyfill';
 import { Button } from '@/components/ui/button';
+import log from '@/managers/log';
 import storage from '@/managers/storage';
 import {
   DISMISSIBLE_MESSAGES,
@@ -53,52 +54,64 @@ const messages: Record<MessageId, MessageContent> = {
   },
 };
 
+/** One unreadable source must not hide the messages from the others. */
+const readOrUndefined = <T,>(read: Promise<T>): Promise<T | undefined> =>
+  read.catch((e) => {
+    log.warn('Could not read the state for a header message', e);
+    return undefined;
+  });
+
+type LocalState = {
+  active: Omit<Record<MessageId, boolean>, 'remote-unavailable'>;
+  dismissedAt?: Partial<Record<MessageId, number>>;
+};
+
 /** The single place where the popup tells the user something, below the header. */
 export default () => {
-  const [messageId, setMessageId] = useState<MessageId | null>(null);
+  const [local, setLocal] = useState<LocalState | null>(null);
+  // Assume the remote works until proven otherwise. It is tracked separately so
+  // a slow server never delays messages that are known locally.
+  const [remoteAvailable, setRemoteAvailable] = useState(true);
   const latest = useRef(0);
 
   const refresh = useCallback(async () => {
+    remote.isAvailable().then(setRemoteAvailable);
+
     // One user action can cause several storage writes, so ignore results from
     // a read that started before the latest change.
     const generation = ++latest.current;
     const [
-      remoteAvailable,
       permissions,
       needsRecovery,
       setupFailed,
       pendingCode,
       codeSaved,
       user,
-      dismissed,
+      dismissedAt,
     ] = await Promise.all([
-      remote.isAvailable(),
-      browser.permissions.getAll(),
-      storage.sync.get('needsRecovery'),
-      storage.local.get('setupFailed'),
-      storage.local.get('pendingRecoveryCode'),
-      storage.sync.get('recoveryCodeSaved'),
-      storage.sync.get('user'),
-      storage.sync.get('dismissedMessages'),
+      readOrUndefined(browser.permissions.getAll()),
+      readOrUndefined(storage.sync.get('needsRecovery')),
+      readOrUndefined(storage.local.get('setupFailed')),
+      readOrUndefined(storage.local.get('pendingRecoveryCode')),
+      readOrUndefined(storage.sync.get('recoveryCodeSaved')),
+      readOrUndefined(storage.sync.get('user')),
+      readOrUndefined(storage.sync.get('dismissedMessages')),
     ]);
     if (generation !== latest.current) return;
 
-    setMessageId(
-      selectMessage(
-        {
-          'needs-recovery': Boolean(needsRecovery),
-          'remote-unavailable': !remoteAvailable,
-          'setup-failed': Boolean(setupFailed),
-          'missing-permissions': permissions.origins?.length === 0,
-          'recovery-code-pending': Boolean(pendingCode),
-          'recovery-code-missing':
-            !pendingCode &&
-            !codeSaved &&
-            Boolean(user && !user.hasRecoveryCode && user.count > 0),
-        },
-        dismissed
-      )
-    );
+    setLocal({
+      active: {
+        'needs-recovery': Boolean(needsRecovery),
+        'setup-failed': Boolean(setupFailed),
+        'missing-permissions': permissions?.origins?.length === 0,
+        'recovery-code-pending': Boolean(pendingCode),
+        'recovery-code-missing':
+          !pendingCode &&
+          !codeSaved &&
+          Boolean(user && !user.hasRecoveryCode && user.count > 0),
+      },
+      dismissedAt,
+    });
   }, []);
 
   useEffect(() => {
@@ -107,14 +120,20 @@ export default () => {
     return () => browser.storage.onChanged.removeListener(refresh);
   }, [refresh]);
 
+  const messageId =
+    local &&
+    selectMessage(
+      { ...local.active, 'remote-unavailable': !remoteAvailable },
+      local.dismissedAt
+    );
   if (!messageId) return null;
   const { text, tone, action } = messages[messageId];
 
   const dismiss = async () => {
-    const dismissed = (await storage.sync.get('dismissedMessages')) ?? [];
-    await storage.sync.set('dismissedMessages', [
-      ...new Set([...dismissed, messageId]),
-    ]);
+    await storage.sync.set('dismissedMessages', {
+      ...(await storage.sync.get('dismissedMessages')),
+      [messageId]: Date.now(),
+    });
   };
 
   return (
