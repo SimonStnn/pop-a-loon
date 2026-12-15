@@ -9,6 +9,9 @@ export default class Confetti extends Default {
     return 'confetti';
   }
 
+  // The confetti needs a balloon that bursts
+  protected readonly flyAwayChance = 0;
+
   private readonly mask = document.createElement('img');
 
   public build(): void {

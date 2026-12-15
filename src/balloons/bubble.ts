@@ -1,4 +1,5 @@
 import Default, { BalloonOptions } from './default';
+import { BUBBLE_SHAPE, Dots, PopAnimation } from '@/pop-animations';
 
 export default class Bubble extends Default {
   public static readonly spawn_chance: number = 0.1;
@@ -16,6 +17,10 @@ export default class Bubble extends Default {
       waveDegrees: 5,
       swingDuration: [1, 2],
     };
+  }
+
+  protected createPopAnimation(event?: MouseEvent): PopAnimation {
+    return new Dots(this.balloonImage, event, BUBBLE_SHAPE);
   }
 
   public build(): void {
