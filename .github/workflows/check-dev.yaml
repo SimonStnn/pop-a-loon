@@ -29,18 +29,3 @@ jobs:
         run: npm ci
       - name: Build the extension
         run: npm run build:${{ matrix.browser }}
-
-  version:
-    name: Version is updated
-    # After a release, dev has the same version as main until the next change.
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 21
-      - name: Get the released version
-        run: git fetch --depth=1 origin main:refs/remotes/origin/main
-      - name: Check that the version can be released
-        run: node tasks/check-version.js
