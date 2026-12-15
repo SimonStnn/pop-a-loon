@@ -15,10 +15,12 @@ const Separator = React.forwardRef<
       decorative={decorative}
       orientation={orientation}
       className={cn(
-        'shrink-0 bg-border',
+        // Borders snap to whole device pixels; a 1px background does not and
+        // looks uneven on scaled displays.
+        'shrink-0 border-border',
         orientation === 'horizontal'
-          ? 'h-px w-full'
-          : 'inline-block h-full w-px',
+          ? 'h-0 w-full border-t'
+          : 'inline-block h-full w-0 border-l',
         className
       )}
       {...props}
