@@ -1,6 +1,7 @@
 # Safari build and distribution
 
-Pop-a-loon supports Safari 16.4 and later on macOS, iOS, and iPadOS. The Safari
+Pop-a-loon supports Safari 16.4 and later on macOS. Like the Chrome and Firefox
+versions, it is desktop only: iPhone and iPad are not supported. The Safari
 build uses the same TypeScript sources, Webpack configuration, and
 `webextension-polyfill` as Chrome and Firefox. Safari 16.4 is required for MV3,
 background service workers, and constructed stylesheets.
@@ -15,9 +16,9 @@ npm run build:safari
 ```
 
 The production extension is written to `dist/`. Use `npm run build:safari:zip`
-to create `build/pop-a-loon-safari.zip` instead. `npm run build:all:zip` now
-creates the Chrome, Firefox, and Safari archives, and the existing GitHub
-release workflow uploads all three.
+to create `build/pop-a-loon-safari.zip` instead. `npm run build:all:zip`
+creates the Chrome, Firefox, and Safari archives, and the GitHub release
+workflow uploads all three.
 
 For local development without the backend:
 
@@ -25,13 +26,8 @@ For local development without the backend:
 npm run dev:safari -- --watch
 ```
 
-Use `dev:safari:remote` with a running backend instead. On a physical iPhone,
-`localhost` refers to the phone itself; set the development Mac's LAN address,
-for example:
-
-```bash
-API_BASE_URL="http://192.168.1.20:3000" npm run dev:safari:remote
-```
+Use `dev:safari:remote` with a running backend instead. Set `API_BASE_URL` to
+use a backend that does not run on `localhost:3000`.
 
 ## Test in macOS Safari
 
@@ -45,75 +41,50 @@ On older supported Safari versions, enable **Allow Unsigned Extensions** in the
 Developer settings first. Temporary/unsigned extensions must be re-enabled
 after Safari restarts.
 
+Safari does not grant website access at installation; the user must approve it.
+Before a release, verify:
+
+- the permission banner in the popup, and spawning after access is granted;
+- popping, scoring, and the pop sound and its volume;
+- a website with a strict CSP, such as GitHub;
+- the popup size, also with macOS in dark mode;
+- backend recovery after being offline.
+
 Use Web Inspector to inspect the popup, content scripts, and **Web Extension
-Background Content**. Verify spawning, popping, scoring, strict-CSP pages,
-permission denial, and backend recovery.
-
-## Create the native macOS/iOS project
-
-Apple renamed `safari-web-extension-converter` to
-`safari-web-extension-packager`. On a Mac with current stable Xcode, first build
-`dist/` as above, then run:
-
-```bash
-xcrun safari-web-extension-packager "$PWD/dist" \
-  --project-location "$PWD/safari" \
-  --app-name "Pop-a-loon" \
-  --bundle-identifier "<reverse-dns>.popaloon" \
-  --swift
-```
-
-Omitting `--ios-only` and `--macos-only` creates both platform targets. The
-project references `dist/` by default, so run `npm run build:safari` before each
-native build. Do not use `--force` after customizing the generated project.
-
-In Xcode:
-
-1. Select the Apple Developer Team and Automatic Signing for the app and
-   extension targets.
-2. Use matching deployment targets and the same bundle IDs for macOS and iOS.
-3. Keep `MARKETING_VERSION` equal to the manifest/package version and increment
-   `CURRENT_PROJECT_VERSION` for each upload.
-4. Add the app icons. Enable App Sandbox for the macOS App Store targets; do not
-   add App Groups, Background Modes, or unused entitlements.
-5. Add a small native help screen with activation, website-permission, privacy,
-   and support instructions. A container containing only a blank page risks App
-   Review rejection under guideline 4.2.
-6. Run the macOS and iOS apps once, then enable Pop-a-loon:
-   - macOS: **Safari → Settings → Extensions**.
-   - iOS/iPadOS: **Settings → Safari → Extensions → Pop-a-loon**.
-7. Grant website access. Declaring host permissions does not grant access in
-   Safari; the user must approve it.
-
-Keep the generated Xcode project in version control after reviewing it. An
-Xcode project cannot be generated or signed by the Linux CI build.
-
-## Physical-device verification
-
-The simulator does not validate every service-worker, audio, or lifecycle
-behavior. Before release, test on a physical iPhone and iPad:
-
-- installation and per-site/all-website consent;
-- touch, rotation, safe areas, and the responsive popup sheet;
-- MP3 playback after a direct tap and the volume preview;
-- backgrounding, lock/unlock, and alarm/worker wake-up;
-- spawn-token and schedule recovery after worker suspension;
-- strict-CSP pages, offline behavior, account recovery, and deletion;
-- installation through TestFlight.
+Background Content**.
 
 ## App Store release
 
-An Apple Developer Program membership is required. Create an App Store Connect
-record for macOS and iOS, archive and upload both apps, and test them through
-TestFlight. Provide screenshots, support/privacy URLs, age rating, privacy
-labels, export-compliance answers, and review notes explaining activation and
-why all HTTP/HTTPS website access is necessary. Keep the backend available
-throughout review.
+Apple packages the ZIP into an app in the browser, so neither a Mac nor Xcode is
+needed for this step. See Apple's guide:
+[Packaging and distributing Safari Web Extensions with App Store Connect](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect).
+
+> [!IMPORTANT]
+> The production backend must accept `safari-web-extension://` origins before the
+> extension is submitted, and must stay available throughout review.
+
+Once, with an Apple Developer Program membership:
+
+1. In [App Store Connect](https://appstoreconnect.apple.com), open **Apps**,
+   click **+**, and choose **New App**.
+2. Select only **macOS** as the platform and fill in the bundle ID and SKU.
+3. Add screenshots, the support and privacy policy URLs, age rating, privacy
+   labels, and export-compliance answers.
+
+For every release:
+
+1. Download `pop-a-loon-safari.zip` from the GitHub release.
+2. Open **Users and Access → Xcode Cloud → Safari Web Extension Packager** and
+   click **Upload**.
+3. When packaging is done, install the build through TestFlight and test it.
+4. Open the app under **Apps**, add the build, explain in the review notes how to
+   enable the extension and why it needs access to all websites, and submit.
+
+If the packager fails, use `xcrun safari-web-extension-packager` and Xcode on a
+Mac instead. See
+[Packaging a web extension for Safari](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari)
+and pass `--macos-only`.
 
 After the App Store listing exists, set `SAFARI_APP_STORE_URL` during the web
 extension build so the popup's review link points to that listing. Until it is
 configured, the review link stays hidden instead of pointing to another store.
-
-App Store submissions do not need separate notarization. For optional direct
-macOS distribution instead, sign with Developer ID, enable Hardened Runtime,
-notarize with `xcrun notarytool`, and staple the resulting ticket.

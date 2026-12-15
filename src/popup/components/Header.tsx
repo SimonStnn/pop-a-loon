@@ -65,13 +65,6 @@ const HeaderIcon = (props: iconProps) => {
 };
 
 const Banner = (props: BannerProps) => {
-  if (!props.remoteAvailable)
-    return (
-      <div className="flex items-center justify-center bg-destructive p-1 text-destructive-foreground">
-        Remote not available
-      </div>
-    );
-
   const [alarms, setAlarms] = useState<browser.Alarms.Alarm[]>([]);
   const [missingHostPermissions, setMissingHostPermissions] = useState(false);
 
@@ -87,6 +80,32 @@ const Banner = (props: BannerProps) => {
     fetchAlarms();
     fetchPermissions();
   }, []);
+
+  const permissionBanner = missingHostPermissions && (
+    <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
+      <span>Pop-a-loon is missing recommended permissions.</span>
+      <Button
+        variant={'link'}
+        className="h-fit p-0 text-xs"
+        onClick={async () => {
+          await askOriginPermissions();
+          await fetchPermissions();
+        }}
+      >
+        Allow
+      </Button>
+    </div>
+  );
+
+  // Missing site access can itself block the remote, so offer that fix first.
+  if (!props.remoteAvailable)
+    return (
+      permissionBanner || (
+        <div className="flex items-center justify-center bg-destructive p-1 text-destructive-foreground">
+          Remote not available
+        </div>
+      )
+    );
 
   if (props.recoveryNotice === 'pending')
     return (
@@ -123,24 +142,7 @@ const Banner = (props: BannerProps) => {
       </div>
     );
 
-  if (missingHostPermissions)
-    return (
-      <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
-        <span>Pop-a-loon is missing recommended permissions.</span>
-        <Button
-          variant={'link'}
-          className="h-fit p-0 text-xs"
-          onClick={async () => {
-            await askOriginPermissions();
-            await fetchPermissions();
-          }}
-        >
-          Allow
-        </Button>
-      </div>
-    );
-
-  return null;
+  return permissionBanner || null;
 };
 
 const ListItem = (props: {

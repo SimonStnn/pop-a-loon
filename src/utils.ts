@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import browser from 'webextension-polyfill';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import { Message, BalloonContainerId } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
@@ -139,8 +140,10 @@ export async function importStylesheet(
   id: string,
   href: string
 ): Promise<HTMLStyleElement> {
-  const cached = stylesheetCache.get(id);
-  if (cached) return cached;
+  const existing =
+    stylesheetCache.get(id) ??
+    (document.getElementById(id) as HTMLStyleElement | null);
+  if (existing) return existing;
 
   const response = await fetch(href);
   const css = await response.text();
@@ -150,9 +153,11 @@ export async function importStylesheet(
   styleElement.textContent = css;
   stylesheetCache.set(id, styleElement);
 
-  if ('adoptedStyleSheets' in document) {
+  if (browserCompatibility.name === 'Safari') {
     // Constructed stylesheets are not inline <style> elements, so a website's
-    // style-src CSP does not block them in Safari.
+    // style-src CSP does not block them in Safari. Other browsers keep the
+    // <style> element: Firefox before 153 throws on adoptedStyleSheets in
+    // content scripts.
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];

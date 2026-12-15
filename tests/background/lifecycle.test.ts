@@ -148,6 +148,23 @@ test('persists and returns a pending token only once', async () => {
   expect(localData.lastSpawn).toEqual(expect.any(Number));
 });
 
+test('spawns in a website tab when another window has focus', async () => {
+  mockBrowser.tabs.query.mockImplementation(async (query: any) =>
+    query.lastFocusedWindow
+      ? [{ id: 1, url: 'chrome://settings' }]
+      : [
+          { id: 1, url: 'chrome://settings' },
+          { id: 2, url: 'https://example.com' },
+        ]
+  );
+
+  await loadBackground();
+
+  expect(mockBrowser.scripting.executeScript).toHaveBeenCalledWith(
+    expect.objectContaining({ target: { tabId: 2 } })
+  );
+});
+
 test('failed injection does not record a successful spawn', async () => {
   mockBrowser.scripting.executeScript.mockRejectedValue(
     new Error('permission denied')

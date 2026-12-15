@@ -251,10 +251,7 @@ const updateBadgeColors = async () => {
       log.debug(' - skipping idle check (forced)');
     }
 
-    const tabs = await browser.tabs.query({
-      active: true,
-      lastFocusedWindow: true,
-    });
+    const tabs = await browser.tabs.query({ active: true });
     const tab = selectInjectableTab(tabs);
     if (!tab?.id) return skipSpawnMessage('No injectable tab', 'warn');
     log.debug(' - Selected tab', tab.id);

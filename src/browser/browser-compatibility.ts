@@ -101,4 +101,6 @@ function detectBrowser(): string {
   return 'chrome';
 }
 
-export const browserCompatibility = BrowserCompatibility.create();
+export const browserCompatibility = BrowserCompatibility.create(
+  process.env.BROWSER
+);

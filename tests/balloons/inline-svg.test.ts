@@ -1,4 +1,6 @@
+import fs from 'fs';
 import { createInlineSvg } from '@/utils/inline-svg';
+import { globSync } from 'glob';
 
 const source = `
   <svg width="128px" height="128px">
@@ -39,3 +41,10 @@ test('preserves an existing viewBox', () => {
   );
   expect(svg.getAttribute('viewBox')).toBe('0 0 135 135');
 });
+
+test.each(globSync('resources/balloons/*/*.svg'))(
+  '%s has no <style> element that a strict page CSP would block',
+  (file) => {
+    expect(fs.readFileSync(file, 'utf8')).not.toMatch(/<style/);
+  }
+);

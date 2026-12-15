@@ -157,7 +157,11 @@ export default () => {
 
   useEffect(() => {
     const loadConfig = async () => {
-      const config = await storage.sync.get('config');
+      // The config is only stored once the background setup has succeeded.
+      const config = {
+        ...initalConfig,
+        ...(await storage.sync.get('config')),
+      };
 
       setPopVolume(config.popVolume);
       setSpawnRate(config.spawnRate);

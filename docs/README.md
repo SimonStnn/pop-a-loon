@@ -170,7 +170,7 @@ npm run dev:firefox:remote -- --watch
 
 ### Safari
 
-For the Safari build, native Xcode packaging, and physical-device verification,
+For the Safari build, testing on macOS, and App Store release,
 see [Safari build and distribution](./safari.md).
 
 ### Load the extension to chrome
