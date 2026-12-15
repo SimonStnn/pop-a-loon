@@ -1,0 +1,187 @@
+import { X } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import browser from 'webextension-polyfill';
+import { Button } from '@/components/ui/button';
+import log from '@/managers/log';
+import storage from '@/managers/storage';
+import {
+  DISMISSIBLE_MESSAGES,
+  selectMessage,
+  type MessageId,
+} from '@/popup/messages';
+import remote from '@/remote';
+import { askOriginPermissions, cn } from '@/utils';
+
+type MessageContent = {
+  text: string;
+  tone: 'error' | 'info';
+  action?: { label: string } & (
+    | { to: string }
+    | { onClick: () => void | Promise<void> }
+  );
+};
+
+const messages: Record<MessageId, MessageContent> = {
+  'needs-recovery': {
+    text: 'Your account needs to be recovered.',
+    tone: 'error',
+    action: { label: 'Recover', to: '/recover' },
+  },
+  'remote-unavailable': {
+    text: 'Remote not available',
+    tone: 'error',
+  },
+  'setup-failed': {
+    text: 'Pop-a-loon could not start. Retrying soon.',
+    tone: 'error',
+    action: { label: 'Retry now', onClick: () => browser.runtime.reload() },
+  },
+  'missing-permissions': {
+    text: 'Pop-a-loon is missing recommended permissions.',
+    tone: 'info',
+    action: { label: 'Allow', onClick: askOriginPermissions },
+  },
+  'recovery-code-pending': {
+    text: 'Recovery code waiting to be saved.',
+    tone: 'info',
+    action: { label: 'Save it', to: '/settings' },
+  },
+  'recovery-code-missing': {
+    text: 'Save a recovery code to protect your account.',
+    tone: 'info',
+    action: { label: 'Save', to: '/settings' },
+  },
+};
+
+/** One unreadable source must not hide the messages from the others. */
+const readOrUndefined = <T,>(read: Promise<T>): Promise<T | undefined> =>
+  read.catch((e) => {
+    log.warn('Could not read the state for a header message', e);
+    return undefined;
+  });
+
+type LocalState = {
+  active: Omit<Record<MessageId, boolean>, 'remote-unavailable'>;
+  dismissedAt?: Partial<Record<MessageId, number>>;
+};
+
+/** The single place where the popup tells the user something, below the header. */
+export default () => {
+  const [local, setLocal] = useState<LocalState | null>(null);
+  // Assume the remote works until proven otherwise. It is tracked separately so
+  // a slow server never delays messages that are known locally.
+  const [remoteAvailable, setRemoteAvailable] = useState(true);
+  const latest = useRef(0);
+
+  const refresh = useCallback(async () => {
+    remote.isAvailable().then(setRemoteAvailable);
+
+    // One user action can cause several storage writes, so ignore results from
+    // a read that started before the latest change.
+    const generation = ++latest.current;
+    const [
+      permissions,
+      needsRecovery,
+      setupFailed,
+      pendingCode,
+      codeSaved,
+      user,
+      dismissedAt,
+    ] = await Promise.all([
+      readOrUndefined(browser.permissions.getAll()),
+      readOrUndefined(storage.sync.get('needsRecovery')),
+      readOrUndefined(storage.local.get('setupFailed')),
+      readOrUndefined(storage.local.get('pendingRecoveryCode')),
+      readOrUndefined(storage.sync.get('recoveryCodeSaved')),
+      readOrUndefined(storage.sync.get('user')),
+      readOrUndefined(storage.sync.get('dismissedMessages')),
+    ]);
+    if (generation !== latest.current) return;
+
+    setLocal({
+      active: {
+        'needs-recovery': Boolean(needsRecovery),
+        'setup-failed': Boolean(setupFailed),
+        'missing-permissions': permissions?.origins?.length === 0,
+        'recovery-code-pending': Boolean(pendingCode),
+        'recovery-code-missing':
+          !pendingCode &&
+          !codeSaved &&
+          Boolean(user && !user.hasRecoveryCode && user.count > 0),
+      },
+      dismissedAt,
+    });
+  }, []);
+
+  useEffect(() => {
+    refresh();
+    browser.storage.onChanged.addListener(refresh);
+    return () => browser.storage.onChanged.removeListener(refresh);
+  }, [refresh]);
+
+  const messageId =
+    local &&
+    selectMessage(
+      { ...local.active, 'remote-unavailable': !remoteAvailable },
+      local.dismissedAt
+    );
+  if (!messageId) return null;
+  const { text, tone, action } = messages[messageId];
+
+  const dismiss = async () => {
+    await storage.sync.set('dismissedMessages', {
+      ...(await storage.sync.get('dismissedMessages')),
+      [messageId]: Date.now(),
+    });
+  };
+
+  return (
+    <div
+      role="status"
+      className={cn(
+        'flex items-center justify-center gap-2 p-1 text-sm',
+        tone === 'error'
+          ? 'bg-destructive text-destructive-foreground'
+          : 'bg-secondary text-secondary-foreground'
+      )}
+    >
+      <span>{text}</span>
+      {action && (
+        <Button
+          variant="link"
+          className={cn(
+            'h-fit p-0 text-xs',
+            tone === 'error' && 'text-destructive-foreground underline'
+          )}
+          asChild={'to' in action}
+          onClick={
+            'onClick' in action
+              ? async () => {
+                  await action.onClick();
+                  await refresh();
+                }
+              : undefined
+          }
+        >
+          {'to' in action ? (
+            <Link to={action.to}>{action.label}</Link>
+          ) : (
+            action.label
+          )}
+        </Button>
+      )}
+      {DISMISSIBLE_MESSAGES.includes(messageId) && (
+        <button
+          type="button"
+          aria-label="Dismiss message"
+          title="Dismiss"
+          className="rounded-sm p-0.5 opacity-70 hover:opacity-100"
+          onClick={dismiss}
+        >
+          <X size={14} />
+        </button>
+      )}
+    </div>
+  );
+};

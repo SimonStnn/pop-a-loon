@@ -1,5 +1,13 @@
+import fs from 'fs';
+import path from 'path';
 import Balloon from '@/balloon';
 import { Bubble } from '@/balloons';
+
+const artwork = (dir: string, file: string): string =>
+  fs.readFileSync(
+    path.resolve(__dirname, `../../resources/balloons/${dir}/${file}`),
+    'utf8'
+  );
 
 describe('Bubble Balloon', () => {
   let balloon: Bubble;
@@ -28,5 +36,37 @@ describe('Bubble Balloon', () => {
     expect(balloon.options).toHaveProperty('riseDuration');
     expect(balloon.options).toHaveProperty('swingDuration');
     expect(balloon.options).toHaveProperty('swingOffset');
+  });
+
+  test('Bubble artwork is a round bubble without a knot or string', () => {
+    const bubble = artwork('bubble', 'bubble.svg');
+
+    expect(bubble).toContain('viewBox="0 0 128 128"');
+    expect(bubble).toContain('cx="64"');
+    expect(bubble).toContain('cy="64"');
+    expect(bubble).toContain('r="56"');
+    expect(bubble).not.toContain('<ellipse');
+    expect(bubble).not.toContain('<path');
+
+    // Bubble border color, dashed outline and shine
+    expect(bubble).toContain('stroke-width="4px"');
+    expect(bubble).toContain('stroke="#87CEEB"');
+    expect(bubble).toContain('stroke-dasharray="14 12 8 12 4 8 295"');
+    expect(bubble).not.toContain('stroke-dasharray="4 10 4 12 200"');
+    expect(bubble).toContain('stroke="rgb(255, 240, 240)"');
+    expect(bubble).toContain('stroke-dasharray="21 100"');
+
+    // Bubble-specific colors
+    expect(bubble).toContain('stop-color: #E0F6FF');
+    expect(bubble).toContain('stop-color: #87CEEB');
+  });
+
+  test('Bubble artwork is translucent', () => {
+    const bubble = artwork('bubble', 'bubble.svg');
+    const opacities = [...bubble.matchAll(/stop-opacity:\s*([\d.]+)/g)].map(
+      (match) => Number(match[1])
+    );
+
+    expect(opacities).toEqual([0.5, 0.3]);
   });
 });

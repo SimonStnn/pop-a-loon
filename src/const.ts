@@ -1,5 +1,6 @@
 import * as Balloons from '@/balloons';
 import { LogLevelNumbers } from '@/managers/log';
+import type { MessageId } from '@/popup/messages';
 
 //
 // * Config types
@@ -10,6 +11,9 @@ type _initialConfig = {
   spawnRate: number;
   fullScreenVideoSpawn: boolean;
 } & RemoteConfig;
+
+export const DEV_NOREMOTE =
+  process.env.REMOTE === 'noremote' && process.env.NODE_ENV !== 'production';
 
 export const initalConfig: _initialConfig = {
   // Local config
@@ -131,6 +135,8 @@ export type SyncStorageStructure = {
   accountInitialized?: boolean;
   needsRecovery?: boolean;
   recoveryCodeSaved?: boolean;
+  /** When the user dismissed each message, in milliseconds since the epoch. */
+  dismissedMessages?: Partial<Record<MessageId, number>>;
 };
 export type SyncStorageKey = keyof SyncStorageStructure;
 
@@ -147,6 +153,8 @@ export type SpawnSchedule = {
 export type LocalStorageStructure = {
   loglevel?: LogLevelNumbers;
   pendingRecoveryCode?: string;
+  /** The last background setup threw; a restart is scheduled. */
+  setupFailed?: boolean;
   spawnSchedule?: SpawnSchedule;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;
@@ -183,6 +191,22 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
+export type SpawnFailureReason =
+  | 'disabled'
+  | 'in_flight'
+  | 'fetch_failed'
+  | 'skipped'
+  | 'page_not_allowed';
+
+export type SpawnBalloonNowResponse =
+  | { ok: true }
+  | { ok: false; reason: SpawnFailureReason };
+
+type SpawnBalloonNowMessage = {
+  action: 'spawnBalloonNow';
+  balloonType?: BalloonName;
+};
+
 export type SpawnTokenMessageResponse = Pick<
   SpawnSchedule,
   'spawnToken' | 'balloonType'
@@ -205,6 +229,7 @@ export type Message =
   | UpdateCounterMessage
   | IncrementCount
   | SpawnBalloonMessage
+  | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
   | GetSpawnTokenMessage;

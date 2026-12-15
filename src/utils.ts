@@ -96,10 +96,10 @@ export function getBrowser() {
 }
 
 export function isRunningInBackground() {
-  const views = browser.extension?.getViews?.() as Window[] | undefined;
-  const isRunningInPopup =
-    views?.some((view) => view.location.href.includes('popup.html')) ?? false;
-  return !isRunningInPopup;
+  // Only look at the current context. Firefox suspends its background page and
+  // wakes it while the popup is open, so an open popup says nothing about where
+  // this code runs.
+  return !globalThis.location?.pathname.endsWith('/popup.html');
 }
 
 type WeightedRandomOptions<T> = {

@@ -39,14 +39,31 @@ export default () => {
   const [copied, setCopied] = useState(false);
 
   const refresh = useCallback(async () => {
+    const toMessage = (e: unknown) =>
+      e instanceof Error ? e.message : String(e);
+
+    // Most info is available without the background script, so keep showing it
+    // when the background does not respond. That is when it is needed most.
+    let background: DebugInfoResponse | null = null;
+    let backgroundError: string | null = null;
     try {
-      const background = (await browser.runtime.sendMessage({
-        action: 'getDebugInfo',
-      })) as DebugInfoResponse;
-      setInfo(await getPopupDebugInfo(background));
-      setError(null);
+      background =
+        ((await browser.runtime.sendMessage({
+          action: 'getDebugInfo',
+        })) as DebugInfoResponse | undefined) ?? null;
+      if (!background) backgroundError = 'No response';
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      backgroundError = toMessage(e);
+    }
+
+    try {
+      setInfo(await getPopupDebugInfo(background));
+      setError(
+        backgroundError &&
+          `Background script is not responding: ${backgroundError}`
+      );
+    } catch (e) {
+      setError(toMessage(e));
     }
   }, []);
 
@@ -133,7 +150,7 @@ export default () => {
           <Row
             label="Uptime"
             value={
-              info
+              info?.background
                 ? formatDuration(Date.now() - info.background.startedAt)
                 : '—'
             }
@@ -178,11 +195,11 @@ export default () => {
           />
           <Row
             label="Last spawn"
-            value={formatTime(info?.background.lastSpawn)}
+            value={formatTime(info?.background?.lastSpawn)}
           />
           <Row
             label="Spawn timeout"
-            value={formatTime(info?.background.spawnTimeout)}
+            value={formatTime(info?.background?.spawnTimeout)}
           />
           {info?.alarms.length ? (
             info.alarms.map((alarm) => (
@@ -212,7 +229,11 @@ export default () => {
           />
           <Row
             label="Log level"
-            value={info ? log.toLogLevelName(info.background.logLevel) : '—'}
+            value={
+              info?.background
+                ? log.toLogLevelName(info.background.logLevel)
+                : '—'
+            }
           />
         </TabsContent>
 

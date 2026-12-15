@@ -41,6 +41,7 @@ Pop-a-loon is a browser extension that adds balloons to every website you visit.
   - [Firefox Add-ons](#firefox-add-ons)
   - [Manual Installation](#manual-installation)
 - [Documentation](#documentation)
+- [Privacy Policy](#privacy-policy)
 
 ## Installation
 
@@ -50,7 +51,7 @@ Pop-a-loon is a browser extension that adds balloons to every website you visit.
 1. Click on "Add to Chrome" to install the extension.
 1. Click on "Add Extension" in the pop-up window to confirm the installation.
 
-   > Chrome will prompt: _Add "Pop-a-loon"? It can: Read and change all your data on all websites_. This is a standard permission for extensions that modify the appearance of web pages. Pop-a-loon does not collect any personal data. [^1]
+   > Chrome will prompt: _Add "Pop-a-loon"? It can: Read and change all your data on all websites_. This is a standard permission for extensions that modify the appearance of web pages. Pop-a-loon does not require an account or email and only processes anonymous gameplay data, plus an optional public username. [^1]
 
 1. The extension is now installed and ready to use. Balloons will start rising soon!
 
@@ -60,7 +61,7 @@ Pop-a-loon is a browser extension that adds balloons to every website you visit.
 2. Click on "Add to Firefox" to install the extension.
 3. Click on "Add" in the pop-up window to confirm the installation.
 
-   > Firefox will prompt: _Add "Pop-a-loon"?_. This is a standard permission for extensions that modify the appearance of web pages. Pop-a-loon does not collect any personal data. [^1]
+   > Firefox will prompt: _Add "Pop-a-loon"?_. This is a standard permission for extensions that modify the appearance of web pages. Pop-a-loon does not require an account or email and only processes anonymous gameplay data, plus an optional public username. [^1]
 
 4. The extension is now installed and ready to use. Balloons will start rising soon!
 
@@ -72,4 +73,8 @@ Refer to the [docs](./docs/README.md#getting-started) for manual installation in
 
 For more information about the architecture of the extension and on how to get started with development and building the extension, refer to the [documentation](./docs#readme).
 
-[^1]: The extension runs a small script on every page that adds balloons to the page. To do this it needs this permission. You can view this script in [src/content/content.ts](./src/content/content.ts).
+## Privacy Policy
+
+Pop-a-loon does not require an account or an email address. It processes anonymous gameplay data and lets you optionally set a public username; it does not collect your browsing history, URLs, or webpage content. Read the full [Privacy Policy](./PRIVACY.md) for details on what is processed and how to delete it.
+
+[^1]: The extension runs a small script on every page that adds balloons to the page. To do this it needs this permission. You can view this script in [src/content/spawn-balloon.ts](./src/content/spawn-balloon.ts).

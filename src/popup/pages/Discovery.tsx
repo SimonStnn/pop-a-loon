@@ -1,19 +1,32 @@
 import { ClassValue } from 'clsx';
+import { Play } from 'lucide-react';
 import React, { useEffect, useState, useRef } from 'react';
 import * as Balloons from '@/balloons';
 import Main from '@/components/Main';
 import { Skeleton } from '@/components/ui/skeleton';
-import { BalloonInstance, BalloonName, RemoteResponse } from '@/const';
+import {
+  BalloonInstance,
+  BalloonName,
+  DEV_NOREMOTE,
+  RemoteResponse,
+  SpawnBalloonNowResponse,
+  SpawnFailureReason,
+} from '@/const';
 import remote from '@/remote';
-import { cn } from '@/utils';
+import { cn, sendMessage } from '@/utils';
 
 type Balloon = RemoteResponse['scores']['scores'][0] & {
   balloon: BalloonInstance;
 };
 
-const balloons = Object.values(Balloons).sort(
-  (a, b) => a.spawn_chance + b.spawn_chance
-);
+// Most common first. Break ties by name, because the export order depends on
+// how the bundle is built.
+const balloons = Object.entries(Balloons)
+  .sort(
+    ([nameA, a], [nameB, b]) =>
+      b.spawn_chance - a.spawn_chance || nameA.localeCompare(nameB)
+  )
+  .map(([, balloon]) => balloon);
 
 function removeAnimations(element: HTMLElement, _depth: number = 0) {
   // Remove animation properties from the element
@@ -56,6 +69,59 @@ function removeEventListeners(element: HTMLElement) {
   return clonedElement;
 }
 
+const spawnErrors: Record<SpawnFailureReason, string> = {
+  disabled: 'Not available in this build',
+  in_flight: 'Still spawning another balloon',
+  fetch_failed: 'No spawn token',
+  skipped: 'Spawn skipped, see the background log',
+  page_not_allowed: "Can't spawn on this page",
+};
+
+/** Development only: spawn this balloon in the current tab. */
+const SpawnButton = (props: { balloonType: BalloonName }) => {
+  const [isSpawning, setIsSpawning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
+  const spawn = async () => {
+    setIsSpawning(true);
+    setError(null);
+    // sendMessage swallows errors and returns undefined in that case.
+    const res = (await sendMessage({
+      action: 'spawnBalloonNow',
+      balloonType: props.balloonType,
+    })) as SpawnBalloonNowResponse | undefined;
+    if (!res) setError('Background script did not respond');
+    else if (!res.ok) setError(spawnErrors[res.reason]);
+    setIsSpawning(false);
+  };
+
+  return (
+    <div className="absolute inset-x-1 top-1 z-10 flex items-start justify-end gap-1">
+      {error && (
+        <span role="alert" className="flex-1 pt-1 text-xs text-destructive">
+          {error}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={spawn}
+        disabled={isSpawning}
+        aria-label={`Spawn ${props.balloonType} balloon`}
+        title="Spawn this balloon (dev only)"
+        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+      >
+        <Play className="size-3.5" />
+      </button>
+    </div>
+  );
+};
+
 const Balloon = (props: { className?: ClassValue } & Balloon) => {
   const balloonRef = useRef<HTMLDivElement>(null);
 
@@ -85,7 +151,10 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
 
   return (
     <div
-      className={cn('flex flex-col-reverse items-center py-4', props.className)}
+      className={cn(
+        'relative isolate flex flex-col-reverse items-center py-4',
+        props.className
+      )}
     >
       {props.count === 0 ? (
         <h2 className="text-base font-semibold">???</h2>
@@ -99,6 +168,7 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
           </p>
         </>
       )}
+      {DEV_NOREMOTE && <SpawnButton balloonType={props.name} />}
       <div
         ref={balloonRef}
         className={cn(
@@ -124,16 +194,15 @@ export default () => {
       const res = await remote.getScores();
 
       setScores([
-        ...balloons.map((balloon) => {
+        ...balloons.map((BalloonClass) => {
+          const instance = new BalloonClass();
           const score = res.scores.find(
-            (score) =>
-              score.name.toLocaleLowerCase() ===
-              new balloon().name.toLowerCase()
+            (s) => s.name.toLocaleLowerCase() === instance.name.toLowerCase()
           );
           return {
-            name: score?.name as BalloonName,
+            name: (score?.name ?? instance.name) as BalloonName,
             count: score?.count || 0,
-            balloon: new balloon(),
+            balloon: instance,
           };
         }),
         ...new Array(0).fill({

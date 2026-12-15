@@ -1,0 +1,24 @@
+name: Check release
+
+# Every push to main creates a release, so check the version before merging.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version is updated
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 21
+      - name: Get the released version
+        run: git fetch --depth=1 origin main:refs/remotes/origin/main
+      - name: Check that the version can be released
+        run: node tasks/check-version.js

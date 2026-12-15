@@ -28,6 +28,9 @@ export default class Christmas extends Default {
     };
   }
 
+  // The snow needs a balloon that bursts
+  protected readonly flyAwayChance = 0;
+
   public build(): void {
     super.build();
     this.importStylesheet('christmas.css');

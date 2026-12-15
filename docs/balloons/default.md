@@ -18,6 +18,8 @@ class Default {
   +<< get >>popSoundUrl: string
   +constructor()
   #originalPath(path: string) string
+  #flyAwayChance: number
+  #createPopAnimation(event?: MouseEvent) PopAnimation
   +build() void
   +pop() Promise~void~
 }

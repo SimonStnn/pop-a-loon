@@ -62,12 +62,13 @@ export type PopupDebugInfo = {
     status: string | null;
     error: string | null;
   };
-  background: DebugInfoResponse;
+  /** Null when the background script did not respond. */
+  background: DebugInfoResponse | null;
 };
 
 /** Collect everything the popup can inspect on its own. */
 export async function getPopupDebugInfo(
-  background: DebugInfoResponse
+  background: DebugInfoResponse | null
 ): Promise<PopupDebugInfo> {
   const [sync, local, alarms, permissions, platform] = await Promise.all([
     browser.storage.sync.get(null) as Promise<Record<string, unknown>>,
