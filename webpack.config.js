@@ -3,7 +3,7 @@ const fs = require('fs');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const path = require('path');
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
-const { EnvironmentPlugin } = require('webpack');
+const { EnvironmentPlugin, SourceMapDevToolPlugin } = require('webpack');
 const glob = require('glob');
 
 function checkEnvVar(varName, defaultValue) {
@@ -39,6 +39,24 @@ const contentScripts = glob
     return acc;
   }, {});
 
+const contentScriptFiles = Object.keys(contentScripts).map(
+  (name) => `${name}.js`
+);
+const sourceMapPlugins =
+  mode === 'development'
+    ? [
+        // Separate files: a debugger reads inline maps every time the popup
+        // opens, which makes it slow to appear.
+        new SourceMapDevToolPlugin({
+          filename: '[file].map',
+          exclude: contentScriptFiles,
+        }),
+        // Content scripts run in web pages, which cannot load the extension's
+        // map files, so theirs must be inline.
+        new SourceMapDevToolPlugin({ include: contentScriptFiles }),
+      ]
+    : [];
+
 module.exports = {
   mode,
   entry: {
@@ -73,6 +91,7 @@ module.exports = {
     ],
   },
   plugins: [
+    ...sourceMapPlugins,
     new EnvironmentPlugin(['REMOTE', 'npm_package_version']),
     new HtmlWebpackPlugin({
       template: './src/popup/index.html', // Specify the path to your HTML template
@@ -104,7 +123,5 @@ module.exports = {
       ],
     }),
   ],
-  // Separate files: a debugger reads inline maps every time the popup opens,
-  // which makes it slow to appear.
-  devtool: mode == 'development' ? 'source-map' : undefined,
+  devtool: false, // Source maps are configured above
 };
