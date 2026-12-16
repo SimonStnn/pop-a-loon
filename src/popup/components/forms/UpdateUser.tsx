@@ -69,9 +69,20 @@ export default () => {
           render={({ field }) => (
             <FormItem>
               <FormLabel>Username</FormLabel>
-              <FormControl>
-                <Input placeholder="Username" {...field} />
-              </FormControl>
+              <div className="flex gap-2">
+                <FormControl>
+                  <Input placeholder="Username" {...field} />
+                </FormControl>
+                <Button type="submit" className="flex flex-row gap-1">
+                  Save
+                  {form.formState.isSubmitting && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  {form.formState.isSubmitSuccessful && (
+                    <CheckIcon className="mr-2 h-4 w-4" />
+                  )}
+                </Button>
+              </div>
               <FormDescription>
                 This is your public display name.
               </FormDescription>
@@ -79,15 +90,6 @@ export default () => {
             </FormItem>
           )}
         />
-        <Button type="submit" className="flex flex-row gap-1">
-          Save
-          {form.formState.isSubmitting && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          )}
-          {form.formState.isSubmitSuccessful && (
-            <CheckIcon className="mr-2 h-4 w-4" />
-          )}
-        </Button>
       </form>
     </Form>
   );

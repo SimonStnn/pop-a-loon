@@ -8,8 +8,8 @@ import {
   Settings,
   Trophy,
 } from 'lucide-react';
-import React from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import HeaderMessage from '@/components/HeaderMessage';
 import {
@@ -40,6 +40,27 @@ const routeTitles: { [key: string]: string } = {
   '/developer': 'Developer info',
   '/general': 'Leaderboard',
   '/recover': 'Recover account',
+};
+
+// Clicking the Settings title this often, with short pauses, opens the Advanced
+// tab. It holds debug options that regular users should not stumble upon.
+const UNLOCK_CLICKS = 7;
+const UNLOCK_PAUSE_MS = 1000;
+
+const useSettingsUnlock = () => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const clicks = useRef({ count: 0, last: 0 });
+
+  return () => {
+    if (pathname !== '/settings') return;
+    const now = Date.now();
+    const { count, last } = clicks.current;
+    const next = now - last > UNLOCK_PAUSE_MS ? 1 : count + 1;
+    clicks.current = { count: next % UNLOCK_CLICKS, last: now };
+    if (next === UNLOCK_CLICKS)
+      navigate('/settings?tab=advanced', { replace: true });
+  };
 };
 
 const HeaderIcon = (props: iconProps) => {
@@ -86,6 +107,7 @@ const ListItem = (props: { href: string; title: string; icon: LucideIcon }) => {
 
 export default (props: HeaderProps) => {
   const location = useLocation();
+  const onTitleClick = useSettingsUnlock();
 
   const title = Object.keys(routeTitles).includes(location.pathname)
     ? routeTitles[location.pathname]
@@ -94,8 +116,11 @@ export default (props: HeaderProps) => {
   return (
     <>
       <header className="h-11 select-none bg-primary text-primary-foreground">
-        <h1 className="absolute flex h-11 w-full items-center justify-center text-xl font-bold">
-          {title}
+        {/* Only the text itself sits above the menu and takes clicks. */}
+        <h1 className="pointer-events-none absolute z-20 flex h-11 w-full items-center justify-center text-xl font-bold">
+          <span className="pointer-events-auto" onClick={onTitleClick}>
+            {title}
+          </span>
         </h1>
         <NavigationMenu className="">
           <NavigationMenuList className="h-11 w-dvw max-w-full justify-end space-x-0 px-1">

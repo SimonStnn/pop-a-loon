@@ -45,12 +45,12 @@ const messages: Record<MessageId, MessageContent> = {
   'recovery-code-pending': {
     text: 'Recovery code waiting to be saved.',
     tone: 'info',
-    action: { label: 'Save it', to: '/settings' },
+    action: { label: 'Save it', to: '/settings?tab=account' },
   },
   'recovery-code-missing': {
     text: 'Save a recovery code to protect your account.',
     tone: 'info',
-    action: { label: 'Save', to: '/settings' },
+    action: { label: 'Save', to: '/settings?tab=account' },
   },
 };
 

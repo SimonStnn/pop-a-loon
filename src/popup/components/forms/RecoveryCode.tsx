@@ -14,7 +14,6 @@ import { Label } from '@/components/ui/label';
 import { User } from '@/const';
 import storage from '@/managers/storage';
 import remote from '@/remote';
-import { cn } from '@/utils';
 
 export default () => {
   const [user, setUser] = useState<User | null>(null);
@@ -128,7 +127,7 @@ export default () => {
         <Button
           type="button"
           variant={hasCode ? 'outline' : 'default'}
-          className={cn('h-7 px-2 py-1', hasCode && 'w-full')}
+          className="h-7 flex-1 px-2 py-1 text-xs"
           disabled={busy}
           onClick={() => (hasCode ? setConfirmOpen(true) : generate())}
         >
@@ -138,7 +137,7 @@ export default () => {
           <Button
             type="button"
             variant="outline"
-            className="h-7 px-2 py-1"
+            className="h-7 flex-1 px-2 py-1 text-xs"
             asChild
           >
             <Link to="/recover">I already have an account</Link>
