@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp"><img src="https://img.shields.io/badge/Add_to_Chrome-ff5059?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add to Chrome" height="40"></a>
+  <a href="https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp"><img src="https://img.shields.io/badge/Add_to_Chrome-ff5059?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add to Chrome" width="220"></a>
   &nbsp;
-  <a href="https://addons.mozilla.org/firefox/addon/pop-a-loon/"><img src="https://img.shields.io/badge/Add_to_Firefox-1e285a?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Add to Firefox" height="40"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/pop-a-loon/"><img src="https://img.shields.io/badge/Add_to_Firefox-1e285a?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Add to Firefox" width="224"></a>
 </p>
 
 <p align="center">
