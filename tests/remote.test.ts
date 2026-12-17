@@ -1,5 +1,12 @@
-import { mockFetchResponse, user as mockedUser } from './__mocks__/fetch';
-import remote from '@/remote';
+import {
+  mockFetchResponse,
+  party as mockedParty,
+  user as mockedUser,
+} from './__mocks__/fetch';
+import remote, { RemoteRequestError } from '@/remote';
+
+const requestBody = (call = 0) =>
+  JSON.parse(fetchMock.mock.calls[call][1]!.body as string);
 
 describe('BackendAPI', () => {
   beforeEach(() => {
@@ -46,6 +53,61 @@ describe('BackendAPI', () => {
     expect(fetchMock.mock.calls[0][0]).toContain('/auth/recover');
     expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string)).toEqual({
       code: 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ',
+    });
+  });
+
+  describe('parties', () => {
+    test('should return the party', async () => {
+      const response = await remote.getParty();
+      expect(response.party).toEqual(mockedParty);
+      expect(fetchMock.mock.calls[0][1]!.method).toBe('GET');
+    });
+
+    test('should send the party name in the body, not the URL', async () => {
+      await remote.createParty('Golden Guests', '🥇');
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(init!.method).toBe('POST');
+      expect(String(url)).not.toContain('Golden');
+      expect(requestBody()).toEqual({ name: 'Golden Guests', emoji: '🥇' });
+    });
+
+    test('should send a rename in the body', async () => {
+      await remote.updateParty({ name: 'New name' });
+      expect(fetchMock.mock.calls[0][1]!.method).toBe('PUT');
+      expect(requestBody()).toEqual({ name: 'New name' });
+    });
+
+    test('should send the invite code in the body', async () => {
+      const response = await remote.joinParty(mockedParty.inviteCode);
+      expect(String(fetchMock.mock.calls[0][0])).not.toContain('LOON');
+      expect(requestBody()).toEqual({ code: mockedParty.inviteCode });
+      expect(response.party?.id).toBe(mockedParty.id);
+    });
+
+    test('should report why joining failed', async () => {
+      const error = await remote.joinParty('LOON-NOPE').catch((e) => e);
+      expect(error).toBeInstanceOf(RemoteRequestError);
+      expect(error.status).toBe(404);
+      expect(error.serverMessage).toBe('No party with that code');
+    });
+
+    test('should leave the party', async () => {
+      const response = await remote.leaveParty();
+      expect(response.party).toBeNull();
+      expect(String(fetchMock.mock.calls[0][0])).toContain('/party/leave');
+    });
+
+    test('should remove a member by id', async () => {
+      await remote.removePartyMember('abc');
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(init!.method).toBe('DELETE');
+      expect(String(url)).toContain('/party/member/abc');
+    });
+
+    test('should keep the username of PUT /user in the URL', async () => {
+      await remote.putUser({ username: 'test' });
+      expect(String(fetchMock.mock.calls[0][0])).toContain('username=test');
+      expect(fetchMock.mock.calls[0][1]!.body).toBeUndefined();
     });
   });
 });

@@ -11,6 +11,7 @@ import App from '@/popup/pages/App';
 import DeveloperInfo from '@/popup/pages/DeveloperInfo';
 import Discovery from '@/popup/pages/Discovery';
 import General from '@/popup/pages/General';
+import Party from '@/popup/pages/Party';
 import RecoverAccount from '@/popup/pages/RecoverAccount';
 import Settings from '@/popup/pages/Settings';
 import Statistics from '@/popup/pages/Statistics';
@@ -27,6 +28,7 @@ import Statistics from '@/popup/pages/Statistics';
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/general" element={<General />} />
+          <Route path="/party" element={<Party />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/developer" element={<DeveloperInfo />} />
           <Route path="/statistics" element={<Statistics />} />
