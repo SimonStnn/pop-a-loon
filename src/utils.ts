@@ -95,6 +95,13 @@ export function getBrowser() {
   }
 }
 
+/** The store page where people with the current browser can install this. */
+export function getStoreUrl() {
+  return getBrowser() === 'Firefox'
+    ? 'https://addons.mozilla.org/firefox/addon/pop-a-loon/'
+    : 'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp';
+}
+
 export function isRunningInBackground() {
   // Only look at the current context. Firefox suspends its background page and
   // wakes it while the popup is open, so an open popup says nothing about where
