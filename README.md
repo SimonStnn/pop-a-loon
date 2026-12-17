@@ -1,80 +1,68 @@
+<p align="center">
+  <img src="./docs/images/readme/banner.svg" alt="Pop-a-loon: balloons on every website. Pop them." width="100%">
+</p>
+
 <h1 align="center">Pop-a-loon</h1>
 
 <p align="center">
-The new rising trend (literally) that changes the browser game completely.
+  <b>The new rising trend (literally).</b><br>
+  A free browser game that floats balloons over the websites you visit.<br>
+  Pop them, find the rare ones and climb the leaderboard.
 </p>
 
-<div align="center">
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp"><img src="https://img.shields.io/badge/Add_to_Chrome-ff5059?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add to Chrome" width="220"></a>
+  &nbsp;
+  <a href="https://addons.mozilla.org/firefox/addon/pop-a-loon/"><img src="https://img.shields.io/badge/Add_to_Firefox-1e285a?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Add to Firefox" width="224"></a>
+</p>
 
-[![GitHub contributors](https://img.shields.io/github/contributors/SimonStnn/pop-a-loon)](https://github.com/SimonStnn/pop-a-loon/graphs/contributors)
-[![GitHub Release Date](https://img.shields.io/github/release-date-pre/SimonStnn/pop-a-loon)](https://github.com/SimonStnn/pop-a-loon/releases/latest)
-[![Chrome Web Store Version](https://img.shields.io/chrome-web-store/v/pahcoancbdjmffpmfbnjablnabomdocp?logo=googlechrome)](https://chromewebstore.google.com/detail/empty-title/pahcoancbdjmffpmfbnjablnabomdocp)
-[![Chrome Web Store Rating](https://img.shields.io/chrome-web-store/rating/pahcoancbdjmffpmfbnjablnabomdocp?logo=googlechrome)
-](https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews)
-[![Mozilla Add-on Version](https://img.shields.io/amo/v/pop-a-loon?logo=firefox)](https://addons.mozilla.org/.../firefox/addon/pop-a-loon/)
-[![Mozilla Add-on Rating](https://img.shields.io/amo/rating/pop-a-loon?logo=firefox)](https://addons.mozilla.org/.../firefox/addon/pop-a-loon/reviews/)
+<p align="center">
+  <a href="https://www.tiktok.com/@pop_a_loon"><img src="https://img.shields.io/badge/TikTok-000000?style=for-the-badge&logo=tiktok&logoColor=white" alt="TikTok" height="28"></a>
+  <a href="https://www.instagram.com/pop_a_loon/"><img src="https://img.shields.io/badge/Instagram-e4405f?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" height="28"></a>
+  <a href="https://discord.gg/gw5zeYScfq"><img src="https://img.shields.io/badge/Discord-5865f2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" height="28"></a>
+</p>
 
-</div>
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews"><img src="https://img.shields.io/chrome-web-store/rating/pahcoancbdjmffpmfbnjablnabomdocp?logo=googlechrome&label=Chrome" alt="Chrome Web Store rating"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/pop-a-loon/reviews/"><img src="https://img.shields.io/amo/rating/pop-a-loon?logo=firefoxbrowser&label=Firefox" alt="Firefox Add-ons rating"></a>
+  <a href="https://github.com/SimonStnn/pop-a-loon/releases/latest"><img src="https://img.shields.io/github/v/release/SimonStnn/pop-a-loon?label=version" alt="Latest version"></a>
+  <a href="https://github.com/SimonStnn/pop-a-loon/graphs/contributors"><img src="https://img.shields.io/github/contributors/SimonStnn/pop-a-loon" alt="GitHub contributors"></a>
+</p>
 
-Pop-a-loon is a browser extension that adds balloons to every website you visit. The balloons rise up the page and can be popped by clicking on them. See the [installation](#installation) instructions to get started with the extension.
+<p align="center"><b>No sign-up. No email. No ads.</b></p>
 
-![Screenshot-1](./docs/images/Screenshot-1-1280x800.png)
+## How it works
 
-> Balloons rise up the page on every website you visit. Click on them to pop them and earn points!
->
-> View your score and the number of balloons popped in the extension popup.
+1. **Install it.** No account form, you can play right away.
+2. **Browse like you always do.** Every now and then a balloon drifts up the page.
+3. **Pop it.** Your score goes up, and so does your place on the leaderboard.
 
-![Screenshot-2](./docs/images/Screenshot-2-1280x800.png)
+## Take a look
 
-> Pop as many balloons as you can to earn points and climb the leaderboard!
-> _Leaderboard from 16/05/2024_
+|                       Pop balloons anywhere                        |                    Climb the leaderboard                    |                      Make it yours                       |
+| :----------------------------------------------------------------: | :---------------------------------------------------------: | :------------------------------------------------------: |
+| ![Balloons on a web page](./docs/images/Screenshot-1-1280x800.png) | ![The leaderboard](./docs/images/Screenshot-2-1280x800.png) | ![The settings](./docs/images/Screenshot-3-1280x800.png) |
 
-![Screenshot-3](./docs/images/Screenshot-3-1280x800.png)
+## Need to focus?
 
-> Customize your experience in the extension settings.
+Open the settings and **snooze** the balloons, from 15 minutes up to "until I turn it back on". You can also change how often they appear and how loud they pop. Balloons stay away from full-screen videos unless you allow them.
 
-## Table of Contents
+## Is it safe?
 
-- [Table of Contents](#table-of-contents)
-- [Installation](#installation)
-  - [Chrome Web Store](#chrome-web-store)
-  - [Firefox Add-ons](#firefox-add-ons)
-  - [Manual Installation](#manual-installation)
-- [Documentation](#documentation)
-- [Privacy Policy](#privacy-policy)
+Your browser will warn you that Pop-a-loon can _read and change all your data on all websites_. That sounds scary, so here is why: a balloon can only appear on a page if the extension is allowed to draw on that page.
 
-## Installation
+- It does **not** collect your browsing history, the pages you visit or what is on them.
+- It does **not** need your name or email address. A public username is optional.
+- It **does** store an anonymous ID and your pops, to keep your score and the leaderboard up to date.
 
-### Chrome Web Store
+Don't just take our word for it: read the [privacy policy](./PRIVACY.md) or the [script that draws the balloons](./src/content/spawn-balloon.ts).
 
-1. Visit the [Chrome Web Store](https://chromewebstore.google.com/detail/empty-title/pahcoancbdjmffpmfbnjablnabomdocp).
-1. Click on "Add to Chrome" to install the extension.
-1. Click on "Add Extension" in the pop-up window to confirm the installation.
+## Join in
 
-   > Chrome will prompt: _Add "Pop-a-loon"? It can: Read and change all your data on all websites_. This is a standard permission for extensions that modify the appearance of web pages. Pop-a-loon does not require an account or email and only processes anonymous gameplay data, plus an optional public username. [^1]
+- **Play together:** send the link to a friend and try to beat their score.
+- **Follow along:** watch balloons get popped on [TikTok](https://www.tiktok.com/@pop_a_loon) and [Instagram](https://www.instagram.com/pop_a_loon/).
+- **Talk to us:** join the [Discord](https://discord.gg/gw5zeYScfq).
+- **Found a bug or have an idea?** [Open an issue](https://github.com/SimonStnn/pop-a-loon/issues).
+- **Want to code?** [Build your own balloon](./docs/adding-balloon.md), or start with the [contributing guide](./CONTRIBUTING.md) and the [documentation](./docs/README.md), which also covers [manual installation](./docs/README.md#getting-started).
 
-1. The extension is now installed and ready to use. Balloons will start rising soon!
-
-### Firefox Add-ons
-
-1. Visit the [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/pop-a-loon/).
-2. Click on "Add to Firefox" to install the extension.
-3. Click on "Add" in the pop-up window to confirm the installation.
-
-   > Firefox will prompt: _Add "Pop-a-loon"?_. This is a standard permission for extensions that modify the appearance of web pages. Pop-a-loon does not require an account or email and only processes anonymous gameplay data, plus an optional public username. [^1]
-
-4. The extension is now installed and ready to use. Balloons will start rising soon!
-
-### Manual Installation
-
-Refer to the [docs](./docs/README.md#getting-started) for manual installation instructions.
-
-## Documentation
-
-For more information about the architecture of the extension and on how to get started with development and building the extension, refer to the [documentation](./docs#readme).
-
-## Privacy Policy
-
-Pop-a-loon does not require an account or an email address. It processes anonymous gameplay data and lets you optionally set a public username; it does not collect your browsing history, URLs, or webpage content. Read the full [Privacy Policy](./PRIVACY.md) for details on what is processed and how to delete it.
-
-[^1]: The extension runs a small script on every page that adds balloons to the page. To do this it needs this permission. You can view this script in [src/content/spawn-balloon.ts](./src/content/spawn-balloon.ts).
+Pop-a-loon is open source under the [Apache 2.0 license](./LICENSE).
