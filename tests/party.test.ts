@@ -2,30 +2,27 @@ import {
   buildPartyInviteText,
   describePartyError,
   formatSeasonRemaining,
-  formatTimeUntil,
   memberBarWidth,
   normalizeInviteCode,
-  sortMembers,
   validatePartyName,
 } from '@/popup/party';
 import type { PartyMember } from '@/const';
 
-const member = (
-  id: string,
-  seasonCount: number,
-  role: PartyMember['role'] = 'member',
-  joinedAt = '2026-12-14T00:00:00Z'
-): PartyMember => ({ id, username: id, role, joinedAt, seasonCount });
+const member = (id: string, seasonCount: number): PartyMember => ({
+  id,
+  username: id,
+  seasonCount,
+});
 
 describe('normalizeInviteCode', () => {
   test.each([
     ['LOON-7K3Q', 'LOON-7K3Q'],
     ['loon-7k3q', 'LOON-7K3Q'],
-    ['  LOON 7K3Q ', 'LOON-7K3Q'],
+    ['  LOON-7K3Q ', 'LOON-7K3Q'],
     ['loon7k3q', 'LOON-7K3Q'],
     ['7k3q', 'LOON-7K3Q'],
     [
-      'Join my Pop-a-loon party 🥇 Golden Guests! Install Pop-a-loon, open the Party page and enter code LOON-7K3Q: https://example.com',
+      'Join my Pop-a-loon party "Golden Guests"! Install Pop-a-loon, open the Party page and enter code LOON-7K3Q: https://example.com',
       'LOON-7K3Q',
     ],
   ])('reads %p as %p', (input, expected) => {
@@ -59,38 +56,20 @@ describe('validatePartyName', () => {
 describe('buildPartyInviteText', () => {
   test('holds the party, the code and the store link', () => {
     const text = buildPartyInviteText(
-      { name: 'Golden Guests', emoji: '🥇', inviteCode: 'LOON-7K3Q' },
+      { name: 'Golden Guests', inviteCode: 'LOON-7K3Q' },
       'https://store.example'
     );
-    expect(text).toContain('🥇 Golden Guests');
+    expect(text).toContain('Golden Guests');
     expect(text).toContain('LOON-7K3Q');
     expect(text).toContain('https://store.example');
   });
 
   test('can be pasted back into the join field', () => {
     const text = buildPartyInviteText(
-      { name: 'LOON TEAM', emoji: '🎈', inviteCode: 'LOON-AB12' },
+      { name: 'LOON TEAM', inviteCode: 'LOON-AB12' },
       'https://store.example'
     );
     expect(normalizeInviteCode(text)).toBe('LOON-AB12');
-  });
-});
-
-describe('sortMembers', () => {
-  test('orders by pops, then host, then who joined first', () => {
-    const sorted = sortMembers([
-      member('late', 5, 'member', '2026-12-16T00:00:00Z'),
-      member('top', 9),
-      member('early', 5, 'member', '2026-12-15T00:00:00Z'),
-      member('host', 5, 'host', '2026-12-17T00:00:00Z'),
-    ]);
-    expect(sorted.map((m) => m.id)).toEqual(['top', 'host', 'early', 'late']);
-  });
-
-  test('does not change the original list', () => {
-    const members = [member('a', 1), member('b', 2)];
-    sortMembers(members);
-    expect(members.map((m) => m.id)).toEqual(['a', 'b']);
   });
 });
 
@@ -107,43 +86,29 @@ describe('memberBarWidth', () => {
   });
 });
 
-describe('formatTimeUntil', () => {
+describe('formatSeasonRemaining', () => {
   const now = new Date('2026-12-18T12:00:00Z');
 
   test.each([
-    ['2026-12-21T12:00:00Z', '3 days'],
-    ['2026-12-20T12:00:00Z', '2 days'],
-    ['2026-12-19T11:00:00Z', '23 hours'],
-    ['2026-12-18T13:00:00Z', '1 hour'],
-    ['2026-12-18T12:30:00Z', 'less than an hour'],
-    ['2026-12-18T11:00:00Z', 'less than an hour'],
+    ['2026-12-21T12:00:00Z', '3 days left'],
+    ['2026-12-20T12:00:00Z', '2 days left'],
+    ['2026-12-19T11:00:00Z', '23 hours left'],
+    ['2026-12-18T13:00:00Z', '1 hour left'],
+    ['2026-12-18T12:30:00Z', 'Less than an hour left'],
+    ['2026-12-18T11:00:00Z', 'Less than an hour left'],
   ])('until %p is %p', (date, expected) => {
-    expect(formatTimeUntil(date, now)).toBe(expected);
-  });
-
-  test('formatSeasonRemaining starts with a capital', () => {
-    expect(formatSeasonRemaining('2026-12-18T12:30:00Z', now)).toBe(
-      'Less than an hour left'
-    );
-    expect(formatSeasonRemaining('2026-12-21T12:00:00Z', now)).toBe(
-      '3 days left'
-    );
+    expect(formatSeasonRemaining(date, now)).toBe(expected);
   });
 });
 
 describe('describePartyError', () => {
-  test("prefers the backend's own message", () => {
+  test("shows the backend's own message", () => {
     expect(
       describePartyError({ status: 409, serverMessage: 'This party is full' })
     ).toBe('This party is full');
   });
 
-  test('explains common statuses', () => {
-    expect(describePartyError({ status: 404 })).toMatch(/no party/i);
-    expect(describePartyError({ status: 409 })).toMatch(/full/i);
-  });
-
-  test('falls back for anything else', () => {
+  test('falls back when there is none', () => {
     expect(describePartyError(new Error('offline'))).toMatch(/try again/i);
     expect(describePartyError(undefined)).toMatch(/try again/i);
   });

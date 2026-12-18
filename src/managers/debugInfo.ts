@@ -10,8 +10,6 @@ const SECRET_KEYS = new Set([
   'code',
   'email',
   'spawnToken',
-  // Anyone with it can join the party.
-  'inviteCode',
 ]);
 const REDACTED = '[redacted]';
 

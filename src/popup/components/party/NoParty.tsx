@@ -5,34 +5,25 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import log from '@/managers/log';
 import {
-  PARTY_EMOJIS,
   PARTY_NAME_MAX_LENGTH,
   describePartyError,
-  formatTimeUntil,
   normalizeInviteCode,
   validatePartyName,
 } from '@/popup/party';
 import remote from '@/remote';
-import { cn } from '@/utils';
 import type { Party } from '@/const';
 
 type NoPartyProps = {
   hasUsername: boolean;
-  /** When the player may join again after leaving a party. */
-  canJoinAt?: string | null;
   onParty: (party: Party | null) => void;
 };
 
-export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
-  const [mode, setMode] = useState<'choose' | 'create'>('choose');
+export default ({ hasUsername, onParty }: NoPartyProps) => {
+  const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const [emoji, setEmoji] = useState<string>(PARTY_EMOJIS[0]);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const waitingToJoin =
-    canJoinAt != null && new Date(canJoinAt).getTime() > Date.now();
 
   const run = async (request: () => Promise<{ party: Party | null }>) => {
     setBusy(true);
@@ -51,7 +42,7 @@ export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
     e.preventDefault();
     const nameError = validatePartyName(name);
     if (nameError) return setError(nameError);
-    run(() => remote.createParty(name.trim(), emoji));
+    run(() => remote.createParty(name.trim()));
   };
 
   const onJoin = (e: React.FormEvent) => {
@@ -61,40 +52,13 @@ export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
     run(() => remote.joinParty(inviteCode));
   };
 
-  const intro = (
-    <div className="flex flex-col items-center gap-1 py-2 text-center">
-      <span className="text-3xl" aria-hidden>
-        🎈🎈🎈
-      </span>
-      <h2 className="text-base font-semibold">Pop together with friends</h2>
-      <p className="text-balance text-xs text-muted-foreground">
-        Create a party, share the code and pop as a team. Your party's pops this
-        week add up to one score.
-      </p>
-    </div>
-  );
-
-  if (!hasUsername) {
-    return (
-      <section className="flex flex-col gap-3">
-        {intro}
-        <p className="text-balance text-center text-sm">
-          Party members see each other's usernames, so pick one first.
-        </p>
-        <Button asChild size="sm">
-          <Link to="/settings">Set a username</Link>
-        </Button>
-      </section>
-    );
-  }
-
   const errorText = error && (
     <p role="alert" className="text-xs text-destructive">
       {error}
     </p>
   );
 
-  if (mode === 'create') {
+  if (creating) {
     return (
       <form className="flex flex-col gap-3" onSubmit={onCreate}>
         <h2 className="text-base font-semibold">Create a party</h2>
@@ -111,28 +75,6 @@ export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
             }}
           />
         </label>
-        <fieldset className="flex flex-col gap-1 text-sm">
-          <legend className="mb-1">Emoji</legend>
-          <div className="flex flex-wrap gap-1">
-            {PARTY_EMOJIS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-label={`Use ${option}`}
-                aria-pressed={emoji === option}
-                onClick={() => setEmoji(option)}
-                className={cn(
-                  'flex h-8 w-8 items-center justify-center rounded-md border text-lg',
-                  emoji === option
-                    ? 'border-primary bg-accent'
-                    : 'border-transparent hover:bg-accent'
-                )}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        </fieldset>
         {errorText}
         <div className="flex gap-2">
           <Button
@@ -141,7 +83,7 @@ export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
             size="sm"
             className="flex-1"
             onClick={() => {
-              setMode('choose');
+              setCreating(false);
               setError(null);
             }}
           >
@@ -158,15 +100,19 @@ export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
 
   return (
     <section className="flex flex-col gap-3">
-      {intro}
-      {waitingToJoin ? (
-        <p className="text-balance text-center text-sm text-muted-foreground">
-          You left a party recently. You can create or join a new one in{' '}
-          {formatTimeUntil(canJoinAt!)}.
+      <div className="flex flex-col items-center gap-1 py-2 text-center">
+        <span className="text-3xl" aria-hidden>
+          🎈🎈🎈
+        </span>
+        <h2 className="text-base font-semibold">Pop together with friends</h2>
+        <p className="text-balance text-xs text-muted-foreground">
+          Create a party, share the code and pop as a team. Your party's pops
+          this week add up to one score.
         </p>
-      ) : (
+      </div>
+      {hasUsername ? (
         <>
-          <Button size="sm" onClick={() => setMode('create')}>
+          <Button size="sm" onClick={() => setCreating(true)}>
             Create a party
           </Button>
           <form className="flex flex-col gap-1" onSubmit={onJoin}>
@@ -195,12 +141,21 @@ export default ({ hasUsername, canJoinAt, onParty }: NoPartyProps) => {
             </div>
           </form>
           {errorText}
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Eye size={12} className="shrink-0" />
+            Members of your party can see your username.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="text-balance text-center text-sm">
+            Party members see each other's usernames, so pick one first.
+          </p>
+          <Button asChild size="sm">
+            <Link to="/settings">Set a username</Link>
+          </Button>
         </>
       )}
-      <p className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Eye size={12} className="shrink-0" />
-        Members of your party can see your username.
-      </p>
     </section>
   );
 };

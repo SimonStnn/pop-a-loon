@@ -1,7 +1,6 @@
 import {
   RemoteResponse,
   devRemoteResponse,
-  devPartyResponse,
   Prettify,
   Endpoint,
   BalloonName,
@@ -23,7 +22,7 @@ const REQUEST_TIMEOUT_MS = 20 * 1000;
  * Sent in the body of POST and PUT requests, never in the URL: credentials and
  * spawn tokens, invite codes, and text the player typed.
  */
-const BODY_PARAMS = new Set(['code', 'spawnToken', 'name', 'emoji']);
+const BODY_PARAMS = new Set(['code', 'spawnToken', 'name']);
 
 export class AuthenticationError extends Error {
   constructor() {
@@ -82,8 +81,8 @@ class BackendAPI {
     params?: RequestParams
   ): Promise<T> {
     if (process.env.REMOTE === 'noremote') {
-      if ((endpoint as string).startsWith('/party')) {
-        return devPartyResponse(method, endpoint, params) as any;
+      if ((endpoint as string).startsWith('/party/member/')) {
+        endpoint = '/party/member/:id';
       }
       if (
         (endpoint as string).startsWith(`/user/`) &&
@@ -233,7 +232,6 @@ class BackendAPI {
     await storage.sync.clear();
     await storage.local.remove('pendingRecoveryCode');
     await storage.local.remove('spawnSchedule');
-    await storage.local.remove('party');
     return response;
   }
 
@@ -301,16 +299,17 @@ class BackendAPI {
     return await this.request<RemoteResponse['party']>('GET', '/party');
   }
 
-  public async createParty(name: string, emoji: string) {
+  public async createParty(name: string) {
     return await this.request<RemoteResponse['party']>('POST', '/party', {
       name,
-      emoji,
     });
   }
 
   /** Host only. */
-  public async updateParty(props: { name?: string; emoji?: string }) {
-    return await this.request<RemoteResponse['party']>('PUT', '/party', props);
+  public async renameParty(name: string) {
+    return await this.request<RemoteResponse['party']>('PUT', '/party', {
+      name,
+    });
   }
 
   public async joinParty(inviteCode: string) {
@@ -319,11 +318,10 @@ class BackendAPI {
     });
   }
 
-  public async leaveParty() {
-    return await this.request<RemoteResponse['party']>('POST', '/party/leave');
-  }
-
-  /** Host only. */
+  /**
+   * Removes a member: the host removing someone, or any member removing
+   * themselves to leave. Leaving answers `{ party: null }`.
+   */
   public async removePartyMember(userId: string) {
     return await this.request<RemoteResponse['party']>(
       'DELETE',
