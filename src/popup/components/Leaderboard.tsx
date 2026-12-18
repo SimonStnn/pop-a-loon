@@ -2,6 +2,7 @@ import { type ClassValue } from 'clsx';
 import { Medal, ChevronLeft, ChevronRight } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import ChallengeLink from '@/components/ChallengeLink';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -110,8 +111,11 @@ export default () => {
             </TooltipTrigger>
             <TooltipContent>Previous page</TooltipContent>
           </Tooltip>
-          <span className="flex-grow">
+          <span className="flex flex-grow flex-col items-center">
             <Caption />
+            {!isLoading && data.rank && (
+              <ChallengeLink rank={data.rank} monthly={startDate !== null} />
+            )}
           </span>
           {data.rank && data.rank <= limit * maxPages && (
             <Tooltip>
