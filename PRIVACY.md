@@ -1,6 +1,6 @@
 ---
 version: 1
-last_updated: 2026-12-03
+last_updated: 2026-12-18
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
 contact: https://github.com/SimonStnn/pop-a-loon/issues
 ---
@@ -69,9 +69,9 @@ Data processed:
 2. **Gameplay data** — the number of balloons popped, broken down by balloon
    type, with timestamps (used for your stats, graphs, and the leaderboard).
 3. **Optional username** — you may choose a public username, which is shown on
-   the leaderboard and can be changed at any time in the extension settings. It
-   is optional and self-provided. Removing your username requires deleting your
-   account.
+   the leaderboard. It is optional and self-provided, and you can change or
+   remove it at any time in the extension popup (**Settings → Account**).
+   Removing it takes you off the leaderboard but keeps your account.
 4. **Spawn scheduling data** — a one-time "spawn token" and balloon type are
    exchanged with the backend so pops are counted server-side. Spawn tokens are
    single-use and expire.
@@ -103,8 +103,9 @@ Data processed:
 ## Deleting your data
 
 You can delete your account at any time in the extension popup (**Settings →
-Delete account**), which calls `DELETE /user`. Anonymous accounts confirm by
-typing `DELETE`; accounts with a username confirm by entering that username.
+Account → Delete account**), which calls `DELETE /user`. Anonymous accounts
+confirm by typing `DELETE`; accounts with a username confirm by entering that
+username.
 Deleting removes your profile, your personal pop count, pending spawn tokens,
 and the extension's saved account data, including the local spawn schedule and
 any pending recovery code. Individual pop records (balloon type + timestamp)
