@@ -1,6 +1,6 @@
 // tests/fetchMock.ts
 import fetchMock from 'jest-fetch-mock';
-import { initalConfig, RemoteResponse, User } from '@/const';
+import { initalConfig, Party, RemoteResponse, User } from '@/const';
 
 fetchMock.enableMocks();
 
@@ -13,6 +13,16 @@ export const user: User = {
   count: 0,
   updatedAt: '2021-01-01T00:00:00Z',
   createdAt: '2021-01-01T00:00:00Z',
+};
+
+export const party: Party = {
+  name: 'Golden Guests',
+  inviteCode: 'LOON-7K3Q',
+  hostId: user.id,
+  maxMembers: 6,
+  seasonEndsAt: '2026-12-21T00:00:00Z',
+  seasonCount: 12,
+  members: [{ id: user.id, username: 'test', seasonCount: 12 }],
 };
 
 const response: RemoteResponse = {
@@ -64,6 +74,7 @@ const response: RemoteResponse = {
     spawnAt: Date.now() + 5000,
     expiresAt: Date.now() + 35000,
   },
+  party: { party },
 };
 
 export const mockFetchResponse = () => {
@@ -91,6 +102,19 @@ export const mockFetchResponse = () => {
       case req.method === 'POST' && req.url.endsWith('/user/count/increment'):
         response.count.count++;
         return JSON.stringify(response.count);
+      case req.method === 'POST' && req.url.endsWith('/party/join'):
+        if (JSON.parse(await req.text()).code !== party.inviteCode) {
+          return {
+            status: 404,
+            body: JSON.stringify({ message: 'No party with that code' }),
+          };
+        }
+        return JSON.stringify(response.party);
+      case req.method === 'DELETE' &&
+        req.url.endsWith(`/party/member/${user.id}`):
+        return JSON.stringify({ party: null });
+      case /\/party(\/|$)/.test(new URL(req.url).pathname):
+        return JSON.stringify(response.party);
       default:
         return JSON.stringify({});
     }

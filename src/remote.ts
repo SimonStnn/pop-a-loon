@@ -18,10 +18,29 @@ interface RequestParams {
  */
 const REQUEST_TIMEOUT_MS = 20 * 1000;
 
+/**
+ * Sent in the body of POST and PUT requests, never in the URL: credentials and
+ * spawn tokens, invite codes, and text the player typed.
+ */
+const BODY_PARAMS = new Set(['code', 'spawnToken', 'name']);
+
 export class AuthenticationError extends Error {
   constructor() {
     super('Authentication failed');
     this.name = 'AuthenticationError';
+  }
+}
+
+/** The backend answered, but not with success. */
+export class RemoteRequestError extends Error {
+  constructor(
+    url: string,
+    public readonly status: number,
+    /** The `message` the backend sent along, if any. */
+    public readonly serverMessage?: string
+  ) {
+    super(`Failed to fetch ${url}`);
+    this.name = 'RemoteRequestError';
   }
 }
 
@@ -62,6 +81,9 @@ class BackendAPI {
     params?: RequestParams
   ): Promise<T> {
     if (process.env.REMOTE === 'noremote') {
+      if ((endpoint as string).startsWith('/party/member/')) {
+        endpoint = '/party/member/:id';
+      }
       if (
         (endpoint as string).startsWith(`/user/`) &&
         endpoint.split('/')[2].match(/^[0-9a-fA-F]{24}$/)
@@ -77,8 +99,7 @@ class BackendAPI {
     if (params) {
       for (const [key, value] of Object.entries(params)) {
         if (value === undefined) continue;
-        // Credentials and spawn tokens belong in the body, never in the URL.
-        if (method === 'POST' && (key === 'code' || key === 'spawnToken')) {
+        if ((method === 'POST' || method === 'PUT') && BODY_PARAMS.has(key)) {
           body[key] = String(value);
         } else {
           searchParams.append(key, String(value));
@@ -108,11 +129,16 @@ class BackendAPI {
 
     const response = await fetch(url.toString(), fetchOptions);
     if (!response.ok) {
-      log.error(response, await response.json());
+      const errorBody = await response.json().catch(() => null);
+      log.error(response, errorBody);
       if (response.status === 401 || response.status === 403) {
         throw new AuthenticationError();
       }
-      throw new Error(`Failed to fetch ${url.toString()}`);
+      throw new RemoteRequestError(
+        url.toString(),
+        response.status,
+        typeof errorBody?.message === 'string' ? errorBody.message : undefined
+      );
     }
     return response.json() as Promise<T>;
   }
@@ -266,6 +292,48 @@ class BackendAPI {
     return await this.request<RemoteResponse['scores']>(
       'GET',
       '/statistics/scores'
+    );
+  }
+
+  public async getParty() {
+    return await this.request<RemoteResponse['party']>('GET', '/party');
+  }
+
+  public async createParty(name: string) {
+    return await this.request<RemoteResponse['party']>('POST', '/party', {
+      name,
+    });
+  }
+
+  /** Host only. */
+  public async renameParty(name: string) {
+    return await this.request<RemoteResponse['party']>('PUT', '/party', {
+      name,
+    });
+  }
+
+  public async joinParty(inviteCode: string) {
+    return await this.request<RemoteResponse['party']>('POST', '/party/join', {
+      code: inviteCode,
+    });
+  }
+
+  /**
+   * Removes a member: the host removing someone, or any member removing
+   * themselves to leave. Leaving answers `{ party: null }`.
+   */
+  public async removePartyMember(userId: string) {
+    return await this.request<RemoteResponse['party']>(
+      'DELETE',
+      `/party/member/${userId as ':id'}`
+    );
+  }
+
+  /** Host only. The old invite code stops working. */
+  public async rotatePartyCode() {
+    return await this.request<RemoteResponse['party']>(
+      'POST',
+      '/party/invite-code'
     );
   }
 }

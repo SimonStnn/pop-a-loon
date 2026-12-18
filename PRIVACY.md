@@ -1,6 +1,6 @@
 ---
 version: 1
-last_updated: 2026-12-03
+last_updated: 2026-12-18
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
 contact: https://github.com/SimonStnn/pop-a-loon/issues
 ---
@@ -80,6 +80,14 @@ Data processed:
    and recovery attempts). IP addresses are **not** stored in the application
    database. Like any web service, standard infrastructure logs may transiently
    record request metadata, including requested URLs and IP addresses.
+6. **Optional party membership** — if you create or join a party, the backend
+   stores the party's name, its invite code and who the host is. On your
+   account it stores which party you are in and when you joined, and when you
+   last left a party, to enforce the 24-hour wait before joining another. Each
+   pop you make while in a party records that party. Your username and
+   your pops for the party in the current week are shown to the other members
+   of that party only. Other players outside the party never see who is in it.
+   Joining requires a username.
 
 ## Data storage and retention
 
@@ -95,7 +103,8 @@ Data processed:
   you uninstall the extension.
 - **On the backend**: the anonymous user record, pop counts, and pop history
   (user ID + balloon type + timestamp). An optional username and a hashed
-  recovery code are stored only if you set them. Backend account data is
+  recovery code are stored only if you set them. Pops you made in a party keep
+  the party they were made in, also after you leave it. Backend account data is
   retained for as long as your account exists. Deleting your account removes
   your profile and personal counts; individual pop records are retained in
   de-identified form and keep feeding the global statistics and pop history.
@@ -107,7 +116,9 @@ Delete account**), which calls `DELETE /user`. Anonymous accounts confirm by
 typing `DELETE`; accounts with a username confirm by entering that username.
 Deleting removes your profile, your personal pop count, pending spawn tokens,
 and the extension's saved account data, including the local spawn schedule and
-any pending recovery code. Individual pop records (balloon type + timestamp)
+any pending recovery code. It also removes you from your party; if you were the
+host, the member who joined first becomes host. Individual pop records (balloon type + timestamp,
+and the party for pops made in a party)
 are retained in de-identified form — the account is deleted, so they can no
 longer be linked to you — and continue to count toward the global statistics
 and global pop history, which therefore never change retroactively. Uninstalling
