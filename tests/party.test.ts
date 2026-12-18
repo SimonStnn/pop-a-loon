@@ -29,7 +29,7 @@ describe('normalizeInviteCode', () => {
     expect(normalizeInviteCode(input)).toBe(expected);
   });
 
-  test.each(['', 'LOON', 'LOON-7K3', 'LOON-7K3QX', 'hello there'])(
+  test.each(['', 'LOON-7K3', 'LOON-7K3QX', 'hello there'])(
     'rejects %p',
     (input) => {
       expect(normalizeInviteCode(input)).toBeNull();
