@@ -53,30 +53,24 @@ export type HistoryNode = {
   pops: Record<BalloonName, number>;
 };
 
-export type PartyRole = 'host' | 'member';
-
 export type PartyMember = {
   id: string;
   username: string;
-  role: PartyRole;
-  joinedAt: string;
   /** Pops this member made for the party in the current season. */
   seasonCount: number;
 };
 
 export type Party = {
-  id: string;
   name: string;
-  emoji: string;
   inviteCode: string;
+  hostId: string;
+  /** A backend setting that holds for every party; not stored per party. */
   maxMembers: number;
-  /** The current weekly season, as an ISO week such as `2026-W51`. */
-  season: string;
   seasonEndsAt: string;
-  /** Pops all members made for the party in the current season. */
+  /** Pops made for the party this season, also by members who left since. */
   seasonCount: number;
+  /** In the order they joined. */
   members: PartyMember[];
-  createdAt: string;
 };
 
 export type RemoteConfig = {
@@ -133,8 +127,6 @@ export type RemoteResponse = {
   party: {
     /** `null` when the player is not in a party. */
     party: Party | null;
-    /** When the player may join a party again after leaving one. */
-    canJoinAt?: string | null;
   };
 };
 
@@ -154,7 +146,6 @@ export type Endpoint =
   | '/statistics/scores'
   | '/party'
   | '/party/join'
-  | '/party/leave'
   | '/party/member/:id'
   | '/party/invite-code';
 
@@ -193,8 +184,6 @@ export type LocalStorageStructure = {
   /** The last background setup threw; a restart is scheduled. */
   setupFailed?: boolean;
   spawnSchedule?: SpawnSchedule;
-  /** The last party the popup saw, so the Party page can show it at once. */
-  party?: Party | null;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;
 
@@ -296,6 +285,22 @@ const dev_user: User = {
   createdAt: '2021-10-10T10:00:00Z',
 };
 
+const devParty: Party = {
+  name: 'Golden Guests',
+  inviteCode: 'LOON-7K3Q',
+  // The dev user is host, so the host actions show too.
+  hostId: dev_user.id,
+  maxMembers: 6,
+  seasonEndsAt: new Date(Date.now() + 3 * 24 * 3_600_000).toISOString(),
+  seasonCount: 412,
+  members: [
+    { id: dev_user.id, username: 'John', seasonCount: 121 },
+    { id: 'a1b2c3d4e5f60718293a4b5c', username: 'Sam', seasonCount: 168 },
+    { id: 'b1b2c3d4e5f60718293a4b5c', username: 'Lien', seasonCount: 84 },
+    { id: 'c1b2c3d4e5f60718293a4b5c', username: 'Ruben', seasonCount: 39 },
+  ],
+};
+
 export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
   {
     '/status': { status: 'up', version: '1.0.0' },
@@ -346,13 +351,11 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
         { name: 'gold', count: 30 },
       ],
     },
-    // The party endpoints depend on the method, so remote.ts answers them
-    // with devPartyResponse() instead.
-    '/party': { party: null },
-    '/party/join': { party: null },
-    '/party/leave': { party: null },
+    '/party': { party: devParty },
+    '/party/join': { party: devParty },
+    // Shows leaving: removing yourself from the party.
     '/party/member/:id': { party: null },
-    '/party/invite-code': { party: null },
+    '/party/invite-code': { party: devParty },
   },
   {
     get: function (target, prop, receiver) {
@@ -367,89 +370,6 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
     },
   }
 );
-
-/** The party of the dev user. It lives as long as the popup stays open. */
-let devParty: Party | null = null;
-
-const devInviteCode = () =>
-  'LOON-' + Math.random().toString(36).slice(2, 6).toUpperCase();
-
-/** Answers the party endpoints when the extension runs without a remote. */
-export function devPartyResponse(
-  method: string,
-  endpoint: string,
-  params: Record<string, string | number | undefined> = {}
-): RemoteResponse['party'] {
-  const now = new Date();
-  const self = (role: PartyRole): PartyMember => ({
-    id: dev_user.id,
-    username: dev_user.username || 'John',
-    role,
-    joinedAt: now.toISOString(),
-    seasonCount: 0,
-  });
-  const newParty = (
-    name: string,
-    emoji: string,
-    members: PartyMember[]
-  ): Party => {
-    const seasonEnd = new Date(now);
-    seasonEnd.setDate(now.getDate() + ((8 - now.getDay()) % 7 || 7));
-    seasonEnd.setHours(0, 0, 0, 0);
-    return {
-      id: '6623b79f2fc0a498832e9aaa',
-      name,
-      emoji,
-      inviteCode: devInviteCode(),
-      maxMembers: 6,
-      season: '2026-W51',
-      seasonEndsAt: seasonEnd.toISOString(),
-      seasonCount: 0,
-      members,
-      createdAt: now.toISOString(),
-    };
-  };
-
-  if (method === 'POST' && endpoint === '/party') {
-    devParty = newParty(
-      String(params.name ?? 'My party'),
-      String(params.emoji ?? '🎈'),
-      [self('host')]
-    );
-  } else if (method === 'PUT' && endpoint === '/party' && devParty) {
-    devParty.name = String(params.name ?? devParty.name);
-    devParty.emoji = String(params.emoji ?? devParty.emoji);
-  } else if (method === 'POST' && endpoint === '/party/join') {
-    const member = (username: string, seasonCount: number): PartyMember => ({
-      id: Math.random().toString(16).slice(2).padEnd(24, '0'),
-      username,
-      role: 'member',
-      joinedAt: now.toISOString(),
-      seasonCount,
-    });
-    devParty = newParty('Golden Guests', '🥇', [
-      { ...member('Sam', 168), role: 'host' },
-      member('Lien', 84),
-      member('Ruben', 39),
-      self('member'),
-    ]);
-  } else if (method === 'POST' && endpoint === '/party/leave') {
-    devParty = null;
-  } else if (method === 'DELETE' && devParty) {
-    const id = endpoint.split('/').pop();
-    devParty.members = devParty.members.filter((m) => m.id !== id);
-  } else if (method === 'POST' && endpoint === '/party/invite-code') {
-    if (devParty) devParty.inviteCode = devInviteCode();
-  }
-
-  if (devParty) {
-    devParty.seasonCount = devParty.members.reduce(
-      (sum, m) => sum + m.seasonCount,
-      0
-    );
-  }
-  return { party: devParty && structuredClone(devParty), canJoinAt: null };
-}
 
 //
 // * Other

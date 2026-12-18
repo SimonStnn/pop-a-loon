@@ -16,24 +16,13 @@ export const user: User = {
 };
 
 export const party: Party = {
-  id: 'party1',
   name: 'Golden Guests',
-  emoji: '🥇',
   inviteCode: 'LOON-7K3Q',
+  hostId: user.id,
   maxMembers: 6,
-  season: '2026-W51',
   seasonEndsAt: '2026-12-21T00:00:00Z',
   seasonCount: 12,
-  members: [
-    {
-      id: user.id,
-      username: 'test',
-      role: 'host',
-      joinedAt: '2026-12-14T00:00:00Z',
-      seasonCount: 12,
-    },
-  ],
-  createdAt: '2026-12-14T00:00:00Z',
+  members: [{ id: user.id, username: 'test', seasonCount: 12 }],
 };
 
 const response: RemoteResponse = {
@@ -85,7 +74,7 @@ const response: RemoteResponse = {
     spawnAt: Date.now() + 5000,
     expiresAt: Date.now() + 35000,
   },
-  party: { party, canJoinAt: null },
+  party: { party },
 };
 
 export const mockFetchResponse = () => {
@@ -121,8 +110,9 @@ export const mockFetchResponse = () => {
           };
         }
         return JSON.stringify(response.party);
-      case req.method === 'POST' && req.url.endsWith('/party/leave'):
-        return JSON.stringify({ party: null, canJoinAt: null });
+      case req.method === 'DELETE' &&
+        req.url.endsWith(`/party/member/${user.id}`):
+        return JSON.stringify({ party: null });
       case /\/party(\/|$)/.test(new URL(req.url).pathname):
         return JSON.stringify(response.party);
       default:
