@@ -84,7 +84,7 @@ export default () => {
         <p className="text-balance">
           Set your username in{' '}
           <Button variant={'link'} className="h-fit p-0 font-normal" asChild>
-            <Link to="/settings">settings</Link>
+            <Link to="/settings?tab=account">settings</Link>
           </Button>{' '}
           to view your position on the leaderboard.
         </p>

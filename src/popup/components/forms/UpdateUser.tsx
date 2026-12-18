@@ -1,10 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2, CheckIcon } from 'lucide-react';
+import { Loader2, CheckIcon, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import browser from 'webextension-polyfill';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Form,
   FormControl,
@@ -33,6 +41,9 @@ const formSchema = z.object({
 
 export default () => {
   const [user, setUser] = useState<User | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,25 +64,89 @@ export default () => {
 
   const onSubmit = async ({ username }: z.infer<typeof formSchema>) => {
     if (username === user?.username) return;
-    const newUser = await remote.putUser({
-      username: username !== '' ? username : undefined,
-    });
+    const newUser = await remote.putUser({ username });
     setUser(newUser);
     await storage.sync.set('user', newUser);
   };
 
+  const openRemove = () => {
+    setRemoveError(null);
+    setRemoveOpen(true);
+  };
+
+  // Saving an empty field asks to remove the username instead of showing a
+  // length error, since that is what clearing the field means.
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (form.getValues('username').trim() === '') {
+      event.preventDefault();
+      if (user?.username) openRemove();
+      return;
+    }
+    return form.handleSubmit(onSubmit)(event);
+  };
+
+  // Cancelling puts the current username back in a field that was cleared.
+  const onRemoveOpenChange = (open: boolean) => {
+    setRemoveOpen(open);
+    if (!open && user?.username && form.getValues('username').trim() === '') {
+      form.setValue('username', user.username);
+    }
+  };
+
+  // An empty username removes it, which also takes the user off the
+  // leaderboard. The account and its counts are kept.
+  const removeUsername = async () => {
+    setRemoving(true);
+    setRemoveError(null);
+    try {
+      const newUser = await remote.putUser({ username: '' });
+      setUser(newUser);
+      await storage.sync.set('user', newUser);
+      form.reset({ username: '' });
+      setRemoveOpen(false);
+    } catch {
+      setRemoveError('Could not remove your username. Please try again later.');
+    } finally {
+      setRemoving(false);
+    }
+  };
+
   return (
     <Form {...form}>
-      <form className="grid gap-4" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="grid gap-4" onSubmit={onFormSubmit}>
         <FormField
           control={form.control}
           name="username"
           render={({ field }) => (
             <FormItem>
               <FormLabel>Username</FormLabel>
-              <FormControl>
-                <Input placeholder="Username" {...field} />
-              </FormControl>
+              <div className="flex gap-2">
+                <FormControl>
+                  <Input placeholder="Username" {...field} />
+                </FormControl>
+                <Button type="submit" className="flex flex-row gap-1">
+                  Save
+                  {form.formState.isSubmitting && (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  )}
+                  {form.formState.isSubmitSuccessful && (
+                    <CheckIcon className="mr-2 h-4 w-4" />
+                  )}
+                </Button>
+                {user?.username && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                    aria-label="Remove username"
+                    title="Remove username"
+                    onClick={openRemove}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
               <FormDescription>
                 This is your public display name.
               </FormDescription>
@@ -79,16 +154,40 @@ export default () => {
             </FormItem>
           )}
         />
-        <Button type="submit" className="flex flex-row gap-1">
-          Save
-          {form.formState.isSubmitting && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          )}
-          {form.formState.isSubmitSuccessful && (
-            <CheckIcon className="mr-2 h-4 w-4" />
-          )}
-        </Button>
       </form>
+      <Dialog open={removeOpen} onOpenChange={onRemoveOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove your username?</DialogTitle>
+            <DialogDescription>
+              You will no longer appear on the leaderboard. Your account and
+              popped balloons are kept, and you can set a new username at any
+              time.
+            </DialogDescription>
+          </DialogHeader>
+          {removeError && (
+            <p className="text-sm text-destructive">{removeError}</p>
+          )}
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onRemoveOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={removing}
+              onClick={removeUsername}
+            >
+              {removing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Remove username
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Form>
   );
 };

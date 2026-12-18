@@ -89,7 +89,7 @@ export default () => {
           <AlertCircle className="h-4 w-4" />
           <AlertDescription>
             Enable debug logging in Settings to view developer information.{' '}
-            <Link className="underline" to="/settings">
+            <Link className="underline" to="/settings?tab=advanced">
               Open Settings
             </Link>
           </AlertDescription>
