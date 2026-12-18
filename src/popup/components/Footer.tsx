@@ -2,12 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Button } from './ui/button';
 import { Separator } from '@/components/ui/separator';
 import remote from '@/remote';
-import { getBrowser } from '@/utils';
+import { getBrowser, getStoreUrl } from '@/utils';
 
-const chromewebstoreUrl =
-  'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews';
-const firefoxAddonUrl =
-  'https://addons.mozilla.org/.../firefox/addon/pop-a-loon/';
 const discordUrl = 'https://discord.gg/gw5zeYScfq';
 const privacyPolicyUrl =
   'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
@@ -66,7 +62,9 @@ export default () => {
               target="_blank"
               rel="noreferrer noopener"
               href={
-                getBrowser() === 'Firefox' ? firefoxAddonUrl : chromewebstoreUrl
+                getBrowser() === 'Firefox'
+                  ? getStoreUrl()
+                  : `${getStoreUrl()}/reviews`
               }
             >
               Leave a review
