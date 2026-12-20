@@ -37,20 +37,38 @@ const SNOOZE_OPTIONS: { label: string; value: number | null }[] = [
   { label: 'Until I turn it back on', value: -1 },
 ];
 
-const formatTime = (time: number) =>
-  new Date(time).toLocaleTimeString('en-US', {
+/** A time, with the day when it is not today (a 24-hour snooze). */
+const formatTime = (time: number) => {
+  const date = new Date(time);
+  const isToday = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString('en-US', {
+    ...(isToday ? {} : { weekday: 'short' }),
     hour: 'numeric',
     minute: 'numeric',
   });
+};
+
+/**
+ * The stored snooze as the settings should show it: a timed snooze that has
+ * run out, or none stored yet, is off.
+ */
+const activeSnooze = (snooze: number | null | undefined): number | null => {
+  if (snooze === undefined || snooze === null) return null;
+  if (snooze > 0 && snooze <= Date.now()) return null;
+  return snooze;
+};
 
 const SettingInfo = ({
   title,
+  label,
   children,
 }: {
   title: React.ReactNode;
+  /** Accessible name of the info button. */
+  label: string;
   children: React.ReactNode;
 }) => (
-  <InfoIcon>
+  <InfoIcon label={label}>
     <h4 className="mb-1 font-medium leading-none">{title}</h4>
     {children}
   </InfoIcon>
@@ -142,7 +160,7 @@ export default () => {
     if (snooze !== null && snooze > 0) {
       return <>Snoozed until {formatTime(snooze)}</>;
     } else if (snooze === -1) {
-      return <>Snoozed until you turn it back off</>;
+      return <>Snoozed until you turn it back on</>;
     }
     return <>Snooze is off</>;
   };
@@ -151,11 +169,22 @@ export default () => {
     const loadConfig = async () => {
       setConfig(await storage.sync.get('config'));
       setPermissions(await browser.permissions.getAll());
-      setSnooze(await storage.sync.get('snooze'));
+      setSnooze(activeSnooze(await storage.sync.get('snooze')));
       setIsConfigLoaded(true);
     };
 
     loadConfig();
+
+    // Granting permissions elsewhere (e.g. from the header message) must
+    // hide the button here right away.
+    const refreshPermissions = async () =>
+      setPermissions(await browser.permissions.getAll());
+    browser.permissions.onAdded.addListener(refreshPermissions);
+    browser.permissions.onRemoved.addListener(refreshPermissions);
+    return () => {
+      browser.permissions.onAdded.removeListener(refreshPermissions);
+      browser.permissions.onRemoved.removeListener(refreshPermissions);
+    };
   }, []);
 
   return (
@@ -167,7 +196,7 @@ export default () => {
           id="setting-snooze"
           label="Snooze Balloon Spawn"
           extra={
-            <SettingInfo title="Snooze Baloon Spawn">
+            <SettingInfo title="Snooze Balloon Spawn" label="About snooze">
               <InfoText>
                 Set how long to pause the balloon appearances. During this
                 snooze period, no new balloons will spawn on your screen.
@@ -209,7 +238,7 @@ export default () => {
         extra={
           <span className="flex gap-2">
             <span>{config.popVolume}</span>
-            <SettingInfo title="Pop Volume">
+            <SettingInfo title="Pop Volume" label="About pop volume">
               <InfoText>
                 The volume of the pop sound when a balloon is popped.
               </InfoText>
@@ -219,6 +248,7 @@ export default () => {
       >
         <Slider
           id="setting-pop-volume"
+          aria-label="Pop volume"
           min={MIN_POP_VOLUME}
           max={MAX_POP_VOLUME}
           step={VOLUME_STEP}
@@ -232,9 +262,9 @@ export default () => {
         extra={
           <span className="flex gap-2">
             <span>x{config.spawnRate}</span>
-            <SettingInfo title="Spawn Rate">
+            <SettingInfo title="Spawn Rate" label="About spawn rate">
               <InfoText>
-                The rate at which balloons spawn. A lower value means less
+                The rate at which balloons spawn. A lower value means fewer
                 balloons will spawn.
               </InfoText>
             </SettingInfo>
@@ -243,6 +273,7 @@ export default () => {
       >
         <Slider
           id="setting-spawn-rate"
+          aria-label="Spawn rate"
           min={MIN_SPAWN_RATE}
           max={MAX_SPAWN_RATE}
           step={SPAWN_RATE_STEP}
@@ -250,7 +281,7 @@ export default () => {
           onValueChange={(vals) => updateConfig('spawnRate', vals[0])}
         />
       </SettingRow>
-      <div className="flex justify-between gap-1 space-y-2">
+      <div className="flex items-center justify-between gap-1">
         <Label htmlFor="setting-full-screen-video">
           Full-Screen Video Spawn
         </Label>
@@ -262,10 +293,13 @@ export default () => {
               updateConfig('fullScreenVideoSpawn', !!val)
             }
           />
-          <SettingInfo title="Fullscreen video spawn">
+          <SettingInfo
+            title="Full-Screen Video Spawn"
+            label="About full-screen video spawn"
+          >
             <InfoText>
-              Weither or not to spawn balloons in fullscreen video players, like
-              youtube.
+              Whether or not to spawn balloons in full-screen video players,
+              like YouTube.
             </InfoText>
             <InfoText className="pt-1 font-medium">
               {config.fullScreenVideoSpawn ? (
@@ -284,6 +318,7 @@ export default () => {
           label="Host Permission"
           extra={
             <SettingInfo
+              label="About host permission"
               title={
                 <>
                   Host Permission{' '}

@@ -27,7 +27,7 @@ const App: React.FC = () => {
             {balloonCount}
           </span>
           <span className="text-base">
-            {balloonCount === 1 ? 'Baloon popped' : 'Balloons popped'}
+            {balloonCount === 1 ? 'Balloon popped' : 'Balloons popped'}
           </span>
         </section>
       </Main>

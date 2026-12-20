@@ -61,9 +61,11 @@ const loadingBody = new Array(limit).fill(0).map((_, index) => (
 const Caption = ({
   isLoading,
   data,
+  monthly,
 }: {
   isLoading: boolean;
   data: Leaderboard;
+  monthly: boolean;
 }) => {
   if (isLoading) {
     return <TextSkeleton className="w-16" />;
@@ -77,6 +79,17 @@ const Caption = ({
           <Link to="/settings?tab=account">settings</Link>
         </Button>{' '}
         to view your position on the leaderboard.
+      </p>
+    );
+  }
+
+  // The server only ranks players with pops in this period.
+  if (data.rank === null || data.rank === undefined) {
+    return (
+      <p className="text-balance">
+        {monthly
+          ? 'Pop a balloon this month to get on this leaderboard.'
+          : 'Pop a balloon to get on the leaderboard.'}
       </p>
     );
   }
@@ -104,6 +117,7 @@ const PageNavigation = ({
           <Button
             variant={'ghost'}
             size={'icon'}
+            aria-label="Previous page"
             disabled={isLoading || page <= 1}
             onClick={() => setPage(page - 1)}
           >
@@ -113,7 +127,7 @@ const PageNavigation = ({
         <TooltipContent>Previous page</TooltipContent>
       </Tooltip>
       <span className="flex flex-grow flex-col items-center">
-        <Caption isLoading={isLoading} data={data} />
+        <Caption isLoading={isLoading} data={data} monthly={monthly} />
         {!isLoading && data.rank && (
           <ChallengeLink rank={data.rank} monthly={monthly} />
         )}
@@ -124,6 +138,7 @@ const PageNavigation = ({
             <Button
               variant={'ghost'}
               className="w-10 p-0"
+              aria-label="Go to my rank"
               disabled={
                 isLoading || Math.floor((data.rank - 1) / 10) + 1 === page
               }
@@ -146,6 +161,7 @@ const PageNavigation = ({
           <Button
             variant={'ghost'}
             className="w-10 p-0"
+            aria-label="Next page"
             disabled={isLoading || page >= maxPages}
             onClick={() => setPage(page + 1)}
           >
@@ -188,6 +204,8 @@ export default () => {
             LeaderboardType[value as keyof typeof LeaderboardType] ===
               LeaderboardType.MONTHLY
           );
+          // The other leaderboard has its own pages.
+          setPage(1);
         }}
         asChild
       >

@@ -40,7 +40,7 @@ export default () => {
   return (
     <footer className="flex items-center justify-center gap-2">
       <FooterLink href="https://github.com/SimonStnn/pop-a-loon">
-        Github
+        GitHub
       </FooterLink>
       <FooterSeparator />
       <FooterLink href={discordUrl}>Discord</FooterLink>

@@ -1,6 +1,6 @@
-import React from 'react';
-import { CircleHelp } from 'lucide-react';
 import { ClassValue } from 'clsx';
+import { CircleHelp } from 'lucide-react';
+import React from 'react';
 import {
   Popover,
   PopoverContent,
@@ -10,13 +10,15 @@ import { cn } from '@/utils';
 
 type InfoIconProps = {
   className?: ClassValue;
+  /** Accessible name of the button, e.g. "About snooze". */
+  label?: string;
   children?: React.ReactNode;
 };
 
 export default (props: InfoIconProps) => {
   return (
     <Popover>
-      <PopoverTrigger>
+      <PopoverTrigger aria-label={props.label ?? 'More information'}>
         <CircleHelp
           size={14}
           className={cn('text-muted-foreground', props.className)}

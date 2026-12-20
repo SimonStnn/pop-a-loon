@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { User } from '@/const';
+import log from '@/managers/log';
 import storage from '@/managers/storage';
 import remote from '@/remote';
 
@@ -66,9 +67,16 @@ export default () => {
 
   const onSubmit = async ({ username }: z.infer<typeof formSchema>) => {
     if (username === user?.username) return;
-    const newUser = await remote.putUser({ username });
-    setUser(newUser);
-    await storage.sync.set('user', newUser);
+    try {
+      const newUser = await remote.putUser({ username });
+      setUser(newUser);
+      await storage.sync.set('user', newUser);
+    } catch (e) {
+      log.error('Could not save the username', e);
+      form.setError('username', {
+        message: 'Could not save your username. Please try again later.',
+      });
+    }
   };
 
   const openRemove = () => {
@@ -81,6 +89,8 @@ export default () => {
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (form.getValues('username').trim() === '') {
       event.preventDefault();
+      // The dialog explains what an empty field means; a length error does not.
+      form.clearErrors('username');
       if (user?.username) openRemove();
       return;
     }
@@ -92,6 +102,7 @@ export default () => {
     setRemoveOpen(open);
     if (!open && user?.username && form.getValues('username').trim() === '') {
       form.setValue('username', user.username);
+      form.clearErrors('username');
     }
   };
 
@@ -126,14 +137,19 @@ export default () => {
                 <FormControl>
                   <Input placeholder="Username" {...field} />
                 </FormControl>
-                <Button type="submit" className="flex flex-row gap-1">
+                <Button
+                  type="submit"
+                  className="flex flex-row gap-1"
+                  disabled={form.formState.isSubmitting}
+                >
                   Save
                   {form.formState.isSubmitting && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                  {form.formState.isSubmitSuccessful && (
-                    <CheckIcon className="mr-2 h-4 w-4" />
-                  )}
+                  {form.formState.isSubmitSuccessful &&
+                    !form.formState.errors.username && (
+                      <CheckIcon className="mr-2 h-4 w-4" />
+                    )}
                 </Button>
                 {user?.username && (
                   <Button

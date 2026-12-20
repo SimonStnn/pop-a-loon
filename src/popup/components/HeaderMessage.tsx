@@ -117,7 +117,15 @@ export default () => {
   useEffect(() => {
     refresh();
     browser.storage.onChanged.addListener(refresh);
-    return () => browser.storage.onChanged.removeListener(refresh);
+    // Granting permissions elsewhere (e.g. in the settings) must hide the
+    // missing-permissions message right away.
+    browser.permissions.onAdded.addListener(refresh);
+    browser.permissions.onRemoved.addListener(refresh);
+    return () => {
+      browser.storage.onChanged.removeListener(refresh);
+      browser.permissions.onAdded.removeListener(refresh);
+      browser.permissions.onRemoved.removeListener(refresh);
+    };
   }, [refresh]);
 
   const messageId =
@@ -152,7 +160,10 @@ export default () => {
           variant="link"
           className={cn(
             'h-fit p-0 text-xs',
-            tone === 'error' && 'text-destructive-foreground underline'
+            tone === 'error'
+              ? 'text-destructive-foreground underline'
+              : // Darker than the primary colour for contrast on grey.
+                'font-medium text-rose-700'
           )}
           asChild={'to' in action}
           onClick={
