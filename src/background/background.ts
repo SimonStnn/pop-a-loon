@@ -62,10 +62,6 @@ const updateBadgeColors = () => {
   const spawnTokenFetchAttempts = 3;
   const spawnTokenRetryBaseMs = 1000;
   const spawnTokenRetryAlarmMs = 30 * 1000;
-  // How soon to try again when no tab could show the scheduled balloon, e.g.
-  // because the browser is minimized. One balloon then appears shortly after
-  // the user returns, instead of a balloon piling up per schedule.
-  const spawnRetryMs = 30 * 1000;
   const setupFallbackMs = 2 * 60 * 1000;
   let lastSpawn: number;
   let spawnTimeout: number | null = null;
@@ -341,7 +337,7 @@ const updateBadgeColors = () => {
       }
       // Browser pages and extension stores do not allow content scripts, a
       // hidden page would only stack balloons up, and a full-screen video
-      // can hide them. Keep the token for another tab or a later try.
+      // can hide them. Keep the token for another candidate tab.
       pendingSpawnToken = null;
       log.softwarn(` - Tab ${tab.id} did not show the balloon:`, result);
     }
@@ -352,12 +348,12 @@ const updateBadgeColors = () => {
       // spawnAt so a backend-chosen minimum interval cannot trip the
       // recent-spawn guard.
       lastSpawn = force ? now : schedule.spawnAt;
-    } else if (!force && now + spawnRetryMs < schedule.expiresAt) {
-      // Try the same balloon again soon instead of losing it.
-      await browser.alarms.create('spawnBalloon', {
-        when: now + spawnRetryMs,
-      });
     }
+    // When no tab could show the balloon (e.g. the browser is minimized) it is
+    // skipped. Its token is only valid for a short time after spawnAt (30
+    // seconds on the server) and Chrome alarms cannot fire sooner than 30
+    // seconds, so there is no room to retry it. The refreshSpawnToken alarm
+    // at expiresAt fetches the next schedule, so balloons never pile up.
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
     return response;

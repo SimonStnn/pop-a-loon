@@ -150,7 +150,8 @@ describe('scheduled spawn', () => {
       spawnToken: 'spawn-token',
       balloonType: 'default',
       spawnAt: Date.now(),
-      expiresAt: Date.now() + 10 * 60 * 1000,
+      // Like the server: valid for 30 seconds after spawnAt.
+      expiresAt: Date.now() + 30 * 1000,
     }));
   });
   afterEach(() => {
@@ -165,7 +166,7 @@ describe('scheduled spawn', () => {
     expect(stored.spawnSchedule).toMatchObject({ spawned: true });
   });
 
-  test('keeps the balloon for later while the browser is minimized', async () => {
+  test('skips the balloon while the browser is minimized', async () => {
     browserWindows.push({
       state: 'minimized',
       tabs: [{ id: 1, active: true }],
@@ -173,9 +174,11 @@ describe('scheduled spawn', () => {
     await startBackground();
     expect(spawnScriptRuns()).toBe(0);
     expect(stored.spawnSchedule).toMatchObject({ spawned: false });
-    // Tried again soon, so one balloon shows up after the user returns.
-    expect(alarms.get('spawnBalloon')! - Date.now()).toBeLessThanOrEqual(
-      30 * 1000
+    // No retry with a token that is about to expire: the next schedule is
+    // fetched when this one expires.
+    expect(alarms.has('spawnBalloon')).toBe(false);
+    expect(alarms.get('refreshSpawnToken')).toBe(
+      (stored.spawnSchedule as { expiresAt: number }).expiresAt
     );
   });
 
