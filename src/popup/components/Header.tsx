@@ -7,6 +7,7 @@ import {
   PartyPopper,
   Settings,
   Trophy,
+  Users,
 } from 'lucide-react';
 import React, { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -39,6 +40,7 @@ const routeTitles: { [key: string]: string } = {
   '/settings': 'Settings',
   '/developer': 'Developer info',
   '/general': 'Leaderboard',
+  '/party': 'Party',
   '/recover': 'Recover account',
 };
 
@@ -142,6 +144,7 @@ export default (props: HeaderProps) => {
                 <NavigationMenuIndicator />
                 <ul className="w-max p-1">
                   <ListItem href="/general" title="Leaderboard" icon={Trophy} />
+                  <ListItem href="/party" title="Party" icon={Users} />
                   <ListItem
                     href="/statistics"
                     title="History"
