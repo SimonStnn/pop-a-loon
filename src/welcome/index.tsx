@@ -1,4 +1,4 @@
-import { ArrowUpRight, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import browser from 'webextension-polyfill';
@@ -8,6 +8,8 @@ import { BalloonContainerId, Message } from '@/const';
 // The popup's styles, so the welcome page looks the same
 import '@/popup/style.css';
 import { getBrowser, sendMessage } from '@/utils';
+import PinIllustration from '@/welcome/PinIllustration';
+import { Step, Steps } from '@/welcome/Steps';
 
 /**
  * - intro: what Pop-a-loon is, and the "I'm ready" button
@@ -39,10 +41,10 @@ const closeTab = async () => {
   if (tab?.id !== undefined) await browser.tabs.remove(tab.id);
 };
 
-const pinSteps =
-  getBrowser() === 'Firefox'
-    ? 'Click the puzzle piece in your toolbar, then the gear next to Pop-a-loon, and choose "Pin to Toolbar".'
-    : 'Click the puzzle piece in your toolbar, then the pin next to Pop-a-loon.';
+const firefox = getBrowser() === 'Firefox';
+const pinSteps = firefox
+  ? 'Click the puzzle piece in your toolbar, then the gear next to Pop-a-loon, and choose "Pin to Toolbar".'
+  : 'Click the puzzle piece in your toolbar, then the pin next to Pop-a-loon.';
 
 const Welcome = () => {
   const [stage, setStage] = useState<Stage>('intro');
@@ -162,10 +164,6 @@ const Welcome = () => {
 
       {stage === 'done' && (
         <>
-          <ArrowUpRight
-            aria-hidden
-            className="fixed right-6 top-2 h-10 w-10 animate-bounce text-primary"
-          />
           <div className="grid gap-2">
             <p className="text-6xl font-bold text-primary duration-500 animate-in fade-in zoom-in-50">
               {count}
@@ -176,26 +174,24 @@ const Welcome = () => {
             </p>
           </div>
 
-          <section className="grid w-full gap-1 text-left">
-            <h2 className="font-semibold">Keep your score in sight</h2>
-            <p className="text-sm text-muted-foreground">{pinSteps}</p>
-          </section>
-
-          <section className="grid w-full gap-1 text-left">
-            <h2 className="font-semibold">Join the leaderboard</h2>
-            <p className="text-sm text-muted-foreground">
-              Optional: pick a name to show up on the leaderboard.
-            </p>
-            <UpdateUser />
-          </section>
-
-          <section className="grid w-full gap-1 text-left">
-            <h2 className="font-semibold">Pop together</h2>
-            <p className="text-sm text-muted-foreground">
-              Start a party with friends from the Party tab in the Pop-a-loon
-              popup.
-            </p>
-          </section>
+          <Steps>
+            <Step number={1} title="Keep your score in sight">
+              <p className="text-sm text-muted-foreground">{pinSteps}</p>
+              <PinIllustration firefox={firefox} />
+            </Step>
+            <Step number={2} title="Join the leaderboard">
+              <p className="text-sm text-muted-foreground">
+                Optional: pick a name to show up on the leaderboard.
+              </p>
+              <UpdateUser />
+            </Step>
+            <Step number={3} title="Pop together" last>
+              <p className="text-sm text-muted-foreground">
+                Start a party with friends from the Party tab in the Pop-a-loon
+                popup.
+              </p>
+            </Step>
+          </Steps>
 
           <Button size="lg" onClick={closeTab}>
             Start browsing
