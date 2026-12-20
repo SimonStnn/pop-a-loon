@@ -178,12 +178,24 @@ export type SpawnSchedule = {
   spawned?: boolean;
 };
 
+/** Set while the welcome page runs after a new install. */
+export type Onboarding = {
+  /** The welcome page's tab. */
+  tabId?: number;
+  /** The user clicked "I'm ready": the next balloon goes to the welcome tab. */
+  ready: boolean;
+  /** When the welcome page opened, in milliseconds since the epoch. */
+  startedAt: number;
+};
+
 export type LocalStorageStructure = {
   loglevel?: LogLevelNumbers;
   pendingRecoveryCode?: string;
   /** The last background setup threw; a restart is scheduled. */
   setupFailed?: boolean;
   spawnSchedule?: SpawnSchedule;
+  /** Holds scheduled spawns while the welcome page runs. */
+  onboarding?: Onboarding;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;
 
@@ -217,6 +229,16 @@ type GetDebugInfoMessage = {
 
 type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
+};
+
+/** The welcome page asks for its balloon, or for another try. */
+type OnboardingReadyMessage = {
+  action: 'onboardingReady';
+};
+
+/** The background tells the welcome page to load its balloon. */
+type OnboardingSpawnMessage = {
+  action: 'onboardingSpawn';
 };
 
 export type SpawnFailureReason =
@@ -260,7 +282,9 @@ export type Message =
   | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
-  | GetSpawnTokenMessage;
+  | GetSpawnTokenMessage
+  | OnboardingReadyMessage
+  | OnboardingSpawnMessage;
 
 //
 // * Alarms
