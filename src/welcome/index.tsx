@@ -115,10 +115,18 @@ const Welcome = () => {
 
       {stage === 'intro' && (
         <>
-          <div className="grid gap-2">
-            <h1 className="text-3xl font-bold">Welcome to Pop-a-loon</h1>
-            <p className="text-muted-foreground">
-              Balloons float up while you browse. Pop them before they fly away!
+          <div className="grid gap-4">
+            <h1 className="text-lg font-medium text-muted-foreground">
+              Welcome to Pop-a-loon
+            </h1>
+            {/* The one thing to understand: the largest text on the page. */}
+            <p className="grid gap-1 text-3xl font-bold leading-snug">
+              <span className="text-balance">
+                Balloons float up while you browse.
+              </span>
+              <span className="text-balance text-primary">
+                Pop them before they fly away!
+              </span>
             </p>
           </div>
           <Button size="lg" onClick={ready}>
