@@ -28,6 +28,16 @@ export function isInSeason(season: Season, date: Date = new Date()): boolean {
     : current >= start || current <= end;
 }
 
+/** A shuffled copy of `items` (Fisher-Yates). */
+export function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 /** A fixed number, or a random number between `[min, max]`. */
 export function randomInRange(value: number | [number, number]): number {
   return typeof value === 'number' ? value : random(value[0], value[1]);
@@ -134,16 +144,32 @@ export function weightedRandom<T, D = null>(
   return (options.default ?? null) as D;
 }
 
-function createBalloonContainer() {
-  const balloonContainer = document.createElement('div');
-  balloonContainer.id = BalloonContainerId;
-  document.body.appendChild(balloonContainer);
-  return balloonContainer;
-}
-export function getBalloonContainer() {
-  return (
-    document.getElementById(BalloonContainerId) ?? createBalloonContainer()
+/**
+ * Whether balloons can be drawn inside this full-screen element. Replaced
+ * elements such as a <video> or <iframe> do not render child elements.
+ */
+export function canHoldBalloons(fullscreenElement: Element | null): boolean {
+  if (!fullscreenElement) return true;
+  return !['VIDEO', 'IFRAME', 'CANVAS', 'IMG', 'EMBED', 'OBJECT'].includes(
+    fullscreenElement.tagName.toUpperCase()
   );
+}
+
+/**
+ * The balloon container sits in the full-screen element when there is one:
+ * anything outside it is drawn behind it.
+ */
+export function getBalloonContainer() {
+  const fullscreen = document.fullscreenElement;
+  const parent =
+    fullscreen && canHoldBalloons(fullscreen) ? fullscreen : document.body;
+  let container = document.getElementById(BalloonContainerId);
+  if (!container) {
+    container = document.createElement('div');
+    container.id = BalloonContainerId;
+  }
+  if (container.parentElement !== parent) parent.appendChild(container);
+  return container;
 }
 
 export async function importStylesheet(

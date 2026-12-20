@@ -107,7 +107,14 @@ class CustomLog {
 
   public getLevel = loglevel.getLevel;
 
-  public async setLevel(level: LogLevelDesc): Promise<void> {
+  /**
+   * Set the level. `save: false` only applies it here, e.g. in a content
+   * script that just reads the stored level.
+   */
+  public async setLevel(
+    level: LogLevelDesc,
+    { save = true }: { save?: boolean } = {}
+  ): Promise<void> {
     // Don't persist: loglevel would write to the localStorage of the web page
     // the content script runs in. The level is kept in extension storage.
     loglevel.setLevel(this.toLogLevelDesc(level), false);
@@ -115,7 +122,7 @@ class CustomLog {
       level = this.toLogLevelNumber(level.toLowerCase() as LogLevelNames);
     if (typeof level !== 'number')
       throw new TypeError('Invalid log level', level);
-    await storage.local.set('loglevel', level);
+    if (save) await storage.local.set('loglevel', level);
 
     // this.info('Log level set to', this.toLogLevelName(level));
   }

@@ -3,6 +3,19 @@ import { initalConfig } from '@/const';
 const alarms = new Map<string, number>();
 const stored: Record<string, unknown> = {};
 const event = () => ({ addListener: jest.fn(), removeListener: jest.fn() });
+type MockWindow = {
+  state: string;
+  tabs: { id: number; active: boolean }[];
+};
+const browserWindows: MockWindow[] = [];
+/** What `document.visibilityState` is in each tab. */
+const tabVisibility: Record<number, string> = {};
+const executeScript = jest.fn(
+  async (details: { target: { tabId: number }; func?: unknown }) =>
+    details.func
+      ? [{ result: tabVisibility[details.target.tabId] ?? 'visible' }]
+      : [{ result: 'spawned' }]
+);
 const area = {
   get: jest.fn(async (key: string) => ({ [key]: stored[key] })),
   set: jest.fn(async (items: object) => void Object.assign(stored, items)),
@@ -34,6 +47,10 @@ jest.mock('webextension-polyfill', () => ({
       clearAll: jest.fn(async () => alarms.clear()),
     },
     storage: { sync: area, local: area },
+    idle: { queryState: jest.fn(async () => 'active') },
+    tabs: { query: jest.fn(async () => []) },
+    windows: { getAll: jest.fn(async () => browserWindows) },
+    scripting: { executeScript },
   },
 }));
 
@@ -104,5 +121,74 @@ describe('background setup', () => {
     await startBackground();
     expect([...alarms.keys()]).toEqual(['restart']);
     expect(alarms.get('restart')! - Date.now()).toBeLessThanOrEqual(60000);
+  });
+});
+
+describe('scheduled spawn', () => {
+  const spawnScriptRuns = () =>
+    executeScript.mock.calls.filter(([details]) => !details.func).length;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(console, 'log').mockImplementation();
+    jest.spyOn(console, 'info').mockImplementation();
+    alarms.clear();
+    browserWindows.length = 0;
+    for (const key of Object.keys(tabVisibility)) delete tabVisibility[+key];
+    executeScript.mockClear();
+    area.set.mockImplementation(
+      async (items: object) => void Object.assign(stored, items)
+    );
+    for (const key of Object.keys(stored)) delete stored[key];
+    Object.assign(stored, { token: 'token', loglevel: 5 });
+    remote.isAvailable.mockResolvedValue(true);
+    remote.getSelf.mockResolvedValue({ id: '1', count: 3 });
+    remote.getConfiguration.mockResolvedValue(initalConfig);
+    // The balloon is due right away.
+    remote.getSpawnToken.mockImplementation(async () => ({
+      serverTime: Date.now(),
+      spawnToken: 'spawn-token',
+      balloonType: 'default',
+      spawnAt: Date.now(),
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    }));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  test('spawns in the active tab of a visible window', async () => {
+    browserWindows.push({ state: 'normal', tabs: [{ id: 1, active: true }] });
+    await startBackground();
+    expect(spawnScriptRuns()).toBe(1);
+    expect(stored.spawnSchedule).toMatchObject({ spawned: true });
+  });
+
+  test('keeps the balloon for later while the browser is minimized', async () => {
+    browserWindows.push({
+      state: 'minimized',
+      tabs: [{ id: 1, active: true }],
+    });
+    await startBackground();
+    expect(spawnScriptRuns()).toBe(0);
+    expect(stored.spawnSchedule).toMatchObject({ spawned: false });
+    // Tried again soon, so one balloon shows up after the user returns.
+    expect(alarms.get('spawnBalloon')! - Date.now()).toBeLessThanOrEqual(
+      30 * 1000
+    );
+  });
+
+  test('skips a hidden page and uses a visible one', async () => {
+    browserWindows.push(
+      { state: 'normal', tabs: [{ id: 1, active: true }] },
+      { state: 'normal', tabs: [{ id: 2, active: true }] }
+    );
+    tabVisibility[1] = 'hidden';
+    await startBackground();
+    const spawnedIn = executeScript.mock.calls
+      .filter(([details]) => !details.func)
+      .map(([details]) => details.target.tabId);
+    expect(spawnedIn).toEqual([2]);
   });
 });

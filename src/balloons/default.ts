@@ -231,6 +231,7 @@ export default class Default extends Balloon {
     this.element.style.animationFillMode = 'forwards';
     this.element.style.animationName = 'rise';
     this.element.addEventListener('animationend', this.remove.bind(this));
+    this.removeWhenOverdue(riseDuration);
 
     // Create a second div and apply the swing animation to it
     const swingElement = document.createElement('div');
@@ -248,6 +249,28 @@ export default class Default extends Balloon {
     this.swingDirection(random('left', 'right'));
 
     waveElement.appendChild(this.balloonImage);
+  }
+
+  /**
+   * A hidden page does not animate, so a balloon spawned just before the page
+   * was hidden would only start rising once the page is shown again, together
+   * with any other one. Remove it instead if its rise should already be over.
+   */
+  private removeWhenOverdue(riseDuration: number): void {
+    const startedAt = Date.now();
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (this.isRemoved()) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      } else if (Date.now() - startedAt >= riseDuration) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        this.remove();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    this.element.addEventListener('animationend', () =>
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    );
   }
 
   /**

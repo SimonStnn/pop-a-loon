@@ -3,6 +3,7 @@ import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { getBalloonClass } from '@/resolve-balloon';
 import {
+  canHoldBalloons,
   getBalloonContainer,
   isFullScreenVideoPlaying,
   sendMessage,
@@ -11,9 +12,29 @@ import {
 import { isInSeason } from '@/utils';
 import type { SpawnTokenMessageResponse } from '@/const';
 
-(async () => {
+/**
+ * The result tells the background what happened: 'spawned', or why not. The
+ * checks run before the token is taken, so a skipped tab leaves it for another.
+ */
+(async (): Promise<string> => {
   // Prevent running in popup
-  if (document.body.id === 'pop-a-loon') return;
+  if (document.body.id === 'pop-a-loon') return 'popup';
+
+  const config = await storage.sync.get('config');
+  log.setLevel((await storage.local.get('loglevel')) ?? 'info', {
+    save: false,
+  });
+
+  // Run checks to see if the balloon should spawn
+  if (!config.fullScreenVideoSpawn && isFullScreenVideoPlaying()) {
+    log.debug('Full screen video playing, not spawning balloon');
+    return 'full-screen video';
+  }
+  if (!canHoldBalloons(document.fullscreenElement)) {
+    // A balloon would be drawn behind a full-screen video or frame.
+    log.debug('Full-screen element cannot show a balloon');
+    return 'full-screen element';
+  }
 
   // Request the one-time token over the extension message channel. It is
   // scoped to this tab and cleared after this call, and is never placed on
@@ -22,15 +43,6 @@ import type { SpawnTokenMessageResponse } from '@/const';
     action: 'getSpawnToken',
   })) as SpawnTokenMessageResponse | undefined;
 
-  const config = await storage.sync.get('config');
-
-  // Run checks to see if the balloon should spawn
-  if (!config.fullScreenVideoSpawn && isFullScreenVideoPlaying()) {
-    log.debug('Full screen video playing, not spawning balloon');
-    return;
-  }
-
-  log.setLevel((await storage.local.get('loglevel')) || 'info');
   log.groupCollapsed('debug', 'Pop-a-loon: Spawning balloon');
   log.time('debug', 'Balloon spawn time');
 
@@ -52,7 +64,7 @@ import type { SpawnTokenMessageResponse } from '@/const';
       // so skip this spawn rather than show a balloon that pops incorrectly.
       log.timeEnd('debug', 'Balloon spawn time');
       log.groupEnd('debug');
-      return;
+      return 'unknown balloon type';
     }
   } else {
     // Fallback: weighted random selection when no token was issued (dev mode).
@@ -78,4 +90,5 @@ import type { SpawnTokenMessageResponse } from '@/const';
 
   log.timeEnd('debug', 'Balloon spawn time');
   log.groupEnd('debug');
+  return 'spawned';
 })();
