@@ -53,6 +53,26 @@ export type HistoryNode = {
   pops: Record<BalloonName, number>;
 };
 
+export type PartyMember = {
+  id: string;
+  username: string;
+  /** Pops this member made for the party in the current season. */
+  seasonCount: number;
+};
+
+export type Party = {
+  name: string;
+  inviteCode: string;
+  hostId: string;
+  /** A backend setting that holds for every party; not stored per party. */
+  maxMembers: number;
+  seasonEndsAt: string;
+  /** Pops made for the party this season, also by members who left since. */
+  seasonCount: number;
+  /** In the order they joined. */
+  members: PartyMember[];
+};
+
 export type RemoteConfig = {
   badge: {
     color: hexColor;
@@ -104,6 +124,10 @@ export type RemoteResponse = {
       count: number;
     }[];
   };
+  party: {
+    /** `null` when the player is not in a party. */
+    party: Party | null;
+  };
 };
 
 export type Endpoint =
@@ -119,7 +143,11 @@ export type Endpoint =
   | '/leaderboard'
   | '/statistics'
   | '/statistics/history'
-  | '/statistics/scores';
+  | '/statistics/scores'
+  | '/party'
+  | '/party/join'
+  | '/party/member/:id'
+  | '/party/invite-code';
 
 //
 // * Storage types
@@ -252,6 +280,22 @@ const dev_user: User = {
   createdAt: '2021-10-10T10:00:00Z',
 };
 
+const devParty: Party = {
+  name: 'Golden Guests',
+  inviteCode: 'LOON-7K3Q',
+  // The dev user is host, so the host actions show too.
+  hostId: dev_user.id,
+  maxMembers: 6,
+  seasonEndsAt: new Date(Date.now() + 3 * 24 * 3_600_000).toISOString(),
+  seasonCount: 412,
+  members: [
+    { id: dev_user.id, username: 'John', seasonCount: 121 },
+    { id: 'a1b2c3d4e5f60718293a4b5c', username: 'Sam', seasonCount: 168 },
+    { id: 'b1b2c3d4e5f60718293a4b5c', username: 'Lien', seasonCount: 84 },
+    { id: 'c1b2c3d4e5f60718293a4b5c', username: 'Ruben', seasonCount: 39 },
+  ],
+};
+
 export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
   {
     '/status': { status: 'up', version: '1.0.0' },
@@ -302,6 +346,11 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
         { name: 'gold', count: 30 },
       ],
     },
+    '/party': { party: devParty },
+    '/party/join': { party: devParty },
+    // Shows leaving: removing yourself from the party.
+    '/party/member/:id': { party: null },
+    '/party/invite-code': { party: devParty },
   },
   {
     get: function (target, prop, receiver) {
