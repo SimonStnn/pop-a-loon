@@ -224,7 +224,8 @@ class BackendAPI {
     limit?: number,
     skip?: number,
     startDate?: Date | null,
-    endDate?: Date | null
+    endDate?: Date | null,
+    sort?: 'pops' | 'streak'
   ) {
     return await this.request<RemoteResponse['leaderboard']>(
       'GET',
@@ -234,6 +235,7 @@ class BackendAPI {
         skip,
         'start-date': startDate?.toISOString(),
         'end-date': endDate?.toISOString(),
+        sort,
       }
     );
   }

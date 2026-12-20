@@ -48,4 +48,13 @@ describe('BackendAPI', () => {
       code: 'ABCD-EFGH-JKLM-NPQR-STUV-WXYZ',
     });
   });
+
+  test('should pass sort=streak to leaderboard', async () => {
+    await remote.getLeaderboard(10, 0, null, null, 'streak');
+    const url = fetchMock.mock.calls[0][0] as string;
+    expect(url).toContain('/leaderboard');
+    expect(url).toContain('sort=streak');
+    expect(url).toContain('limit=10');
+    expect(url).toContain('skip=0');
+  });
 });

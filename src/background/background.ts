@@ -463,13 +463,22 @@ const updateBadgeColors = () => {
             message.type,
             message.spawnToken
           );
+          const currentUser = await storage.sync.get('user');
           storage.sync.set('user', {
-            ...(await storage.sync.get('user')),
+            ...currentUser,
             count: newCount.count,
+            ...(newCount.currentStreak !== undefined
+              ? { currentStreak: newCount.currentStreak }
+              : {}),
+            ...(newCount.longestStreak !== undefined
+              ? { longestStreak: newCount.longestStreak }
+              : {}),
           });
           const msg: Message = {
             action: 'updateCounter',
             balloonCount: newCount.count,
+            currentStreak: newCount.currentStreak,
+            longestStreak: newCount.longestStreak,
           };
           // Send message to popup if its open
           sendMessage(msg);
