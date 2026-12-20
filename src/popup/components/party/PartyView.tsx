@@ -11,6 +11,12 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import log from '@/managers/log';
 import CopyInviteButton from '@/popup/components/party/CopyInviteButton';
 import {
@@ -160,65 +166,80 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
         </p>
       </div>
 
-      <ul className="flex flex-col gap-2" aria-label="Members">
-        {party.members.map((member) => {
-          const isSelf = member.id === selfId;
-          return (
-            <li key={member.id} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="flex min-w-0 items-center gap-1">
-                  <span className={cn('truncate', isSelf && 'font-semibold')}>
-                    {isSelf ? 'You' : member.username}
+      <TooltipProvider>
+        <ul className="flex flex-col gap-2" aria-label="Members">
+          {party.members.map((member) => {
+            const isSelf = member.id === selfId;
+            return (
+              <li key={member.id} className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex min-w-0 items-center gap-1">
+                    <span className={cn('truncate', isSelf && 'font-semibold')}>
+                      {isSelf ? 'You' : member.username}
+                    </span>
+                    {member.id === party.hostId && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <span
+                            tabIndex={0}
+                            aria-label="Party host"
+                            className="shrink-0 rounded-sm text-muted-foreground"
+                          >
+                            <Crown size={12} />
+                          </span>
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-56 text-xs">
+                          Party host: can rename the party, remove members and
+                          make a new invite code.
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                   </span>
-                  {member.id === party.hostId && (
-                    <Crown
-                      size={12}
-                      className="shrink-0 text-muted-foreground"
-                      aria-label="Host"
-                    />
-                  )}
-                </span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  {member.seasonCount.toLocaleString('en-US')}
-                  {isHost && !isSelf && (
-                    <Confirm
-                      trigger={
-                        <Button
-                          variant="ghost"
-                          className="h-5 w-5 p-0"
-                          aria-label={`Remove ${member.username}`}
-                        >
-                          <X size={12} />
-                        </Button>
-                      }
-                      title={`Remove ${member.username}?`}
-                      description="Their pops this week stay with the party. They can only come back with an invite code."
-                      confirmLabel="Remove"
-                      destructive
-                      onConfirm={async () => {
-                        onParty(
-                          (await remote.removePartyMember(member.id)).party
-                        );
-                      }}
-                    />
-                  )}
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                <div
-                  className={cn(
-                    'h-full rounded-full',
-                    isSelf ? 'bg-primary' : 'bg-primary/50'
-                  )}
-                  style={{
-                    width: `${memberBarWidth(member, party.members)}%`,
-                  }}
-                />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    {member.seasonCount.toLocaleString('en-US')}
+                    {isHost && !isSelf && (
+                      <Confirm
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            className="h-5 w-5 p-0"
+                            aria-label={`Remove ${member.username}`}
+                          >
+                            <X size={12} />
+                          </Button>
+                        }
+                        title={`Remove ${member.username}?`}
+                        description="Their pops this week stay with the party. They can only come back with an invite code."
+                        confirmLabel="Remove"
+                        destructive
+                        onConfirm={async () => {
+                          onParty(
+                            (await remote.removePartyMember(member.id)).party
+                          );
+                        }}
+                      />
+                    )}
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                  <div
+                    className={cn(
+                      'h-full rounded-full',
+                      // An opacity modifier like bg-primary/50 does nothing:
+                      // the theme colors are plain CSS variables.
+                      'bg-primary',
+                      !isSelf && 'opacity-50'
+                    )}
+                    style={{
+                      width: `${memberBarWidth(member, party.members)}%`,
+                    }}
+                  />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </TooltipProvider>
 
       <div className="flex items-center justify-between border-t pt-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
