@@ -1,4 +1,4 @@
-import { Eye, Loader2 } from 'lucide-react';
+import { Eye, Loader2, MessageCircle } from 'lucide-react';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,8 @@ import {
 } from '@/popup/party';
 import remote from '@/remote';
 import type { Party } from '@/const';
+
+const DISCORD_URL = 'https://discord.gg/gw5zeYScfq';
 
 type NoPartyProps = {
   hasUsername: boolean;
@@ -101,9 +103,6 @@ export default ({ hasUsername, onParty }: NoPartyProps) => {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col items-center gap-1 py-2 text-center">
-        <span className="text-3xl" aria-hidden>
-          🎈🎈🎈
-        </span>
         <h2 className="text-base font-semibold">Pop together with friends</h2>
         <p className="text-balance text-xs text-muted-foreground">
           Create a party, share the code and pop as a team. Your party's pops
@@ -156,6 +155,20 @@ export default ({ hasUsername, onParty }: NoPartyProps) => {
           </Button>
         </>
       )}
+      <p className="flex items-center gap-1 text-xs text-muted-foreground">
+        <MessageCircle size={12} className="shrink-0" />
+        <span>
+          Looking for a party?{' '}
+          <a
+            href={DISCORD_URL}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="underline underline-offset-2 hover:text-primary"
+          >
+            Find one on our Discord
+          </a>
+        </span>
+      </p>
     </section>
   );
 };
