@@ -4,7 +4,6 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const path = require('path');
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 const { EnvironmentPlugin, SourceMapDevToolPlugin } = require('webpack');
-const glob = require('glob');
 
 function checkEnvVar(varName, defaultValue) {
   if (process.env[varName] === undefined) {
@@ -31,13 +30,9 @@ console.log(`Building for ${browser} in ${mode} mode`);
 console.log(`Version: ${process.env.npm_package_version}`);
 console.log(`Remote: ${process.env.REMOTE}`);
 
-const contentScripts = glob
-  .sync('./src/content/*.ts')
-  .reduce((acc, filePath) => {
-    const fileName = path.basename(filePath, path.extname(filePath));
-    acc[fileName] = './' + filePath;
-    return acc;
-  }, {});
+const contentScripts = {
+  'spawn-balloon': './src/content/spawn-balloon.ts',
+};
 
 const contentScriptFiles = Object.keys(contentScripts).map(
   (name) => `${name}.js`

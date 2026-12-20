@@ -10,14 +10,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function secondsToMilliseconds(seconds: number) {
-  return seconds * 1000;
-}
-
-export function minutesToMilliseconds(minutes: number) {
-  return secondsToMilliseconds(minutes * 60);
-}
-
 /** Check whether a date falls within a seasonal date range. */
 export function isInSeason(season: Season, date: Date = new Date()): boolean {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -34,6 +26,11 @@ export function isInSeason(season: Season, date: Date = new Date()): boolean {
   return start <= end
     ? current >= start && current <= end
     : current >= start || current <= end;
+}
+
+/** A fixed number, or a random number between `[min, max]`. */
+export function randomInRange(value: number | [number, number]): number {
+  return typeof value === 'number' ? value : random(value[0], value[1]);
 }
 
 export function random(max: number): number;

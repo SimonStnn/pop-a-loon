@@ -1,11 +1,11 @@
 import Default, { BalloonOptions } from '@/balloons/default';
 import { Peel, PopAnimation } from '@/pop-animations';
 import { getBalloonContainer } from '@/utils';
+import type { BalloonName } from '@/const';
 
 export default class Splitter extends Default {
   public static readonly spawn_chance: number = 0.1;
-  // @ts-ignore
-  public get name(): 'splitter' {
+  public get name(): BalloonName {
     return 'splitter';
   }
 

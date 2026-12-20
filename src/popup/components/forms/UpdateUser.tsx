@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, CheckIcon, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import browser from 'webextension-polyfill';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {

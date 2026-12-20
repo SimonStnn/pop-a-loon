@@ -11,12 +11,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { User } from '@/const';
 import storage from '@/managers/storage';
 import remote from '@/remote';
 
 export default () => {
-  const [user, setUser] = useState<User | null>(null);
   const [hasCode, setHasCode] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -30,7 +28,6 @@ export default () => {
         storage.local.get('pendingRecoveryCode'),
         storage.sync.get('recoveryCodeSaved'),
       ]);
-      setUser(storedUser);
       // Popups close when they lose focus. Keep the code visible until the
       // user confirms they saved it.
       setCode(pendingCode ?? null);
@@ -55,7 +52,6 @@ export default () => {
       const dismissed = { ...(await storage.sync.get('dismissedMessages')) };
       delete dismissed['recovery-code-pending'];
       await storage.sync.set('dismissedMessages', dismissed);
-      setUser(await remote.getSelf());
     } finally {
       setBusy(false);
     }

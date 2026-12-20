@@ -174,10 +174,6 @@ type IncrementCount = {
   spawnToken?: string;
 };
 
-type SpawnBalloonMessage = {
-  action: 'spawnBalloon';
-};
-
 type SetLogLevelMessage = {
   action: 'setLogLevel';
   level: LogLevelNumbers;
@@ -228,7 +224,6 @@ export type DebugInfoResponse = {
 export type Message =
   | UpdateCounterMessage
   | IncrementCount
-  | SpawnBalloonMessage
   | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
@@ -331,7 +326,8 @@ export const BalloonContainerId = 'balloon-container';
 export type BalloonInstance = InstanceType<
   (typeof Balloons)[keyof typeof Balloons]
 >;
-export type BalloonName = BalloonInstance['name'];
+/** Each balloon's `name` is its exported class name in lower case. */
+export type BalloonName = Lowercase<keyof typeof Balloons>;
 
 export type hexColor = string;
 

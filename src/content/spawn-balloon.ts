@@ -4,7 +4,6 @@ import storage from '@/managers/storage';
 import { getBalloonClass } from '@/resolve-balloon';
 import {
   getBalloonContainer,
-  importStylesheet,
   isFullScreenVideoPlaying,
   sendMessage,
   weightedRandom,
@@ -36,7 +35,7 @@ import type { SpawnTokenMessageResponse } from '@/const';
   log.time('debug', 'Balloon spawn time');
 
   // Add the balloon container to the document
-  const _ = getBalloonContainer();
+  getBalloonContainer();
 
   let Balloon: ReturnType<typeof getBalloonClass>;
 

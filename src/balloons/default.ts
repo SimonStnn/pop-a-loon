@@ -6,7 +6,7 @@ import Balloon, {
 import { BalloonName } from '@/const';
 import storage from '@/managers/storage';
 import { FlyAway, PopAnimation, RubberTear } from '@/pop-animations';
-import { joinPaths, random } from '@/utils';
+import { joinPaths, random, randomInRange } from '@/utils';
 
 export type BuildProps = {
   size: number;
@@ -78,7 +78,7 @@ export const basePopOptions: PopOptions = {
 export default class Default extends Balloon {
   public static readonly spawn_chance: number = 0.65;
 
-  public get name(): 'default' {
+  public get name(): BalloonName {
     return 'default';
   }
 
@@ -138,10 +138,7 @@ export default class Default extends Balloon {
   }
 
   protected set size(size: number | [number, number]) {
-    if (typeof size !== 'number') {
-      size = random(size[0], size[1]);
-    }
-    this.element.style.width = size + 'px';
+    this.element.style.width = randomInRange(size) + 'px';
     this.element.style.height = this.element.style.width;
   }
 
@@ -198,18 +195,9 @@ export default class Default extends Balloon {
     });
 
     const positionX = random(5, 95);
-    const size =
-      typeof this.options.size === 'number'
-        ? this.options.size
-        : random(this.options.size[0], this.options.size[1]);
-    const riseDuration =
-      typeof this.options.riseDuration === 'number'
-        ? this.options.riseDuration
-        : random(this.options.riseDuration[0], this.options.riseDuration[1]);
-    const waveDuration =
-      typeof this.options.swingDuration === 'number'
-        ? this.options.swingDuration
-        : random(this.options.swingDuration[0], this.options.swingDuration[1]);
+    const size = randomInRange(this.options.size);
+    const riseDuration = randomInRange(this.options.riseDuration);
+    const waveDuration = randomInRange(this.options.swingDuration);
 
     // Load the pop sound
     this.popSound.src = this.popSoundUrl;
