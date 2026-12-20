@@ -42,6 +42,8 @@ export type User = {
   email?: string;
   hasRecoveryCode?: boolean;
   count: number;
+  currentStreak?: number;
+  longestStreak?: number;
   updatedAt: string;
   createdAt: string;
 };
@@ -72,6 +74,8 @@ export type RemoteResponse = {
   count: {
     id: string;
     count: number;
+    currentStreak?: number;
+    longestStreak?: number;
     updatedAt: string;
   };
   status: {
@@ -166,6 +170,8 @@ export type LocalStorageKey = keyof LocalStorageStructure;
 type UpdateCounterMessage = {
   action: 'updateCounter';
   balloonCount: number;
+  currentStreak?: number;
+  longestStreak?: number;
 };
 
 type IncrementCount = {
@@ -253,6 +259,8 @@ const dev_user: User = {
   username: 'John',
   email: '',
   count: 0,
+  currentStreak: 7,
+  longestStreak: 14,
   updatedAt: '2021-10-10T10:00:00Z',
   createdAt: '2021-10-10T10:00:00Z',
 };
@@ -287,6 +295,8 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
         ...dev_user,
         username: `User_${i}`,
         count: (10 - i) * 10,
+        currentStreak: Math.max(1, 20 - i * 2),
+        longestStreak: Math.max(1, 24 - i * 2),
       })),
     },
     '/statistics': { totalPopped: 100 },
@@ -311,9 +321,16 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
   {
     get: function (target, prop, receiver) {
       if (prop === '/user/count/increment') {
+        dev_user.currentStreak = Math.max(1, dev_user.currentStreak ?? 0);
+        dev_user.longestStreak = Math.max(
+          dev_user.longestStreak ?? 0,
+          dev_user.currentStreak
+        );
         return {
           id: dev_user.id,
           count: ++dev_user.count,
+          currentStreak: dev_user.currentStreak,
+          longestStreak: dev_user.longestStreak,
           updatedAt: new Date().toISOString(),
         };
       }

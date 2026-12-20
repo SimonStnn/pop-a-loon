@@ -1,5 +1,5 @@
 import { type ClassValue } from 'clsx';
-import { Medal, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Medal, ChevronLeft, ChevronRight, Flame } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import ChallengeLink from '@/components/ChallengeLink';
@@ -31,6 +31,7 @@ const maxPages = 10;
 enum LeaderboardType {
   OVERALL = 'All time',
   MONTHLY = 'Monthly',
+  STREAKS = 'Streaks',
 }
 
 const TextSkeleton = ({ className }: { className: ClassValue }) => {
@@ -43,6 +44,9 @@ export default () => {
   const [isLoading, setIsLoading] = useState(true);
   const [startDate, setStartDate] = useState<Date | null>(null);
   const [endDate, setEndDate] = useState<Date | null>(null);
+  const [mode, setMode] = useState<keyof typeof LeaderboardType>('OVERALL');
+
+  const isStreaks = mode === 'STREAKS';
 
   useEffect(() => {
     const fetchData = async () => {
@@ -50,15 +54,16 @@ export default () => {
       const result = await remote.getLeaderboard(
         limit,
         (page - 1) * limit,
-        startDate,
-        endDate
+        isStreaks ? null : startDate,
+        isStreaks ? null : endDate,
+        isStreaks ? 'streak' : undefined
       );
       setData(result);
       setIsLoading(false);
     };
 
     fetchData();
-  }, [page, startDate, endDate]);
+  }, [page, startDate, endDate, isStreaks]);
 
   const loadingBody = new Array(limit).fill(0).map((item, index) => (
     <TableRow key={index} className="">
@@ -79,7 +84,7 @@ export default () => {
       return <TextSkeleton className="w-16" />;
     }
 
-    if (data.rank === null && data.user.username === undefined) {
+    if (data.rank === null && data.user?.username === undefined) {
       return (
         <p className="text-balance">
           Set your username in{' '}
@@ -89,6 +94,10 @@ export default () => {
           to view your position on the leaderboard.
         </p>
       );
+    }
+
+    if (isStreaks && data.rank === null) {
+      return <p>Pop a balloon today to start a streak!</p>;
     }
 
     return <p>You are #{data.rank}!</p>;
@@ -113,7 +122,7 @@ export default () => {
           </Tooltip>
           <span className="flex flex-grow flex-col items-center">
             <Caption />
-            {!isLoading && data.rank && (
+            {!isLoading && !isStreaks && data.rank && (
               <ChallengeLink rank={data.rank} monthly={startDate !== null} />
             )}
           </span>
@@ -159,6 +168,8 @@ export default () => {
   };
 
   const onTabsValueChange = async (value: keyof typeof LeaderboardType) => {
+    setMode(value);
+    setPage(1);
     switch (LeaderboardType[value]) {
       case LeaderboardType.OVERALL:
         setStartDate(null);
@@ -170,6 +181,11 @@ export default () => {
             Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)
           )
         );
+        setEndDate(null);
+        break;
+      case LeaderboardType.STREAKS:
+        setStartDate(null);
+        setEndDate(null);
         break;
     }
   };
@@ -199,22 +215,46 @@ export default () => {
           <TableRow>
             <TableHead className="h-8 px-2 text-right">#</TableHead>
             <TableHead className="h-8 w-full px-2">Name</TableHead>
-            <TableHead className="h-8 px-2 text-right">Pops</TableHead>
+            <TableHead className="h-8 px-2 text-right">
+              {isStreaks ? 'Streak' : 'Pops'}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {isLoading
-            ? loadingBody
-            : data.topUsers &&
-              data.topUsers.map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell className="p-2 text-right">
-                    {(page - 1) * 10 + index + 1}
-                  </TableCell>
-                  <TableCell className="w-full p-2">{item.username}</TableCell>
-                  <TableCell className="p-2 text-right">{item.count}</TableCell>
-                </TableRow>
-              ))}
+          {isLoading ? (
+            loadingBody
+          ) : data.topUsers && data.topUsers.length > 0 ? (
+            data.topUsers.map((item, index) => (
+              <TableRow key={index}>
+                <TableCell className="p-2 text-right">
+                  {(page - 1) * 10 + index + 1}
+                </TableCell>
+                <TableCell className="w-full p-2">{item.username}</TableCell>
+                <TableCell className="p-2 text-right">
+                  {isStreaks ? (
+                    <span className="inline-flex items-center justify-end gap-1 font-medium">
+                      <Flame
+                        className="size-3.5 fill-orange-500/20 text-orange-600"
+                        aria-hidden="true"
+                      />
+                      {item.currentStreak ?? 0}
+                    </span>
+                  ) : (
+                    item.count
+                  )}
+                </TableCell>
+              </TableRow>
+            ))
+          ) : isStreaks ? (
+            <TableRow>
+              <TableCell
+                colSpan={3}
+                className="p-4 text-center text-sm text-muted-foreground"
+              >
+                No active streaks yet.
+              </TableCell>
+            </TableRow>
+          ) : null}
         </TableBody>
       </Table>
     </>
