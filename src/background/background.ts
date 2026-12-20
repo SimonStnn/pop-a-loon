@@ -1,6 +1,7 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
 import { evaluateSpawnGate } from './spawn-policy';
+import { isValidBalloonName } from '@/balloon-names';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -14,7 +15,6 @@ import {
 import log, { type LogLevelNames } from '@/managers/log';
 import storage from '@/managers/storage';
 import remote, { AuthenticationError } from '@/remote';
-import { isValidBalloonName } from '@/resolve-balloon';
 import {
   getBrowser,
   isRunningInBackground,

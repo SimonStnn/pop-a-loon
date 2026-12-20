@@ -61,6 +61,7 @@ module.exports = {
   },
   output: {
     filename: '[name].js',
+    chunkFilename: '[name].js',
     path: path.resolve(__dirname, 'dist'),
   },
   resolve: {
@@ -119,4 +120,11 @@ module.exports = {
     }),
   ],
   devtool: false, // Source maps are configured above
+  optimization: {
+    splitChunks: {
+      // Keep a lazy page's libraries in that page's own file (statistics.js)
+      // instead of a separate file with a numeric name.
+      cacheGroups: { defaultVendors: false },
+    },
+  },
 };
