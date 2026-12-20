@@ -29,10 +29,13 @@ import remote from '@/remote';
 const formSchema = z.object({
   username: z
     .string({
-      error: 'Username is required',
+      // In Zod 4 a schema-level message also replaces the messages of its
+      // checks, so only use it when the value is missing.
+      error: (issue) =>
+        issue.input === undefined ? 'Username is required' : undefined,
     })
-    .min(4)
-    .max(20)
+    .min(4, 'Username must be at least 4 characters')
+    .max(20, 'Username can be at most 20 characters')
     .refine((value) => /^[a-zA-Z0-9_]+$/.test(value), {
       message: 'Username can only contain letters, numbers, and underscores',
     }),
