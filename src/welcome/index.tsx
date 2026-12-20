@@ -120,13 +120,11 @@ const Welcome = () => {
               Welcome to Pop-a-loon
             </h1>
             {/* The one thing to understand: the largest text on the page. */}
-            <p className="grid gap-1 text-3xl font-bold leading-snug">
-              <span className="text-balance">
-                Balloons float up while you browse.
-              </span>
-              <span className="text-balance text-primary">
-                Pop them before they fly away!
-              </span>
+            <p className="text-balance text-3xl font-bold leading-snug">
+              Every now and then, a balloon floats up while you browse.
+            </p>
+            <p className="text-balance text-lg text-muted-foreground">
+              Spot one? Click it to pop it.
             </p>
           </div>
           <Button size="lg" onClick={ready}>
