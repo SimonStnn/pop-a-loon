@@ -1,6 +1,13 @@
 import fetchMock from 'jest-fetch-mock';
 import Balloon from '@/balloon';
-import { Bubble, Christmas, Confetti, Default, Splitter } from '@/balloons';
+import {
+  Bubble,
+  Christmas,
+  Confetti,
+  Default,
+  Firework,
+  Splitter,
+} from '@/balloons';
 import {
   BUBBLE_SHAPE,
   Dots,
@@ -99,6 +106,7 @@ describe('Pop animations', () => {
     test.each([
       ['confetti', () => new Confetti()],
       ['christmas', () => new Christmas()],
+      ['firework', () => new Firework()],
     ])('the %s balloon never flies away', (_, create) => {
       const balloon = create();
 
