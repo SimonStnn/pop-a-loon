@@ -1,0 +1,67 @@
+name: Publish to Firefox Add-ons
+
+# Submits the Firefox zip of a GitHub release to addons.mozilla.org (listed channel),
+# together with a source archive, which AMO asks for because the code is bundled.
+# Runs after "Build and Release" succeeds, or by hand for a given tag.
+# The job waits for approval in the `firefox-add-ons` environment.
+on:
+  workflow_run:
+    workflows: [Build and Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v1.25.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firefox-add-ons
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    environment: firefox-add-ons
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.event.workflow_run.head_sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 21
+
+      - name: Get the release tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: echo "TAG=${INPUT_TAG:-v$(node -p "require('./package.json').version")}" >> "$GITHUB_ENV"
+
+      - name: Download the Firefox zip from the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$TAG" --pattern pop-a-loon-firefox.zip --dir "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/extension"
+          unzip -q "$RUNNER_TEMP/pop-a-loon-firefox.zip" -d "$RUNNER_TEMP/extension"
+
+      # Same archive as `npm run zip:source`.
+      - name: Archive the source code
+        run: git archive --format zip --output "$RUNNER_TEMP/source.zip" HEAD
+
+      - name: Submit to AMO
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          npx --yes web-ext@8 sign \
+            --channel listed \
+            --source-dir "$RUNNER_TEMP/extension" \
+            --upload-source-code "$RUNNER_TEMP/source.zip" \
+            --artifacts-dir "$RUNNER_TEMP/web-ext-artifacts" \
+            --approval-timeout 0
