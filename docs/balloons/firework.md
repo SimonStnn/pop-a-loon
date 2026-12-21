@@ -7,7 +7,7 @@ The Firework Balloon can spawn from December 30 through January 15, inclusive, u
 ## Assets
 
 - Firework balloon SVG: `resources/balloons/firework/firework.svg`
-- Pop sound: `resources/balloons/firework/firework pop v1.mp3`
+- Pop sound: `resources/balloons/firework/firework pop v2.mp3`
 - Sparkle and explosion styles: `resources/balloons/firework/firework.css`
 
 The spawn weight, season dates, sway options and particle counts are defined in `src/balloons/firework.ts`.

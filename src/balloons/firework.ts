@@ -51,7 +51,7 @@ export default class Firework extends Default {
     return {
       ...super.options,
       imageUrl: 'firework.svg',
-      popSoundUrl: 'firework pop v1.mp3',
+      popSoundUrl: 'firework pop v2.mp3',
       size: [55, 80],
       riseDuration: [6500, 9500],
       swingDuration: [3, 4],

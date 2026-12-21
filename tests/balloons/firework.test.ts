@@ -47,7 +47,7 @@ describe('Firework Balloon', () => {
 
   test('uses its firework artwork and its own pop sound', () => {
     expect(balloon.balloonImageUrl).toContain('/firework/firework.svg');
-    expect(balloon.popSoundUrl).toContain('/firework/firework pop v1.mp3');
+    expect(balloon.popSoundUrl).toContain('/firework/firework pop v2.mp3');
   });
 
   test('only sways a little', () => {
