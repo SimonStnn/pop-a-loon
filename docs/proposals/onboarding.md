@@ -37,7 +37,7 @@ die ook telt.
      Negeren kost niets;
    - **Parties**: één regel met een verwijzing naar het tabblad Party in de
      popup.
-6. **Tweede ballon.** Die komt binnen 20–90 seconden op een gewone website,
+6. **Tweede ballon.** Die komt binnen 30–90 seconden op een gewone website,
    zodat de gebruiker niet blijft denken "en nu?".
 
 Taal: Engels, zoals de rest van de extensie.
@@ -108,7 +108,7 @@ een nieuw schema:
 | Pops van de gebruiker | Ballon verschijnt         | Tijd om te poppen |
 | --------------------- | ------------------------- | ----------------- |
 | 0 (onboarding)        | meteen                    | 5 minuten         |
-| 1 (tweede ballon)     | na 20–90 s                | 30 s, zoals nu    |
+| 1 (tweede ballon)     | na 30–90 s                | 30 s, zoals nu    |
 | 2 of meer             | na 1 s – 10 min, zoals nu | 30 s, zoals nu    |
 
 - **Moeilijk te misbruiken.** Elke regel geldt één keer per account, want het
@@ -149,8 +149,11 @@ Oplossing: `schema.index({ user: 1, type: 1 })`. Die past bij de `$match` en de
 
 ## 7. Open punten
 
-- De getallen (5 min om te poppen, 20–90 s voor de tweede ballon) zijn
+- De getallen (5 min om te poppen, 30–90 s voor de tweede ballon) zijn
   schattingen, niet getest.
+- De tweede ballon komt niet vóór 30 s: Chrome-alarmen gaan nooit eerder af. Een
+  kortere wachttijd zou het alarm later laten afgaan dan `spawnAt` en zo een
+  deel van de 30 s om te poppen opeten.
 
 ### Waarom 5 minuten en niet 30
 
