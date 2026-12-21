@@ -36,6 +36,7 @@
   - [Confetti balloon](#confetti-balloon)
   - [Disco balloon](#disco-balloon)
   - [Christmas balloon](./balloons/christmas.md)
+  - [Firework balloon](./balloons/firework.md)
 
 <!-- markdownlint-enable link-fragments -->
 
@@ -288,6 +289,7 @@ title Balloon spawn chances
    "Ghost": 0.10
    "Disco": 0.01
    "Christmas": 0.3
+   "Firework": 0.3
 ```
 
 ## Inheritance Tree
@@ -301,6 +303,7 @@ Default --|> Balloon
 Confetti --|> Default
 Disco --|> Default
 Christmas --|> Default
+Firework --|> Default
 Fast --|> Default
 Gold --|> Default
 Ghost --|> Default

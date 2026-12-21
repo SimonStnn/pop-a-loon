@@ -15,6 +15,7 @@ const balloonNames: Record<BalloonName, true> = {
   ghost: true,
   disco: true,
   bubble: true,
+  firework: true,
 };
 
 export function isValidBalloonName(name: unknown): name is BalloonName {

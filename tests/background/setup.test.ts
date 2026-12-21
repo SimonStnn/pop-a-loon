@@ -32,6 +32,12 @@ jest.mock('webextension-polyfill', () => ({
       onInstalled: event(),
       reload: jest.fn(),
     },
+    tabs: {
+      onRemoved: event(),
+      create: jest.fn(),
+      get: jest.fn(),
+      query: jest.fn(async () => []),
+    },
     action: {
       setBadgeText: jest.fn(),
       setBadgeBackgroundColor: jest.fn(),
@@ -48,7 +54,6 @@ jest.mock('webextension-polyfill', () => ({
     },
     storage: { sync: area, local: area },
     idle: { queryState: jest.fn(async () => 'active') },
-    tabs: { query: jest.fn(async () => []) },
     windows: { getAll: jest.fn(async () => browserWindows) },
     scripting: { executeScript },
   },

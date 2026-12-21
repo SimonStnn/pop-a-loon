@@ -6,6 +6,7 @@ import {
   AlarmName,
   DEV_NOREMOTE,
   Message,
+  Onboarding,
   SpawnBalloonNowResponse,
   SpawnSchedule,
   SpawnTokenMessageResponse,
@@ -63,6 +64,8 @@ const updateBadgeColors = () => {
   const spawnTokenRetryBaseMs = 1000;
   const spawnTokenRetryAlarmMs = 30 * 1000;
   const setupFallbackMs = 2 * 60 * 1000;
+  // After this, a welcome page left open no longer holds balloons back.
+  const onboardingMaxMs = 60 * 60 * 1000;
   let lastSpawn: number;
   let spawnTimeout: number | null = null;
   // One-time token handed to the content script injected into a tab. Scoped by
@@ -245,6 +248,67 @@ const updateBadgeColors = () => {
     }
   };
 
+  const endOnboarding = async () => {
+    await storage.local.remove('onboarding');
+  };
+
+  /**
+   * The running onboarding, if any. A welcome page that was closed while the
+   * background was asleep, or that has been open too long, ends it, so a stale
+   * flag can never hold balloons back for good.
+   */
+  const getOnboarding = async (): Promise<Onboarding | undefined> => {
+    const onboarding = await storage.local.get('onboarding');
+    if (!onboarding) return undefined;
+
+    let stale = Date.now() - onboarding.startedAt > onboardingMaxMs;
+    if (!stale && onboarding.tabId !== undefined) {
+      try {
+        await browser.tabs.get(onboarding.tabId);
+      } catch {
+        stale = true;
+      }
+    }
+    if (!stale) return onboarding;
+
+    log.debug('Ending stale onboarding');
+    await endOnboarding();
+    return undefined;
+  };
+
+  /** Open the welcome page once, right after a new install. */
+  const startOnboarding = async () => {
+    await storage.local.set('onboarding', {
+      ready: false,
+      startedAt: Date.now(),
+    });
+    try {
+      const tab = await browser.tabs.create({
+        url: browser.runtime.getURL('welcome.html'),
+      });
+      const onboarding = await storage.local.get('onboarding');
+      if (onboarding) {
+        await storage.local.set('onboarding', { ...onboarding, tabId: tab.id });
+      }
+    } catch (e) {
+      log.softerror('Could not open the welcome page', e);
+      await endOnboarding();
+    }
+  };
+
+  /**
+   * The welcome page closed before its balloon was popped. Let the balloon
+   * spawn while browsing instead.
+   */
+  const onWelcomeTabClosed = async () => {
+    await endOnboarding();
+    const schedule = await getSchedule();
+    if (schedule?.spawned) {
+      await storage.local.set('spawnSchedule', { ...schedule, spawned: false });
+    }
+    await scheduleNext();
+  };
+
   const spawnBalloon = async (
     schedule: SpawnSchedule,
     force = false
@@ -267,6 +331,35 @@ const updateBadgeColors = () => {
       log.groupEnd('debug');
       return { ok: false, reason: 'skipped' };
     };
+
+    // While the welcome page runs, hold the balloon until the user is ready,
+    // then send it to the welcome tab instead of a random one.
+    const onboarding = force ? undefined : await getOnboarding();
+    if (onboarding) {
+      if (!onboarding.ready || onboarding.tabId === undefined) {
+        return skipSpawnMessage('Waiting for the welcome page', 'debug');
+      }
+      if (now >= schedule.expiresAt) {
+        return skipSpawnMessage('spawn token already expired');
+      }
+      pendingSpawnToken = schedule.spawnToken
+        ? {
+            spawnToken: schedule.spawnToken,
+            balloonType: schedule.balloonType,
+            tabId: onboarding.tabId,
+          }
+        : null;
+      schedule.spawned = true;
+      await storage.local.set('spawnSchedule', schedule);
+      lastSpawn = now;
+      // Extension pages do not accept injected scripts, so the welcome page
+      // loads the spawn script itself.
+      await sendMessage({ action: 'onboardingSpawn' });
+      log.info(' - Sent the balloon to the welcome page', onboarding.tabId);
+      log.timeEnd('debug', 'Spawn Time');
+      log.groupEnd('debug');
+      return { ok: true };
+    }
 
     const gate = evaluateSpawnGate({
       force,
@@ -520,6 +613,9 @@ const updateBadgeColors = () => {
           // Call the listener again to update the badge number
           messageListener(msg, sender, sendResponse);
 
+          // The first pop ends the onboarding: later balloons spawn while
+          // browsing.
+          await endOnboarding();
           // The token was consumed server-side; schedule the next balloon.
           await clearSchedule();
           await scheduleNext();
@@ -534,6 +630,28 @@ const updateBadgeColors = () => {
       case 'setLogLevel':
         log.setLevel(message.level);
         break;
+      case 'onboardingReady': {
+        const tabId = sender.tab?.id;
+        if (tabId === undefined) return undefined;
+        // Opening the welcome page by hand starts an onboarding as well.
+        const onboarding = await getOnboarding();
+        await storage.local.set('onboarding', {
+          startedAt: onboarding?.startedAt ?? Date.now(),
+          ready: true,
+          tabId,
+        });
+        // Another try after the balloon floated away: send the same balloon
+        // again while its token is still valid.
+        const schedule = await getSchedule();
+        if (schedule?.spawned) {
+          await storage.local.set('spawnSchedule', {
+            ...schedule,
+            spawned: false,
+          });
+        }
+        await scheduleNext();
+        return undefined;
+      }
       case 'getSpawnToken': {
         // Only the content script injected into the spawn tab may take the
         // one-time token, and only once. Page scripts have no extension API.
@@ -605,7 +723,15 @@ const updateBadgeColors = () => {
     }
   });
 
+  browser.tabs.onRemoved.addListener(async (tabId) => {
+    const onboarding = await storage.local.get('onboarding');
+    if (onboarding?.tabId === tabId) await onWelcomeTabClosed();
+  });
+
   browser.runtime.onStartup.addListener(backgroundScript);
   browser.runtime.onInstalled.addListener(backgroundScript);
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
+    if (reason === 'install') await startOnboarding();
+  });
   setTimeout(backgroundScript, 500);
 })();

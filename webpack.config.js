@@ -57,12 +57,20 @@ module.exports = {
   entry: {
     background: './src/background/background.ts',
     popup: './src/popup/index.tsx',
+    welcome: './src/welcome/index.tsx',
     ...contentScripts,
   },
   output: {
     filename: '[name].js',
     chunkFilename: '[name].js',
     path: path.resolve(__dirname, 'dist'),
+  },
+  optimization: {
+    splitChunks: {
+      // The popup and the welcome page share React and the UI code. The
+      // background and content scripts must stay single files.
+      chunks: (chunk) => ['popup', 'welcome'].includes(chunk.name),
+    },
   },
   resolve: {
     extensions: ['.tsx', '.ts', '.js'],
@@ -93,6 +101,11 @@ module.exports = {
       template: './src/popup/index.html', // Specify the path to your HTML template
       filename: './popup.html', // Specify the output filename
       chunks: ['popup'], // Other entries run outside the popup
+    }),
+    new HtmlWebpackPlugin({
+      template: './src/welcome/index.html',
+      filename: './welcome.html',
+      chunks: ['welcome'],
     }),
     new CopyWebpackPlugin({
       patterns: [
