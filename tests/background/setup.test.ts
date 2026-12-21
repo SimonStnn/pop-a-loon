@@ -19,6 +19,7 @@ jest.mock('webextension-polyfill', () => ({
       onInstalled: event(),
       reload: jest.fn(),
     },
+    tabs: { onRemoved: event(), create: jest.fn(), get: jest.fn() },
     action: {
       setBadgeText: jest.fn(),
       setBadgeBackgroundColor: jest.fn(),
