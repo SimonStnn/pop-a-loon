@@ -7,3 +7,4 @@ export { default as Fast } from './fast';
 export { default as Ghost } from './ghost';
 export { default as Disco } from './disco';
 export { default as Bubble } from './bubble';
+export { default as Firework } from './firework';
