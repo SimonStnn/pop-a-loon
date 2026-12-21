@@ -1,4 +1,5 @@
 import * as balloons from '@/balloons';
+import { SpawnResultKey, type SpawnTokenMessageResponse } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { getBalloonClass } from '@/resolve-balloon';
@@ -10,13 +11,12 @@ import {
   weightedRandom,
 } from '@/utils';
 import { isInSeason } from '@/utils';
-import type { SpawnTokenMessageResponse } from '@/const';
 
 /**
  * The result tells the background what happened: 'spawned', or why not. The
  * checks run before the token is taken, so a skipped tab leaves it for another.
  */
-(async (): Promise<string> => {
+const spawn = async (): Promise<string> => {
   // Prevent running in popup
   if (document.body.id === 'pop-a-loon') return 'popup';
 
@@ -91,4 +91,9 @@ import type { SpawnTokenMessageResponse } from '@/const';
   log.timeEnd('debug', 'Balloon spawn time');
   log.groupEnd('debug');
   return 'spawned';
-})();
+};
+
+// The background reads this right after injecting the script (see
+// `injectSpawnScript`). Content scripts run in an isolated world, so the page
+// cannot see or change it.
+(globalThis as Record<string, unknown>)[SpawnResultKey] = spawn();

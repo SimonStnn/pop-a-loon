@@ -10,11 +10,28 @@ type MockWindow = {
 const browserWindows: MockWindow[] = [];
 /** What `document.visibilityState` is in each tab. */
 const tabVisibility: Record<number, string> = {};
+/** What the content script reports in each tab (default 'spawned'). */
+const scriptResult: Record<number, string> = {};
+/** Tabs where the content script ran and its result is not read yet. */
+const ranScript = new Set<number>();
+// Like the browser: the injected file's own result is undefined (webpack wraps
+// the bundle). The background reads the result with the call that follows.
 const executeScript = jest.fn(
-  async (details: { target: { tabId: number }; func?: unknown }) =>
-    details.func
-      ? [{ result: tabVisibility[details.target.tabId] ?? 'visible' }]
-      : [{ result: 'spawned' }]
+  async (details: {
+    target: { tabId: number };
+    func?: unknown;
+    files?: string[];
+  }) => {
+    const tabId = details.target.tabId;
+    if (details.files) {
+      ranScript.add(tabId);
+      return [{ result: undefined }];
+    }
+    if (ranScript.delete(tabId)) {
+      return [{ result: scriptResult[tabId] ?? 'spawned' }];
+    }
+    return [{ result: tabVisibility[tabId] ?? 'visible' }];
+  }
 );
 const area = {
   get: jest.fn(async (key: string) => ({ [key]: stored[key] })),
@@ -140,6 +157,8 @@ describe('scheduled spawn', () => {
     alarms.clear();
     browserWindows.length = 0;
     for (const key of Object.keys(tabVisibility)) delete tabVisibility[+key];
+    for (const key of Object.keys(scriptResult)) delete scriptResult[+key];
+    ranScript.clear();
     executeScript.mockClear();
     area.set.mockImplementation(
       async (items: object) => void Object.assign(stored, items)
@@ -198,5 +217,27 @@ describe('scheduled spawn', () => {
       .filter(([details]) => !details.func)
       .map(([details]) => details.target.tabId);
     expect(spawnedIn).toEqual([2]);
+  });
+
+  test('spawns only once with two visible windows', async () => {
+    browserWindows.push(
+      { state: 'normal', tabs: [{ id: 1, active: true }] },
+      { state: 'normal', tabs: [{ id: 2, active: true }] }
+    );
+    await startBackground();
+    expect(spawnScriptRuns()).toBe(1);
+    expect(stored.spawnSchedule).toMatchObject({ spawned: true });
+  });
+
+  test('tries another tab when the script could not show the balloon', async () => {
+    browserWindows.push(
+      { state: 'normal', tabs: [{ id: 1, active: true }] },
+      { state: 'normal', tabs: [{ id: 2, active: true }] }
+    );
+    scriptResult[1] = 'full-screen video';
+    scriptResult[2] = 'full-screen video';
+    await startBackground();
+    expect(spawnScriptRuns()).toBe(2);
+    expect(stored.spawnSchedule).toMatchObject({ spawned: false });
   });
 });

@@ -8,6 +8,7 @@ import {
   Message,
   Onboarding,
   SpawnBalloonNowResponse,
+  SpawnResultKey,
   SpawnSchedule,
   SpawnTokenMessageResponse,
   User,
@@ -234,13 +235,29 @@ const updateBadgeColors = () => {
     try {
       const [visibility] = await browser.scripting.executeScript({
         target: { tabId },
-        func: () => document.visibilityState,
+        // Also clear an earlier spawn's result, so a script that fails to
+        // start can't be mistaken for a spawn.
+        func: (key: string) => {
+          delete (globalThis as Record<string, unknown>)[key];
+          return document.visibilityState;
+        },
+        args: [SpawnResultKey],
       });
       if (visibility?.result !== 'visible') return 'page hidden';
 
-      const [spawn] = await browser.scripting.executeScript({
+      await browser.scripting.executeScript({
         files: ['spawn-balloon.js'],
         target: { tabId },
+      });
+      // The file's own result is always undefined (webpack wraps the bundle),
+      // so read the result the script left behind. A promise is awaited.
+      const [spawn] = await browser.scripting.executeScript({
+        target: { tabId },
+        func: (key: string) =>
+          Promise.resolve((globalThis as Record<string, unknown>)[key]).catch(
+            (e) => `error (${e})`
+          ),
+        args: [SpawnResultKey],
       });
       return typeof spawn?.result === 'string' ? spawn.result : 'no result';
     } catch (e) {

@@ -396,6 +396,13 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
 
 export const BalloonContainerId = 'balloon-container';
 
+/**
+ * Where the content script leaves its spawn result: 'spawned', or why not.
+ * `executeScript` cannot return it directly because webpack wraps the bundle
+ * in a function, which makes the script's own last value `undefined`.
+ */
+export const SpawnResultKey = 'popALoonSpawnResult';
+
 export type BalloonInstance = InstanceType<
   (typeof Balloons)[keyof typeof Balloons]
 >;
