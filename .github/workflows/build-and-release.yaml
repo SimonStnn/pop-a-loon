@@ -51,3 +51,121 @@ jobs:
         run: |
           gh release create "v${{ env.VERSION }}" ./build/*.zip \
             --target "$GITHUB_SHA" --generate-notes --latest
+
+      - name: Keep the zips for the store jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-zips
+          path: build/pop-a-loon-*.zip
+          retention-days: 30
+
+  # The store jobs run in parallel once the release exists. Each waits for approval
+  # in its environment. When one fails, "Re-run failed jobs" repeats only that one.
+
+  chrome-web-store:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    concurrency:
+      group: chrome-web-store
+    permissions:
+      id-token: write # for Workload Identity Federation
+    env:
+      API: https://chromewebstore.googleapis.com
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension-zips
+
+      - name: Set the item path
+        env:
+          PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          ITEM_ID: ${{ secrets.CWS_ITEM_ID }}
+        run: echo "ITEM_PATH=publishers/$PUBLISHER_ID/items/$ITEM_ID" >> "$GITHUB_ENV"
+
+      # Set either GCP_WIF_PROVIDER (recommended) or GCP_SA_KEY in the environment.
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Upload the zip
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          response=$(curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -T pop-a-loon-chrome.zip \
+            "$API/upload/v2/$ITEM_PATH:upload")
+          echo "$response"
+          state=$(jq -r '.uploadState' <<< "$response")
+
+          # Large uploads finish in the background.
+          for _ in $(seq 30); do
+            [ "$state" = "IN_PROGRESS" ] || break
+            sleep 10
+            state=$(curl -sS --fail-with-body \
+              -H "Authorization: Bearer $TOKEN" \
+              "$API/v2/$ITEM_PATH:fetchStatus" | jq -r '.lastAsyncUploadState')
+            echo "Upload state: $state"
+          done
+
+          if [ "$state" != "SUCCEEDED" ]; then
+            echo "::error::Upload did not succeed (state: $state)"
+            exit 1
+          fi
+
+      - name: Submit for review
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"publishType": "DEFAULT_PUBLISH"}' \
+            "$API/v2/$ITEM_PATH:publish"
+
+  firefox-add-ons:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: firefox-add-ons
+    concurrency:
+      group: firefox-add-ons
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 21
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension-zips
+          path: ${{ runner.temp }}
+
+      - name: Unpack the Firefox zip
+        run: |
+          mkdir "$RUNNER_TEMP/extension"
+          unzip -q "$RUNNER_TEMP/pop-a-loon-firefox.zip" -d "$RUNNER_TEMP/extension"
+
+      # AMO asks for the source because the code is bundled. Same archive as `npm run zip:source`.
+      - name: Archive the source code
+        run: git archive --format zip --output "$RUNNER_TEMP/source.zip" HEAD
+
+      - name: Submit to AMO (listed)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          npx --yes web-ext@8 sign \
+            --channel listed \
+            --source-dir "$RUNNER_TEMP/extension" \
+            --upload-source-code "$RUNNER_TEMP/source.zip" \
+            --artifacts-dir "$RUNNER_TEMP/web-ext-artifacts" \
+            --approval-timeout 0
