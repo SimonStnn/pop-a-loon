@@ -73,8 +73,13 @@ export default () => {
       await storage.sync.set('user', newUser);
     } catch (e) {
       log.error('Could not save the username', e);
+      // The backend refuses some names, such as ones with bad words, and
+      // says why in its message.
+      const { serverMessage } = (e ?? {}) as { serverMessage?: string };
       form.setError('username', {
-        message: 'Could not save your username. Please try again later.',
+        message:
+          serverMessage ||
+          'Could not save your username. Please try again later.',
       });
     }
   };
