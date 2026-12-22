@@ -214,10 +214,6 @@ type IncrementCount = {
   spawnToken?: string;
 };
 
-type SpawnBalloonMessage = {
-  action: 'spawnBalloon';
-};
-
 type SetLogLevelMessage = {
   action: 'setLogLevel';
   level: LogLevelNumbers;
@@ -278,7 +274,6 @@ export type DebugInfoResponse = {
 export type Message =
   | UpdateCounterMessage
   | IncrementCount
-  | SpawnBalloonMessage
   | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
@@ -401,10 +396,18 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
 
 export const BalloonContainerId = 'balloon-container';
 
+/**
+ * Where the content script leaves its spawn result: 'spawned', or why not.
+ * `executeScript` cannot return it directly because webpack wraps the bundle
+ * in a function, which makes the script's own last value `undefined`.
+ */
+export const SpawnResultKey = 'popALoonSpawnResult';
+
 export type BalloonInstance = InstanceType<
   (typeof Balloons)[keyof typeof Balloons]
 >;
-export type BalloonName = BalloonInstance['name'];
+/** Each balloon's `name` is its exported class name in lower case. */
+export type BalloonName = Lowercase<keyof typeof Balloons>;
 
 export type hexColor = string;
 

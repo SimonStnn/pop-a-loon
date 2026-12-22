@@ -1,11 +1,29 @@
 import Default, { BalloonOptions } from './default';
 import { random } from '@/utils';
 import type { Season } from '@/balloon';
+import type { BalloonName } from '@/const';
 
 const SNOW_PARTICLE_COUNT = 72;
 const SNOW_DURATION_MS = 5000;
-const SNOWFLAKE_SVG =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10M12 2 9.5 5M12 2l2.5 3m-2.5 14-2.5-3m2.5 3 2.5-3M3.34 7l4 .2M3.34 7l1.5 3.6m13.82 2.6 1.5 3.6m-1.5-3.6 4-.2M3.34 17l4-.2m-4 .2 1.5-3.6m13.82-2.6 1.5-3.6m-1.5 3.6 4 .2"/></g></svg>';
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SNOWFLAKE_PATH =
+  'M12 2v20M3.34 7l17.32 10M3.34 17l17.32-10M12 2 9.5 5M12 2l2.5 3m-2.5 14-2.5-3m2.5 3 2.5-3M3.34 7l4 .2M3.34 7l1.5 3.6m13.82 2.6 1.5 3.6m-1.5-3.6 4-.2M3.34 17l4-.2m-4 .2 1.5-3.6m13.82-2.6 1.5-3.6m-1.5 3.6 4 .2';
+
+/** Built with DOM calls, not innerHTML, which Firefox's add-on review flags. */
+function createSnowflakeSvg(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', SNOWFLAKE_PATH);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  path.setAttribute('stroke-width', '1.8');
+  svg.appendChild(path);
+  return svg;
+}
 
 export default class Christmas extends Default {
   public static readonly spawn_chance: number = 0.3;
@@ -15,8 +33,7 @@ export default class Christmas extends Default {
     timeZone: 'Europe/Brussels',
   };
 
-  // @ts-ignore
-  public get name(): 'christmas' {
+  public get name(): BalloonName {
     return 'christmas';
   }
 
@@ -70,7 +87,7 @@ export default class Christmas extends Default {
         '--snow-duration',
         `${random(3500, SNOW_DURATION_MS)}ms`
       );
-      particle.innerHTML = SNOWFLAKE_SVG;
+      particle.appendChild(createSnowflakeSvg());
       particles.appendChild(particle);
     }
 

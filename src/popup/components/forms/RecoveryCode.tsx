@@ -11,17 +11,17 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { User } from '@/const';
+import log from '@/managers/log';
 import storage from '@/managers/storage';
 import remote from '@/remote';
 
 export default () => {
-  const [user, setUser] = useState<User | null>(null);
   const [hasCode, setHasCode] = useState(false);
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -30,7 +30,6 @@ export default () => {
         storage.local.get('pendingRecoveryCode'),
         storage.sync.get('recoveryCodeSaved'),
       ]);
-      setUser(storedUser);
       // Popups close when they lose focus. Keep the code visible until the
       // user confirms they saved it.
       setCode(pendingCode ?? null);
@@ -45,6 +44,7 @@ export default () => {
   const generate = async () => {
     setConfirmOpen(false);
     setBusy(true);
+    setError(null);
     try {
       const { code: newCode } = await remote.createRecoveryCode();
       setCode(newCode);
@@ -55,7 +55,9 @@ export default () => {
       const dismissed = { ...(await storage.sync.get('dismissedMessages')) };
       delete dismissed['recovery-code-pending'];
       await storage.sync.set('dismissedMessages', dismissed);
-      setUser(await remote.getSelf());
+    } catch (e) {
+      log.error('Could not create a recovery code', e);
+      setError('Could not create a recovery code. Please try again later.');
     } finally {
       setBusy(false);
     }
@@ -123,6 +125,11 @@ export default () => {
           ? 'A recovery code is set. Regenerating it invalidates the old code.'
           : 'Without a recovery code, clearing your browser data permanently loses your account.'}
       </p>
+      {error && (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      )}
       <div className="flex gap-2">
         <Button
           type="button"

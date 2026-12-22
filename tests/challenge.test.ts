@@ -22,6 +22,12 @@ describe('buildChallengeText', () => {
     );
   });
 
+  test('links to the README by default, which works for every browser', () => {
+    expect(buildChallengeText({ count: 5, rank: 2 })).toMatch(
+      / https:\/\/github\.com\/SimonStnn\/pop-a-loon#readme$/
+    );
+  });
+
   test('does not mention a count or rank before the first pop', () => {
     expect(buildChallengeText({ count: 0, rank: 900 }, url)).toBe(
       `I just started popping balloons with Pop-a-loon! Think you can beat me? ${url}`

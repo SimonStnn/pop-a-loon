@@ -1,12 +1,14 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
 import { evaluateSpawnGate } from './spawn-policy';
+import { isValidBalloonName } from '@/balloon-names';
 import {
   AlarmName,
   DEV_NOREMOTE,
   Message,
   Onboarding,
   SpawnBalloonNowResponse,
+  SpawnResultKey,
   SpawnSchedule,
   SpawnTokenMessageResponse,
   User,
@@ -15,13 +17,12 @@ import {
 import log, { type LogLevelNames } from '@/managers/log';
 import storage from '@/managers/storage';
 import remote, { AuthenticationError } from '@/remote';
-import { isValidBalloonName } from '@/resolve-balloon';
 import {
-  random,
   getBrowser,
   isRunningInBackground,
   isInSnooze,
   sendMessage,
+  shuffle,
   sleep,
 } from '@/utils';
 
@@ -213,6 +214,57 @@ const updateBadgeColors = () => {
     await storage.local.remove('spawnSchedule');
   };
 
+  /** Active tabs in normal browser windows that are not minimized. */
+  const visibleActiveTabs = async () => {
+    const windows = await browser.windows.getAll({
+      populate: true,
+      windowTypes: ['normal'],
+    });
+    return windows
+      .filter((window) => window.state !== 'minimized')
+      .flatMap((window) => window.tabs?.filter((tab) => tab.active) ?? []);
+  };
+
+  /**
+   * Run the content script in a tab and report what it did. A page that is
+   * hidden (minimized or covered window, background tab) gets no balloon:
+   * hidden pages do not animate, so balloons would wait there and all rise
+   * together once the page is shown again.
+   */
+  const injectSpawnScript = async (tabId: number): Promise<string> => {
+    try {
+      const [visibility] = await browser.scripting.executeScript({
+        target: { tabId },
+        // Also clear an earlier spawn's result, so a script that fails to
+        // start can't be mistaken for a spawn.
+        func: (key: string) => {
+          delete (globalThis as Record<string, unknown>)[key];
+          return document.visibilityState;
+        },
+        args: [SpawnResultKey],
+      });
+      if (visibility?.result !== 'visible') return 'page hidden';
+
+      await browser.scripting.executeScript({
+        files: ['spawn-balloon.js'],
+        target: { tabId },
+      });
+      // The file's own result is always undefined (webpack wraps the bundle),
+      // so read the result the script left behind. A promise is awaited.
+      const [spawn] = await browser.scripting.executeScript({
+        target: { tabId },
+        func: (key: string) =>
+          Promise.resolve((globalThis as Record<string, unknown>)[key]).catch(
+            (e) => `error (${e})`
+          ),
+        args: [SpawnResultKey],
+      });
+      return typeof spawn?.result === 'string' ? spawn.result : 'no result';
+    } catch (e) {
+      return `page not allowed (${e})`;
+    }
+  };
+
   const endOnboarding = async () => {
     await storage.local.remove('onboarding');
   };
@@ -358,19 +410,21 @@ const updateBadgeColors = () => {
     }
 
     // A manual spawn belongs in the window the user is looking at. Scheduled
-    // spawns pick from the active tabs of all windows.
+    // spawns pick from the active tabs of all windows that are not minimized.
     let tabs = force
       ? await browser.tabs.query({ active: true, lastFocusedWindow: true })
       : [];
-    if (tabs.length === 0) tabs = await browser.tabs.query({ active: true });
-    // Select a random tab
-    const num = Math.round(random(0, tabs.length - 1));
-    const tab = tabs[num];
-    if (!tab?.id) return skipSpawnMessage('No tab id', 'warn');
-    log.debug(' - Selected tab', tab.id);
+    if (tabs.length === 0) tabs = await visibleActiveTabs();
+    if (tabs.length === 0) log.softwarn(' - No visible tab');
 
-    let response: SpawnBalloonNowResponse = { ok: true };
-    try {
+    let response: SpawnBalloonNowResponse = {
+      ok: false,
+      reason: 'page_not_allowed',
+    };
+    // Try the candidates in random order until one shows the balloon.
+    for (const tab of shuffle(tabs)) {
+      if (!tab.id) continue;
+      log.debug(' - Trying tab', tab.id);
       // Hand the one-time token to the content script over the extension
       // message channel after it starts. It is scoped to this tab and cleared
       // on first request, so host-page scripts can never read it from `window`.
@@ -382,27 +436,34 @@ const updateBadgeColors = () => {
           }
         : null;
 
-      // Execute content script on tab
-      await browser.scripting.executeScript({
-        files: ['spawn-balloon.js'],
-        target: { tabId: tab.id },
-      });
-
-      log.info(' - Successfully sent spawn balloon script to tab', tab.id);
-
-      // Mark this schedule as spawned so the same balloon is not spawned twice.
-      schedule.spawned = true;
-      await storage.local.set('spawnSchedule', schedule);
-    } catch (e) {
-      // Browser pages and extension stores do not allow content scripts.
-      response = { ok: false, reason: 'page_not_allowed' };
+      const result = await injectSpawnScript(tab.id);
+      if (result === 'spawned') {
+        log.info(' - Spawned balloon in tab', tab.id);
+        // Mark this schedule as spawned so the same balloon is not spawned twice.
+        schedule.spawned = true;
+        await storage.local.set('spawnSchedule', schedule);
+        response = { ok: true };
+        break;
+      }
+      // Browser pages and extension stores do not allow content scripts, a
+      // hidden page would only stack balloons up, and a full-screen video
+      // can hide them. Keep the token for another candidate tab.
       pendingSpawnToken = null;
-      log.softerror(' - Error sending spawn balloon script to tab', tab.id, e);
+      log.softwarn(` - Tab ${tab.id} did not show the balloon:`, result);
     }
-    // For forced/manual spawns use wall time so subsequent natural spawns see
-    // the real last-spawn moment; scheduled spawns keep the server spawnAt so a
-    // backend-chosen minimum interval cannot trip the recent-spawn guard.
-    lastSpawn = force ? now : schedule.spawnAt;
+
+    if (response.ok) {
+      // For forced/manual spawns use wall time so subsequent natural spawns
+      // see the real last-spawn moment; scheduled spawns keep the server
+      // spawnAt so a backend-chosen minimum interval cannot trip the
+      // recent-spawn guard.
+      lastSpawn = force ? now : schedule.spawnAt;
+    }
+    // When no tab could show the balloon (e.g. the browser is minimized) it is
+    // skipped. Its token is only valid for a short time after spawnAt (30
+    // seconds on the server) and Chrome alarms cannot fire sooner than 30
+    // seconds, so there is no room to retry it. The refreshSpawnToken alarm
+    // at expiresAt fetches the next schedule, so balloons never pile up.
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
     return response;

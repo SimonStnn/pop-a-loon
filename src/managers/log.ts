@@ -26,7 +26,7 @@ const styles: Record<LogLevelNames, string> = {
 
 const originalFactory = loglevel.methodFactory;
 
-class CustomLog implements loglevel.Logger {
+class CustomLog {
   public readonly levels = {
     ...loglevel.levels,
     SOFTWARN: loglevel.levels.WARN,
@@ -66,13 +66,7 @@ class CustomLog implements loglevel.Logger {
   public warn = this.createLogMethod('warn');
   public error = this.createLogMethod('error');
 
-  public getLogger = (name: string | symbol) => loglevel.getLogger(name);
-  public getLoggers = () => loglevel.getLoggers();
-  public noConflict = () => loglevel.noConflict();
   public rebuild = () => loglevel.rebuild();
-  public enableAll = (persist?: boolean) => loglevel.enableAll(persist);
-  public disableAll = (persist?: boolean) => loglevel.disableAll(persist);
-  public resetLevel = () => loglevel.resetLevel();
 
   //
   // * Custom method factory
@@ -113,19 +107,24 @@ class CustomLog implements loglevel.Logger {
 
   public getLevel = loglevel.getLevel;
 
-  public async setLevel(level: LogLevelDesc): Promise<void> {
-    loglevel.setLevel(this.toLogLevelDesc(level));
+  /**
+   * Set the level. `save: false` only applies it here, e.g. in a content
+   * script that just reads the stored level.
+   */
+  public async setLevel(
+    level: LogLevelDesc,
+    { save = true }: { save?: boolean } = {}
+  ): Promise<void> {
+    // Don't persist: loglevel would write to the localStorage of the web page
+    // the content script runs in. The level is kept in extension storage.
+    loglevel.setLevel(this.toLogLevelDesc(level), false);
     if (typeof level === 'string')
       level = this.toLogLevelNumber(level.toLowerCase() as LogLevelNames);
     if (typeof level !== 'number')
       throw new TypeError('Invalid log level', level);
-    await storage.local.set('loglevel', level);
+    if (save) await storage.local.set('loglevel', level);
 
     // this.info('Log level set to', this.toLogLevelName(level));
-  }
-
-  public setDefaultLevel(level: LogLevelDesc): void {
-    loglevel.setDefaultLevel(this.toLogLevelDesc(level));
   }
 
   //

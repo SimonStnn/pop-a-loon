@@ -1,11 +1,11 @@
 import Default from './default';
 import { balloonResourceLocation } from '@/balloon';
 import { joinPaths, random } from '@/utils';
+import type { BalloonName } from '@/const';
 
 export default class Confetti extends Default {
   public static readonly spawn_chance: number = 0.1;
-  // @ts-ignore
-  public get name(): 'confetti' {
+  public get name(): BalloonName {
     return 'confetti';
   }
 

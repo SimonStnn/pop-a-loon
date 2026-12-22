@@ -172,7 +172,9 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
       <div
         ref={balloonRef}
         className={cn(
-          'relative size-16 select-none',
+          // Square images, like in the game, so a tall artwork (firework)
+          // shrinks to fit the box instead of running into the label.
+          'relative size-16 select-none [&_img]:aspect-square [&_img]:object-contain',
           props.count === 0 ? 'opacity-75 brightness-0' : ''
         )}
         onDragStart={(e) => {
@@ -193,8 +195,8 @@ export default () => {
     const fetchData = async () => {
       const res = await remote.getScores();
 
-      setScores([
-        ...balloons.map((BalloonClass) => {
+      setScores(
+        balloons.map((BalloonClass) => {
           const instance = new BalloonClass();
           const score = res.scores.find(
             (s) => s.name.toLocaleLowerCase() === instance.name.toLowerCase()
@@ -204,13 +206,8 @@ export default () => {
             count: score?.count || 0,
             balloon: instance,
           };
-        }),
-        ...new Array(0).fill({
-          name: 'default',
-          count: 0,
-          balloon: new Balloons.Default(),
-        } satisfies Balloon),
-      ]);
+        })
+      );
       setIsLoading(false);
     };
     fetchData();
