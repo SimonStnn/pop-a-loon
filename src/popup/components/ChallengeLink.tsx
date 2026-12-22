@@ -5,14 +5,15 @@ import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { buildChallengeText } from '@/popup/challenge';
 
-// Long enough to read the explanation below the button.
+// Long enough to read what to do next.
 const FEEDBACK_DURATION_MS = 8000;
 
 type Status = 'idle' | 'copied' | 'failed';
 
 const labels: Record<Status, string> = {
   idle: 'Challenge a friend',
-  copied: 'Challenge copied',
+  // One line: the leaderboard has no room for more without hiding the footer.
+  copied: 'Copied! Now paste it to a friend',
   failed: 'Could not copy, try again',
 };
 
@@ -61,12 +62,6 @@ export default ({ rank, monthly }: ChallengeLinkProps) => {
         <Icon size={12} />
         <span>{labels[status]}</span>
       </Button>
-      {status === 'copied' && (
-        <span className="max-w-56 text-balance text-xs text-foreground">
-          The message is on your clipboard. Paste it in a chat or email to a
-          friend.
-        </span>
-      )}
     </span>
   );
 };
