@@ -64,7 +64,18 @@ export default () => {
 
   const onSubmit = async ({ username }: z.infer<typeof formSchema>) => {
     if (username === user?.username) return;
-    const newUser = await remote.putUser({ username });
+    let newUser: User;
+    try {
+      newUser = await remote.putUser({ username });
+    } catch (e) {
+      // The backend refuses some names, such as ones with bad words, and
+      // says why in its message.
+      const { serverMessage } = (e ?? {}) as { serverMessage?: string };
+      form.setError('username', {
+        message: serverMessage || 'Could not save your username. Try again.',
+      });
+      return;
+    }
     setUser(newUser);
     await storage.sync.set('user', newUser);
   };
