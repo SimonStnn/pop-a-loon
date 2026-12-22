@@ -1,3 +1,10 @@
+/**
+ * Where the friend can install Pop-a-loon. The README has install buttons for
+ * every supported browser; the friend may not use the same browser as the
+ * player, so a store link of the player's browser would not do.
+ */
+export const CHALLENGE_URL = 'https://github.com/SimonStnn/pop-a-loon#readme';
+
 export type ChallengeStats = {
   /** All the balloons the player has popped. */
   count: number;
@@ -13,11 +20,11 @@ export type ChallengeStats = {
  */
 export function buildChallengeText(
   { count, rank, monthly = false }: ChallengeStats,
-  storeUrl: string
+  url: string = CHALLENGE_URL
 ): string {
   // A rank says nothing about someone who has not popped anything yet.
   if (count === 0) {
-    return `I just started popping balloons with Pop-a-loon! Think you can beat me? ${storeUrl}`;
+    return `I just started popping balloons with Pop-a-loon! Think you can beat me? ${url}`;
   }
 
   const format = (value: number) => value.toLocaleString('en-US');
@@ -26,5 +33,5 @@ export function buildChallengeText(
     ? "this month's leaderboard"
     : 'the all-time leaderboard';
 
-  return `I popped ${format(count)} ${balloons} with Pop-a-loon and I'm #${format(rank)} on ${leaderboard}! Think you can beat me? ${storeUrl}`;
+  return `I popped ${format(count)} ${balloons} with Pop-a-loon and I'm #${format(rank)} on ${leaderboard}! Think you can beat me? ${url}`;
 }

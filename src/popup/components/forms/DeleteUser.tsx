@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import browser from 'webextension-polyfill';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import browser from 'webextension-polyfill';
+import { z } from 'zod';
+import { createDeleteUserSchema } from './deleteUserSchema';
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -13,11 +15,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import storage from '@/managers/storage';
 import { User } from '@/const';
+import log from '@/managers/log';
+import storage from '@/managers/storage';
 import remote from '@/remote';
-import { createDeleteUserSchema } from './deleteUserSchema';
 
 export default () => {
   const [user, setUser] = useState<User | null>(null);
@@ -39,9 +40,16 @@ export default () => {
   });
 
   const deleteFormOnSubmit = async () => {
-    const token = await storage.sync.get('token');
-    await remote.deleteUser(token);
-    browser.runtime.reload();
+    try {
+      const token = await storage.sync.get('token');
+      await remote.deleteUser(token);
+      browser.runtime.reload();
+    } catch (e) {
+      log.error('Could not delete the account', e);
+      deleteForm.setError('confirmation', {
+        message: 'Could not delete your account. Please try again later.',
+      });
+    }
   };
 
   useEffect(() => {
@@ -75,12 +83,20 @@ export default () => {
                     'Type DELETE to confirm:'
                   )}
                 </FormLabel>
-                <FormControl>
-                  <div className="flex w-full max-w-sm items-center space-x-2">
-                    <Input id="confirmationDelete" {...field} />
-                    <Button type="submit">Delete my account</Button>
-                  </div>
-                </FormControl>
+                <div className="flex w-full max-w-sm items-center space-x-2">
+                  {/* FormControl must wrap the input itself to link the
+                      label and the error message to it. */}
+                  <FormControl>
+                    <Input {...field} />
+                  </FormControl>
+                  <Button
+                    type="submit"
+                    variant="destructive"
+                    disabled={deleteForm.formState.isSubmitting}
+                  >
+                    Delete my account
+                  </Button>
+                </div>
                 <FormDescription></FormDescription>
                 <FormMessage />
               </FormItem>
