@@ -140,5 +140,24 @@ static server and open `/docs/store/src/<page>.html` at the image's size.
   reviews, so it should only ask.
 - **Refresh the README screenshots** with the new images, so GitHub matches the
   stores.
-- **A short promo video.** Chrome accepts a YouTube video on the listing. A
-  10–20 second cut of an existing story video would fit.
+## Showcase video
+
+A 30-second video for the store pages, 1920×1080, in the same look as the
+images: balloons popping on an ordinary website, the rare balloons, the
+leaderboard, snooze and privacy, and an end card ("Free for Chrome and
+Firefox"). It moves from the first frame and needs no sound to make sense; the
+sound is only the game's pop and a whoosh between scenes, so music can be added
+where it is posted. Parties are not in it yet.
+
+```powershell
+npm run dev:chrome:remote
+npm run store:video
+```
+
+This writes `build/store-video/pop-a-loon-showcase.mp4` (not in git), with a
+contact sheet and a cover frame. The scenes are in
+[src/showcase.html](./src/showcase.html); open it through a static server with
+`?t=<seconds>` to see one frame.
+
+Chrome only shows a video on the listing as a YouTube link, so it has to be
+uploaded to YouTube first. Firefox has no video field.
