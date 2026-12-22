@@ -172,7 +172,9 @@ const Balloon = (props: { className?: ClassValue } & Balloon) => {
       <div
         ref={balloonRef}
         className={cn(
-          'relative size-16 select-none',
+          // Square images, like in the game, so a tall artwork (firework)
+          // shrinks to fit the box instead of running into the label.
+          'relative size-16 select-none [&_img]:aspect-square [&_img]:object-contain',
           props.count === 0 ? 'opacity-75 brightness-0' : ''
         )}
         onDragStart={(e) => {
