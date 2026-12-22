@@ -25,6 +25,11 @@ const pages = [
   ['shot-5-control.html', 1280, 800],
   ['tile-small.html', 440, 280],
   ['tile-marquee.html', 1400, 560],
+  // Store icons, on a transparent background. Chrome wants 96 px of artwork
+  // with 16 px of space around it; Firefox shows the square at 64 and 32 px.
+  ['icon.html?size=128&pad=16', 128, 128, 'icon-chrome-128.png'],
+  ['icon.html?size=128&pad=0', 128, 128, 'icon-firefox-128.png'],
+  ['icon.html?size=512&pad=0', 512, 512, 'icon-512.png'],
 ];
 
 const candidates = [
@@ -75,8 +80,8 @@ server.listen(0, '127.0.0.1', async () => {
   // A profile of its own, or the browser hands the job to a running window
   // and writes nothing.
   const profile = fs.mkdtempSync(path.join(require('os').tmpdir(), 'store-images-'));
-  for (const [page, w, h] of pages) {
-    const png = path.join(out, page.replace('.html', '.png'));
+  for (const [page, w, h, name] of pages) {
+    const png = path.join(out, name || page.replace('.html', '.png'));
     try {
       await run(browser, [
         '--headless=new',
@@ -84,6 +89,8 @@ server.listen(0, '127.0.0.1', async () => {
         '--no-first-run',
         '--disable-gpu',
         '--hide-scrollbars',
+        // Transparent where a page has no background, as the icons need.
+        '--default-background-color=00000000',
         '--force-device-scale-factor=1',
         `--window-size=${w},${h}`,
         // Virtual time lets the popup load, fetch and settle its menu.

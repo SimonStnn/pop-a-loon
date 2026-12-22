@@ -83,6 +83,15 @@ Order matters: the first two are what most people see. Images are in
 Chrome takes at most 5 screenshots. Until parties are released, upload 1, 2, 3
 and 5.
 
+## Store icon
+
+The game's red balloon on a sky tile, separate from the toolbar icons.
+
+- **Chrome:** `icon-chrome-128.png`, 128×128 with the tile in the middle
+  96×96 and 16 px of transparent space around it.
+- **Firefox:** `icon-firefox-128.png`, 128×128, the tile filling the square.
+- `icon-512.png`: the same at 512×512, for YouTube, Discord or social profiles.
+
 ## Promo tiles (Chrome)
 
 - Small tile, 440×280: `tile-small.png`

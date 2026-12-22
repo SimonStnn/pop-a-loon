@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Store icon</title>
+<!-- The store icon: the game's red balloon on a sky tile.
+     ?size=128&pad=16 gives a 128 px image with 16 px transparent space around
+     the tile (Chrome); pad=0 fills the square (Firefox). Render it with a
+     transparent page background. -->
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  .tile {
+    position: absolute;
+    overflow: hidden;
+    border-radius: 22%;
+    background:
+      radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.45), transparent 55%),
+      linear-gradient(180deg, #2f8fe0 0%, #4aa8ee 55%, #9fd8ff 100%);
+    box-shadow: inset 0 0 0 calc(var(--t) * 0.045) #1e285a;
+  }
+  .tile img {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    width: 98%;
+    transform: translate(-50%, -50%) rotate(-6deg);
+    filter: drop-shadow(0 calc(var(--t) * 0.04) calc(var(--t) * 0.03) rgba(14, 40, 90, 0.3));
+  }
+</style>
+</head>
+<body>
+<div class="tile"><img src="/resources/balloons/default/balloon.svg" alt="" /></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const size = Number(q.get('size') || 128), pad = Number(q.get('pad') || 0), t = size - 2 * pad;
+  const tile = document.querySelector('.tile');
+  Object.assign(tile.style, { left: pad + 'px', top: pad + 'px', width: t + 'px', height: t + 'px' });
+  tile.style.setProperty('--t', t + 'px');
+  document.body.style.width = document.body.style.height = size + 'px';
+</script>
+</body>
+</html>
