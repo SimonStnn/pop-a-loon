@@ -8,6 +8,28 @@ const discordUrl = 'https://discord.gg/gw5zeYScfq';
 const privacyPolicyUrl =
   'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
 
+const FooterLink = ({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) => (
+  <Button
+    asChild
+    variant="link"
+    className="h-6 p-0 text-xs font-thin text-muted-foreground"
+  >
+    <a target="_blank" rel="noreferrer noopener" href={href}>
+      {children}
+    </a>
+  </Button>
+);
+
+const FooterSeparator = () => (
+  <Separator orientation="vertical" className="max-h-3" />
+);
+
 export default () => {
   const [isAvailable, setIsAvailable] = useState<boolean>(true);
 
@@ -17,59 +39,25 @@ export default () => {
 
   return (
     <footer className="flex items-center justify-center gap-2">
-      <Button
-        asChild
-        variant="link"
-        className="h-6 p-0 text-xs font-thin text-muted-foreground"
-      >
-        <a
-          target="_blank"
-          rel="noreferrer noopener"
-          href="https://github.com/SimonStnn/pop-a-loon"
-        >
-          Github
-        </a>
-      </Button>
-      <Separator orientation="vertical" className="max-h-3" />
-      <Button
-        asChild
-        variant="link"
-        className="h-6 p-0 text-xs font-thin text-muted-foreground"
-      >
-        <a target="_blank" rel="noreferrer noopener" href={discordUrl}>
-          Discord
-        </a>
-      </Button>
-      <Separator orientation="vertical" className="max-h-3" />
-      <Button
-        asChild
-        variant="link"
-        className="h-6 p-0 text-xs font-thin text-muted-foreground"
-      >
-        <a target="_blank" rel="noreferrer noopener" href={privacyPolicyUrl}>
-          Privacy
-        </a>
-      </Button>
+      <FooterLink href="https://github.com/SimonStnn/pop-a-loon">
+        GitHub
+      </FooterLink>
+      <FooterSeparator />
+      <FooterLink href={discordUrl}>Discord</FooterLink>
+      <FooterSeparator />
+      <FooterLink href={privacyPolicyUrl}>Privacy</FooterLink>
       {isAvailable && (
         <>
-          <Separator orientation="vertical" className="max-h-3" />
-          <Button
-            asChild
-            variant="link"
-            className="h-6 p-0 text-xs font-thin text-muted-foreground"
+          <FooterSeparator />
+          <FooterLink
+            href={
+              getBrowser() === 'Firefox'
+                ? getStoreUrl()
+                : `${getStoreUrl()}/reviews`
+            }
           >
-            <a
-              target="_blank"
-              rel="noreferrer noopener"
-              href={
-                getBrowser() === 'Firefox'
-                  ? getStoreUrl()
-                  : `${getStoreUrl()}/reviews`
-              }
-            >
-              Leave a review
-            </a>
-          </Button>
+            Leave a review
+          </FooterLink>
         </>
       )}
     </footer>

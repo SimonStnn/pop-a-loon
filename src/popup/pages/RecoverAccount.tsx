@@ -1,5 +1,6 @@
 import { AlertCircle } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import browser from 'webextension-polyfill';
 import Main from '@/components/Main';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -16,9 +17,28 @@ export default () => {
   const [busy, setBusy] = useState(false);
   const [removedPops, setRemovedPops] = useState<number | null>(null);
   const [showFreshOption, setShowFreshOption] = useState(false);
+  // Only an account that lost its token needs a new one. Otherwise the player
+  // still has a working account and came here from the settings.
+  const [needsRecovery, setNeedsRecovery] = useState(false);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    storage.sync
+      .get('needsRecovery')
+      .then((value) => setNeedsRecovery(Boolean(value)));
+  }, []);
 
   const startFresh = async () => {
-    await storage.sync.clear();
+    // Forget the lost account but keep the player's settings.
+    for (const key of [
+      'token',
+      'user',
+      'accountInitialized',
+      'needsRecovery',
+      'recoveryCodeSaved',
+    ] as const) {
+      await storage.sync.remove(key);
+    }
     await storage.local.remove('pendingRecoveryCode');
     browser.runtime.reload();
   };
@@ -29,7 +49,7 @@ export default () => {
     setError(null);
 
     try {
-      const recovered = await remote.recoverAccount(code);
+      const recovered = await remote.recoverAccount(code.trim());
 
       // A fresh install creates a temporary account before the user can enter
       // a code. Its token is about to be replaced and it has no recovery code,
@@ -40,7 +60,8 @@ export default () => {
         Boolean(temporaryToken) && temporaryUser?.id !== recovered.id;
       if (isDifferentAccount) {
         try {
-          await remote.deleteUser(temporaryToken);
+          // Only the server account: the player's settings stay.
+          await remote.deleteUser(temporaryToken, { keepLocalData: true });
         } catch (e) {
           log.warn('Could not remove the temporary account', e);
         }
@@ -107,17 +128,43 @@ export default () => {
           Recover account
         </Button>
       </form>
-      {showFreshOption ? (
+      {showFreshOption && !needsRecovery ? (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Keep playing on this account</AlertTitle>
+          <AlertDescription className="grid gap-2">
+            <span>
+              Without the recovery code the old account cannot be restored. Your
+              current account and its pops stay as they are.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate(-1)}
+            >
+              Back
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : showFreshOption ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Start over?</AlertTitle>
           <AlertDescription className="grid gap-2">
             <span>
               Without the recovery code the old account cannot be restored.
-              Starting a new account leaves it behind permanently.
+              Starting a new account leaves it behind permanently. Your settings
+              are kept.
             </span>
             <Button type="button" variant="outline" onClick={startFresh}>
               Start a new account
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setShowFreshOption(false)}
+            >
+              Cancel
             </Button>
           </AlertDescription>
         </Alert>

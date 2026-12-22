@@ -195,8 +195,8 @@ export default () => {
     const fetchData = async () => {
       const res = await remote.getScores();
 
-      setScores([
-        ...balloons.map((BalloonClass) => {
+      setScores(
+        balloons.map((BalloonClass) => {
           const instance = new BalloonClass();
           const score = res.scores.find(
             (s) => s.name.toLocaleLowerCase() === instance.name.toLowerCase()
@@ -206,13 +206,8 @@ export default () => {
             count: score?.count || 0,
             balloon: instance,
           };
-        }),
-        ...new Array(0).fill({
-          name: 'default',
-          count: 0,
-          balloon: new Balloons.Default(),
-        } satisfies Balloon),
-      ]);
+        })
+      );
       setIsLoading(false);
     };
     fetchData();

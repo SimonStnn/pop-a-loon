@@ -1,5 +1,5 @@
 import { evaluateSpawnGate } from '@/background/spawn-policy';
-import { isValidBalloonName } from '@/resolve-balloon';
+import { isValidBalloonName } from '@/balloon-names';
 
 describe('evaluateSpawnGate', () => {
   const baseInput = {

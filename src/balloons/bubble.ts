@@ -1,10 +1,10 @@
 import Default, { BalloonOptions } from './default';
 import { BUBBLE_SHAPE, Dots, PopAnimation } from '@/pop-animations';
+import type { BalloonName } from '@/const';
 
 export default class Bubble extends Default {
   public static readonly spawn_chance: number = 0.1;
-  // @ts-ignore
-  public get name(): 'bubble' {
+  public get name(): BalloonName {
     return 'bubble';
   }
 

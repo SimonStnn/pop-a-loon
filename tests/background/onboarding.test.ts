@@ -12,6 +12,8 @@ const area = {
   remove: jest.fn(async (key: string) => void delete stored[key]),
 };
 const openTabs = new Set<number>();
+/** The content script ran and its result is not read yet. */
+let ranScript = false;
 
 const browserMock = {
   runtime: {
@@ -34,7 +36,28 @@ const browserMock = {
     }),
     query: jest.fn(async () => [{ id: otherTab }]),
   },
-  scripting: { executeScript: jest.fn(async () => []) },
+  // Scheduled balloons go to the active tab of a window that is not
+  // minimized, and only when its page is visible.
+  windows: {
+    getAll: jest.fn(async () => [
+      { state: 'normal', tabs: [{ id: otherTab, active: true }] },
+    ]),
+  },
+  scripting: {
+    // Like the browser: the injected file's own result is undefined. The
+    // probe before it reads 'visible', the call after it the script's result.
+    executeScript: jest.fn(
+      async (details: { files?: string[]; args?: unknown[] }) => {
+        if (details.files) {
+          ranScript = true;
+          return [{ result: undefined }];
+        }
+        const result = ranScript ? 'spawned' : 'visible';
+        ranScript = false;
+        return [{ result }];
+      }
+    ),
+  },
   idle: { queryState: jest.fn(async () => 'active') },
   action: {
     setBadgeText: jest.fn(),

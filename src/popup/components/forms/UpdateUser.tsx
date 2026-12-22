@@ -2,7 +2,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2, CheckIcon, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import browser from 'webextension-polyfill';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,16 +23,20 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { User } from '@/const';
+import log from '@/managers/log';
 import storage from '@/managers/storage';
 import remote from '@/remote';
 
 const formSchema = z.object({
   username: z
     .string({
-      error: 'Username is required',
+      // In Zod 4 a schema-level message also replaces the messages of its
+      // checks, so only use it when the value is missing.
+      error: (issue) =>
+        issue.input === undefined ? 'Username is required' : undefined,
     })
-    .min(4)
-    .max(20)
+    .min(4, 'Username must be at least 4 characters')
+    .max(20, 'Username can be at most 20 characters')
     .refine((value) => /^[a-zA-Z0-9_]+$/.test(value), {
       message: 'Username can only contain letters, numbers, and underscores',
     }),
@@ -64,9 +67,16 @@ export default () => {
 
   const onSubmit = async ({ username }: z.infer<typeof formSchema>) => {
     if (username === user?.username) return;
-    const newUser = await remote.putUser({ username });
-    setUser(newUser);
-    await storage.sync.set('user', newUser);
+    try {
+      const newUser = await remote.putUser({ username });
+      setUser(newUser);
+      await storage.sync.set('user', newUser);
+    } catch (e) {
+      log.error('Could not save the username', e);
+      form.setError('username', {
+        message: 'Could not save your username. Please try again later.',
+      });
+    }
   };
 
   const openRemove = () => {
@@ -79,6 +89,8 @@ export default () => {
   const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     if (form.getValues('username').trim() === '') {
       event.preventDefault();
+      // The dialog explains what an empty field means; a length error does not.
+      form.clearErrors('username');
       if (user?.username) openRemove();
       return;
     }
@@ -90,6 +102,7 @@ export default () => {
     setRemoveOpen(open);
     if (!open && user?.username && form.getValues('username').trim() === '') {
       form.setValue('username', user.username);
+      form.clearErrors('username');
     }
   };
 
@@ -124,14 +137,19 @@ export default () => {
                 <FormControl>
                   <Input placeholder="Username" {...field} />
                 </FormControl>
-                <Button type="submit" className="flex flex-row gap-1">
+                <Button
+                  type="submit"
+                  className="flex flex-row gap-1"
+                  disabled={form.formState.isSubmitting}
+                >
                   Save
                   {form.formState.isSubmitting && (
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   )}
-                  {form.formState.isSubmitSuccessful && (
-                    <CheckIcon className="mr-2 h-4 w-4" />
-                  )}
+                  {form.formState.isSubmitSuccessful &&
+                    !form.formState.errors.username && (
+                      <CheckIcon className="mr-2 h-4 w-4" />
+                    )}
                 </Button>
                 {user?.username && (
                   <Button

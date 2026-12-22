@@ -222,13 +222,21 @@ class BackendAPI {
     return await this.request<RemoteResponse['user']>('PUT', `/user`, props);
   }
 
-  public async deleteUser(token: string) {
+  /**
+   * Delete the account on the server. Unless `keepLocalData` is set, also
+   * clear everything stored for it in the browser.
+   */
+  public async deleteUser(
+    token: string,
+    { keepLocalData = false }: { keepLocalData?: boolean } = {}
+  ) {
     if ((await storage.sync.get('token')) !== token)
       throw new Error('Cannot delete user without token');
     const response = await this.request<RemoteResponse['user']>(
       'DELETE',
       `/user`
     );
+    if (keepLocalData) return response;
     await storage.sync.clear();
     await storage.local.remove('pendingRecoveryCode');
     await storage.local.remove('spawnSchedule');

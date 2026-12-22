@@ -4,15 +4,16 @@ import { Button } from '@/components/ui/button';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { buildChallengeText } from '@/popup/challenge';
-import { getStoreUrl } from '@/utils';
 
-const FEEDBACK_DURATION_MS = 3000;
+// Long enough to read what to do next.
+const FEEDBACK_DURATION_MS = 8000;
 
 type Status = 'idle' | 'copied' | 'failed';
 
 const labels: Record<Status, string> = {
   idle: 'Challenge a friend',
-  copied: 'Copied! Send it to a friend',
+  // One line: the leaderboard has no room for more without hiding the footer.
+  copied: 'Copied! Now paste it to a friend',
   failed: 'Could not copy, try again',
 };
 
@@ -38,7 +39,7 @@ export default ({ rank, monthly }: ChallengeLinkProps) => {
     try {
       const count = (await storage.sync.get('user')).count;
       await navigator.clipboard.writeText(
-        buildChallengeText({ count, rank, monthly }, getStoreUrl())
+        buildChallengeText({ count, rank, monthly })
       );
       setStatus('copied');
     } catch (e) {
@@ -50,13 +51,17 @@ export default ({ rank, monthly }: ChallengeLinkProps) => {
   const Icon = status === 'copied' ? Check : Swords;
 
   return (
-    <Button
-      variant="link"
-      className="h-5 gap-1 p-0 text-xs font-normal text-muted-foreground hover:text-primary"
-      onClick={onClick}
-    >
-      <Icon size={12} />
-      <span aria-live="polite">{labels[status]}</span>
-    </Button>
+    <span className="flex flex-col items-center" aria-live="polite">
+      <Button
+        type="button"
+        variant="link"
+        className="h-5 gap-1 p-0 text-xs font-normal text-muted-foreground hover:text-primary"
+        title="Copies a message with your score and an install link, to send to a friend"
+        onClick={onClick}
+      >
+        <Icon size={12} />
+        <span>{labels[status]}</span>
+      </Button>
+    </span>
   );
 };

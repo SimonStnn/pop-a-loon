@@ -28,6 +28,8 @@ import { cn } from '@/utils';
 type iconProps = {
   to?: string;
   icon: LucideIcon;
+  /** Accessible name; the icon alone has none. */
+  label?: string;
 };
 
 type HeaderProps = {
@@ -40,6 +42,8 @@ const routeTitles: { [key: string]: string } = {
   '/settings': 'Settings',
   '/developer': 'Developer info',
   '/general': 'Leaderboard',
+  '/statistics': 'History',
+  '/discovery': 'Discovered balloons',
   '/party': 'Party',
   '/recover': 'Recover account',
 };
@@ -78,6 +82,8 @@ const HeaderIcon = (props: iconProps) => {
   return (
     <Link
       to={props.to || ''}
+      aria-label={props.label}
+      title={props.label}
       className="flex items-center justify-center p-3 text-primary-foreground opacity-80 hover:opacity-100"
     >
       {icon}
@@ -128,14 +134,16 @@ export default (props: HeaderProps) => {
           <NavigationMenuList className="h-11 w-dvw max-w-full justify-end space-x-0 px-1">
             {location.pathname !== '/' && (
               <NavigationMenuItem>
-                <HeaderIcon to="/" icon={ArrowLeft} />
+                <HeaderIcon to="/" icon={ArrowLeft} label="Back" />
               </NavigationMenuItem>
             )}
             <div className="flex-grow" />
             <NavigationMenuItem>
               <NavigationMenuTrigger
                 hideCheveron
-                className="h-11 max-h-11 bg-transparent p-0 hover:bg-transparent focus:bg-transparent"
+                aria-label="Menu"
+                title="Menu"
+                className="h-11 max-h-11 bg-transparent p-0 hover:bg-transparent focus:bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground"
                 onPointerMove={(e) => e.preventDefault()}
               >
                 <HeaderIcon icon={List} />
@@ -159,7 +167,7 @@ export default (props: HeaderProps) => {
               </NavigationMenuContent>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <HeaderIcon to="/settings" icon={Settings} />
+              <HeaderIcon to="/settings" icon={Settings} label="Settings" />
             </NavigationMenuItem>
           </NavigationMenuList>
         </NavigationMenu>

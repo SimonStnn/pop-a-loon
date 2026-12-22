@@ -24,11 +24,6 @@
     "name": "Simon Stijnen"
   },
   "license": "Apache-2.0",
-  "husky": {
-    "hooks": {
-      "pre-commit": "echo 'Running pre-commit hook' && lint-staged"
-    }
-  },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,json}": "prettier --write"
   },
@@ -68,7 +63,6 @@
   },
   "devDependencies": {
     "@types/jest": "^29.5.12",
-    "@types/mocha": "^10.0.6",
     "@types/react": "^18.2.52",
     "@types/react-dom": "^18.2.18",
     "@types/webextension-polyfill": "^0.10.7",
@@ -77,13 +71,13 @@
     "copy-webpack-plugin": "^14.0.0",
     "cross-env": "^7.0.3",
     "css-loader": "^6.10.0",
+    "cssnano": "^7.1.9",
     "html-webpack-plugin": "^5.6.8",
     "husky": "^9.0.10",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.3.0",
     "jest-fetch-mock": "^3.0.3",
     "lint-staged": "^15.2.1",
-    "mini-css-extract-plugin": "^2.9.0",
     "mkdirp": "^3.0.1",
     "postcss": "^8.4.33",
     "prettier": "^3.3.3",
