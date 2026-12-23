@@ -105,3 +105,18 @@ export function averagePerMember(
   if (ranking.memberCount <= 0) return 0;
   return Math.round(ranking.seasonCount / ranking.memberCount);
 }
+
+/**
+ * Where the player's own party goes on the league: highlighted in the list,
+ * right below it, below it after a "…" gap, or nowhere.
+ */
+export function ownPartyPlacement(data: {
+  topParties: Pick<PartyRanking, 'rank'>[];
+  ownParty: Pick<PartyRanking, 'rank'> | null;
+}): 'listed' | 'below' | 'afterGap' | 'none' {
+  const own = data.ownParty;
+  if (!own) return 'none';
+  if (data.topParties.some((party) => party.rank === own.rank)) return 'listed';
+  const lastRank = data.topParties[data.topParties.length - 1]?.rank ?? 0;
+  return own.rank > lastRank + 1 ? 'afterGap' : 'below';
+}

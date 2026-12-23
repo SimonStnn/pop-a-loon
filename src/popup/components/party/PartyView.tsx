@@ -166,7 +166,7 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
         </p>
         <div className="mt-1 flex justify-between text-xs text-muted-foreground">
           <span>
-            {party.seasonCount >= party.seasonGoal
+            {party.seasonGoal > 0 && party.seasonCount >= party.seasonGoal
               ? 'Weekly goal reached!'
               : `Weekly goal ${party.seasonGoal.toLocaleString('en-US')}`}
           </span>

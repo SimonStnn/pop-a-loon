@@ -12,7 +12,11 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import log from '@/managers/log';
-import { averagePerMember, describePartyError } from '@/popup/party';
+import {
+  averagePerMember,
+  describePartyError,
+  ownPartyPlacement,
+} from '@/popup/party';
 import remote from '@/remote';
 import { cn } from '@/utils';
 import type { PartyRanking, RemoteResponse } from '@/const';
@@ -20,9 +24,15 @@ import type { PartyRanking, RemoteResponse } from '@/const';
 const LIMIT = 10;
 
 const Row = ({ party, own }: { party: PartyRanking; own?: boolean }) => (
-  <TableRow className={cn(own && 'bg-secondary font-semibold')}>
+  <TableRow
+    className={cn(own && 'bg-secondary font-semibold')}
+    aria-current={own ? 'true' : undefined}
+  >
     <TableCell className="p-2 text-right">{party.rank}</TableCell>
-    <TableCell className="w-full max-w-0 truncate p-2">{party.name}</TableCell>
+    <TableCell className="w-full max-w-0 truncate p-2">
+      {party.name}
+      {own && <span className="sr-only"> (your party)</span>}
+    </TableCell>
     <TableCell className="p-2 text-right">
       {party.seasonCount.toLocaleString('en-US')}
     </TableCell>
@@ -53,22 +63,19 @@ export default () => {
     return <p className="py-6 text-center text-sm">{error}</p>;
   }
 
-  const ownIsListed =
-    data?.ownParty != null &&
-    data.topParties.some((party) => party.rank === data.ownParty!.rank);
+  const placement = data ? ownPartyPlacement(data) : 'none';
 
   return (
     <Table>
       <TableCaption>
-        {data && !data.ownParty ? (
-          <span className="flex items-center justify-center gap-1">
+        This week, updated every minute. Resets Monday 00:00 UTC.
+        {data && !data.ownParty && (
+          <span className="mt-1 flex items-center justify-center gap-1">
             Not in a party yet?
             <Button variant="link" className="h-fit p-0" asChild>
               <Link to="/party">Start one</Link>
             </Button>
           </span>
-        ) : (
-          'This week. Resets every Monday at 00:00 UTC.'
         )}
       </TableCaption>
       <TableHeader>
@@ -93,22 +100,33 @@ export default () => {
                 </TableCell>
               </TableRow>
             ))
-          : data.topParties.map((party) => (
-              <Row
-                key={party.rank}
-                party={party}
-                own={party.rank === data.ownParty?.rank}
-              />
-            ))}
-        {data?.ownParty && !ownIsListed && (
-          <>
-            <TableRow>
-              <TableCell className="p-1 text-center" colSpan={4}>
-                …
-              </TableCell>
-            </TableRow>
-            <Row party={data.ownParty} own />
-          </>
+          : data.topParties.length === 0 && (
+              <TableRow>
+                <TableCell
+                  className="p-2 text-center text-muted-foreground"
+                  colSpan={4}
+                >
+                  No party has popped yet this week
+                </TableCell>
+              </TableRow>
+            )}
+        {data &&
+          data.topParties.map((party) => (
+            <Row
+              key={party.rank}
+              party={party}
+              own={party.rank === data.ownParty?.rank}
+            />
+          ))}
+        {placement === 'afterGap' && (
+          <TableRow>
+            <TableCell className="p-1 text-center" colSpan={4}>
+              …
+            </TableCell>
+          </TableRow>
+        )}
+        {data?.ownParty && placement !== 'listed' && (
+          <Row party={data.ownParty} own />
         )}
       </TableBody>
     </Table>

@@ -4,6 +4,7 @@ import {
   describeFeedItem,
   formatTimeAgo,
   goalProgress,
+  ownPartyPlacement,
   describePartyError,
   formatSeasonRemaining,
   memberBarWidth,
@@ -150,6 +151,10 @@ describe('formatTimeAgo', () => {
     ['2026-12-18T11:55:00Z', '5 min ago'],
     ['2026-12-18T09:00:00Z', '3 h ago'],
     ['2026-12-16T12:00:00Z', '2 d ago'],
+    ['2026-12-18T11:00:00Z', '1 h ago'],
+    ['2026-12-17T12:00:00Z', '1 d ago'],
+    // A clock running behind the server.
+    ['2026-12-18T12:05:00Z', 'Just now'],
   ])('%p is %p', (date, expected) => {
     expect(formatTimeAgo(date, now)).toBe(expected);
   });
@@ -162,5 +167,20 @@ describe('averagePerMember', () => {
 
   test('is 0 for an empty party', () => {
     expect(averagePerMember({ seasonCount: 10, memberCount: 0 })).toBe(0);
+  });
+});
+
+describe('ownPartyPlacement', () => {
+  const top = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ rank: i + 1 }));
+
+  test.each([
+    ['none', { topParties: top(3), ownParty: null }],
+    ['listed', { topParties: top(3), ownParty: { rank: 2 } }],
+    ['below', { topParties: top(3), ownParty: { rank: 4 } }],
+    ['below', { topParties: top(0), ownParty: { rank: 1 } }],
+    ['afterGap', { topParties: top(10), ownParty: { rank: 12 } }],
+  ] as const)('is %p for %j', (expected, data) => {
+    expect(ownPartyPlacement(data)).toBe(expected);
   });
 });

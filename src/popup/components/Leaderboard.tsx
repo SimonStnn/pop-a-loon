@@ -180,8 +180,9 @@ export default () => {
   const [data, setData] = useState({} as Leaderboard);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [monthly, setMonthly] = useState(false);
-  const [parties, setParties] = useState(false);
+  const [type, setType] = useState<keyof typeof LeaderboardType>('OVERALL');
+  const monthly = type === 'MONTHLY';
+  const parties = type === 'PARTIES';
 
   useEffect(() => {
     if (parties) return;
@@ -202,11 +203,9 @@ export default () => {
   return (
     <>
       <Tabs
-        defaultValue={'OVERALL' satisfies keyof typeof LeaderboardType}
+        value={type}
         onValueChange={(value) => {
-          const type = LeaderboardType[value as keyof typeof LeaderboardType];
-          setMonthly(type === LeaderboardType.MONTHLY);
-          setParties(type === LeaderboardType.PARTIES);
+          setType(value as keyof typeof LeaderboardType);
           // The other leaderboard has its own pages.
           setPage(1);
         }}
