@@ -21,8 +21,11 @@ import log from '@/managers/log';
 import CopyInviteButton from '@/popup/components/party/CopyInviteButton';
 import {
   PARTY_NAME_MAX_LENGTH,
+  describeFeedItem,
   describePartyError,
   formatSeasonRemaining,
+  formatTimeAgo,
+  goalProgress,
   memberBarWidth,
   validatePartyName,
 } from '@/popup/party';
@@ -161,9 +164,27 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
         <p className="text-3xl font-bold leading-tight">
           {party.seasonCount.toLocaleString('en-US')}
         </p>
-        <p className="text-xs text-muted-foreground">
-          {formatSeasonRemaining(party.seasonEndsAt)}
-        </p>
+        <div className="mt-1 flex justify-between text-xs text-muted-foreground">
+          <span>
+            {party.seasonCount >= party.seasonGoal
+              ? 'Weekly goal reached!'
+              : `Weekly goal ${party.seasonGoal.toLocaleString('en-US')}`}
+          </span>
+          <span>{formatSeasonRemaining(party.seasonEndsAt)}</span>
+        </div>
+        <div
+          className="mt-1 h-2 overflow-hidden rounded-full bg-background"
+          role="progressbar"
+          aria-label="Weekly goal"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={goalProgress(party)}
+        >
+          <div
+            className="h-full rounded-full bg-primary"
+            style={{ width: `${goalProgress(party)}%` }}
+          />
+        </div>
       </div>
 
       <TooltipProvider>
@@ -240,6 +261,24 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
           })}
         </ul>
       </TooltipProvider>
+
+      {party.feed.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h3 className="text-xs font-semibold text-muted-foreground">
+            This week
+          </h3>
+          <ul className="flex flex-col gap-1 text-xs" aria-label="Party news">
+            {party.feed.map((item, index) => (
+              <li key={index} className="flex justify-between gap-2">
+                <span className="truncate">{describeFeedItem(item)}</span>
+                <span className="shrink-0 text-muted-foreground">
+                  {formatTimeAgo(item.at)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="flex items-center justify-between border-t pt-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">

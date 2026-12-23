@@ -22,6 +22,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { RemoteResponse } from '@/const';
+import PartyLeaderboard from '@/popup/components/party/PartyLeaderboard';
 import remote from '@/remote';
 import { cn } from '@/utils';
 
@@ -31,6 +32,7 @@ const maxPages = 10;
 enum LeaderboardType {
   OVERALL = 'All time',
   MONTHLY = 'Monthly',
+  PARTIES = 'Parties',
 }
 
 const TextSkeleton = ({ className }: { className: ClassValue }) => {
@@ -179,8 +181,10 @@ export default () => {
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [monthly, setMonthly] = useState(false);
+  const [parties, setParties] = useState(false);
 
   useEffect(() => {
+    if (parties) return;
     const fetchData = async () => {
       setIsLoading(true);
       const result = await remote.getLeaderboard(
@@ -193,17 +197,16 @@ export default () => {
     };
 
     fetchData();
-  }, [page, monthly]);
+  }, [page, monthly, parties]);
 
   return (
     <>
       <Tabs
         defaultValue={'OVERALL' satisfies keyof typeof LeaderboardType}
         onValueChange={(value) => {
-          setMonthly(
-            LeaderboardType[value as keyof typeof LeaderboardType] ===
-              LeaderboardType.MONTHLY
-          );
+          const type = LeaderboardType[value as keyof typeof LeaderboardType];
+          setMonthly(type === LeaderboardType.MONTHLY);
+          setParties(type === LeaderboardType.PARTIES);
           // The other leaderboard has its own pages.
           setPage(1);
         }}
@@ -217,38 +220,46 @@ export default () => {
           ))}
         </TabsList>
       </Tabs>
-      <Table>
-        <TableCaption>
-          <PageNavigation
-            isLoading={isLoading}
-            data={data}
-            page={page}
-            setPage={setPage}
-            monthly={monthly}
-          />
-        </TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="h-8 px-2 text-right">#</TableHead>
-            <TableHead className="h-8 w-full px-2">Name</TableHead>
-            <TableHead className="h-8 px-2 text-right">Pops</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading
-            ? loadingBody
-            : data.topUsers &&
-              data.topUsers.map((item, index) => (
-                <TableRow key={index}>
-                  <TableCell className="p-2 text-right">
-                    {(page - 1) * 10 + index + 1}
-                  </TableCell>
-                  <TableCell className="w-full p-2">{item.username}</TableCell>
-                  <TableCell className="p-2 text-right">{item.count}</TableCell>
-                </TableRow>
-              ))}
-        </TableBody>
-      </Table>
+      {parties ? (
+        <PartyLeaderboard />
+      ) : (
+        <Table>
+          <TableCaption>
+            <PageNavigation
+              isLoading={isLoading}
+              data={data}
+              page={page}
+              setPage={setPage}
+              monthly={monthly}
+            />
+          </TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="h-8 px-2 text-right">#</TableHead>
+              <TableHead className="h-8 w-full px-2">Name</TableHead>
+              <TableHead className="h-8 px-2 text-right">Pops</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading
+              ? loadingBody
+              : data.topUsers &&
+                data.topUsers.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="p-2 text-right">
+                      {(page - 1) * 10 + index + 1}
+                    </TableCell>
+                    <TableCell className="w-full p-2">
+                      {item.username}
+                    </TableCell>
+                    <TableCell className="p-2 text-right">
+                      {item.count}
+                    </TableCell>
+                  </TableRow>
+                ))}
+          </TableBody>
+        </Table>
+      )}
     </>
   );
 };
