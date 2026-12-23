@@ -74,11 +74,11 @@ jobs:
           ITEM_ID: ${{ secrets.CWS_ITEM_ID }}
         run: echo "ITEM_PATH=publishers/$PUBLISHER_ID/items/$ITEM_ID" >> "$GITHUB_ENV"
 
-      # Set either GCP_WIF_PROVIDER (recommended) or GCP_SA_KEY in the environment.
+      # Set either the variable GCP_WIF_PROVIDER (recommended) or the secret GCP_SA_KEY in the environment.
       - id: auth
         uses: google-github-actions/auth@v2
         with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           credentials_json: ${{ secrets.GCP_SA_KEY }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
           token_format: access_token
