@@ -1,4 +1,4 @@
-import type { Party, PartyMember } from '@/const';
+import type { Party, PartyFeedItem, PartyMember, PartyRanking } from '@/const';
 
 export const PARTY_NAME_MAX_LENGTH = 24;
 
@@ -64,4 +64,59 @@ export function formatSeasonRemaining(
   if (hours >= 48) return `${Math.floor(hours / 24)} days left`;
   if (hours >= 1) return `${hours} ${hours === 1 ? 'hour' : 'hours'} left`;
   return 'Less than an hour left';
+}
+
+/** How far the party is toward this season's goal, in percent, at most 100. */
+export function goalProgress(party: Pick<Party, 'seasonCount' | 'seasonGoal'>) {
+  if (party.seasonGoal <= 0) return 0;
+  return Math.min(
+    100,
+    Math.round((party.seasonCount / party.seasonGoal) * 100)
+  );
+}
+
+/** One line of the party feed. */
+export function describeFeedItem(item: PartyFeedItem): string {
+  switch (item.type) {
+    case 'joined':
+      return `${item.username} joined the party`;
+    case 'rarePop':
+      return `${item.username} popped a ${item.balloon} balloon`;
+    case 'goalReached':
+      return 'Weekly goal reached!';
+  }
+}
+
+/** "Just now", "5 min ago", "3 h ago" or "2 d ago". */
+export function formatTimeAgo(date: string, now: Date = new Date()): string {
+  const minutes = Math.floor(
+    (now.getTime() - new Date(date).getTime()) / 60_000
+  );
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h ago`;
+  return `${Math.floor(minutes / (24 * 60))} d ago`;
+}
+
+/** Pops per member, rounded, so small parties can compare with big ones. */
+export function averagePerMember(
+  ranking: Pick<PartyRanking, 'seasonCount' | 'memberCount'>
+): number {
+  if (ranking.memberCount <= 0) return 0;
+  return Math.round(ranking.seasonCount / ranking.memberCount);
+}
+
+/**
+ * Where the player's own party goes on the league: highlighted in the list,
+ * right below it, below it after a "…" gap, or nowhere.
+ */
+export function ownPartyPlacement(data: {
+  topParties: Pick<PartyRanking, 'rank'>[];
+  ownParty: Pick<PartyRanking, 'rank'> | null;
+}): 'listed' | 'below' | 'afterGap' | 'none' {
+  const own = data.ownParty;
+  if (!own) return 'none';
+  if (data.topParties.some((party) => party.rank === own.rank)) return 'listed';
+  const lastRank = data.topParties[data.topParties.length - 1]?.rank ?? 0;
+  return own.rank > lastRank + 1 ? 'afterGap' : 'below';
 }

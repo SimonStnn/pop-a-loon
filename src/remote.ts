@@ -344,6 +344,15 @@ class BackendAPI {
       '/party/invite-code'
     );
   }
+
+  /** This season's party league. */
+  public async getPartyLeaderboard(limit?: number) {
+    return await this.request<RemoteResponse['partyLeaderboard']>(
+      'GET',
+      '/party/leaderboard',
+      { limit }
+    );
+  }
 }
 
 export default BackendAPI.getInstance();

@@ -1,5 +1,10 @@
 import {
+  averagePerMember,
   buildPartyInviteText,
+  describeFeedItem,
+  formatTimeAgo,
+  goalProgress,
+  ownPartyPlacement,
   describePartyError,
   formatSeasonRemaining,
   memberBarWidth,
@@ -111,5 +116,71 @@ describe('describePartyError', () => {
   test('falls back when there is none', () => {
     expect(describePartyError(new Error('offline'))).toMatch(/try again/i);
     expect(describePartyError(undefined)).toMatch(/try again/i);
+  });
+});
+
+describe('goalProgress', () => {
+  test('is the share of the goal, at most 100', () => {
+    expect(goalProgress({ seasonCount: 150, seasonGoal: 600 })).toBe(25);
+    expect(goalProgress({ seasonCount: 900, seasonGoal: 600 })).toBe(100);
+  });
+
+  test('is 0 without a goal', () => {
+    expect(goalProgress({ seasonCount: 10, seasonGoal: 0 })).toBe(0);
+  });
+});
+
+describe('describeFeedItem', () => {
+  test.each([
+    [{ type: 'joined', username: 'Sam', at: '' }, 'Sam joined the party'],
+    [
+      { type: 'rarePop', username: 'Lien', balloon: 'gold', at: '' },
+      'Lien popped a gold balloon',
+    ],
+    [{ type: 'goalReached', at: '' }, 'Weekly goal reached!'],
+  ] as const)('%p reads %p', (item, expected) => {
+    expect(describeFeedItem(item)).toBe(expected);
+  });
+});
+
+describe('formatTimeAgo', () => {
+  const now = new Date('2026-12-18T12:00:00Z');
+
+  test.each([
+    ['2026-12-18T11:59:30Z', 'Just now'],
+    ['2026-12-18T11:55:00Z', '5 min ago'],
+    ['2026-12-18T09:00:00Z', '3 h ago'],
+    ['2026-12-16T12:00:00Z', '2 d ago'],
+    ['2026-12-18T11:00:00Z', '1 h ago'],
+    ['2026-12-17T12:00:00Z', '1 d ago'],
+    // A clock running behind the server.
+    ['2026-12-18T12:05:00Z', 'Just now'],
+  ])('%p is %p', (date, expected) => {
+    expect(formatTimeAgo(date, now)).toBe(expected);
+  });
+});
+
+describe('averagePerMember', () => {
+  test('rounds pops per member', () => {
+    expect(averagePerMember({ seasonCount: 1090, memberCount: 3 })).toBe(363);
+  });
+
+  test('is 0 for an empty party', () => {
+    expect(averagePerMember({ seasonCount: 10, memberCount: 0 })).toBe(0);
+  });
+});
+
+describe('ownPartyPlacement', () => {
+  const top = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ rank: i + 1 }));
+
+  test.each([
+    ['none', { topParties: top(3), ownParty: null }],
+    ['listed', { topParties: top(3), ownParty: { rank: 2 } }],
+    ['below', { topParties: top(3), ownParty: { rank: 4 } }],
+    ['below', { topParties: top(0), ownParty: { rank: 1 } }],
+    ['afterGap', { topParties: top(10), ownParty: { rank: 12 } }],
+  ] as const)('is %p for %j', (expected, data) => {
+    expect(ownPartyPlacement(data)).toBe(expected);
   });
 });

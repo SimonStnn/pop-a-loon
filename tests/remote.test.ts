@@ -104,6 +104,14 @@ describe('BackendAPI', () => {
       expect(String(url)).toContain('/party/member/abc');
     });
 
+    test('should load the party league', async () => {
+      const response = await remote.getPartyLeaderboard(10);
+      expect(String(fetchMock.mock.calls[0][0])).toContain(
+        '/party/leaderboard?limit=10'
+      );
+      expect(response.ownParty?.name).toBe(mockedParty.name);
+    });
+
     test('should keep the username of PUT /user in the URL', async () => {
       await remote.putUser({ username: 'test' });
       expect(String(fetchMock.mock.calls[0][0])).toContain('username=test');

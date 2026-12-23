@@ -69,8 +69,26 @@ export type Party = {
   seasonEndsAt: string;
   /** Pops made for the party this season, also by members who left since. */
   seasonCount: number;
+  /** This season's goal, computed by the backend from the member count. */
+  seasonGoal: number;
   /** In the order they joined. */
   members: PartyMember[];
+  /** This season's news, newest first, at most 10. Derived, not stored. */
+  feed: PartyFeedItem[];
+};
+
+export type PartyFeedItem = { at: string } & (
+  | { type: 'joined'; username: string }
+  | { type: 'rarePop'; username: string; balloon: BalloonName }
+  | { type: 'goalReached' }
+);
+
+/** A party on the weekly league. Only the name is public, never members. */
+export type PartyRanking = {
+  rank: number;
+  name: string;
+  memberCount: number;
+  seasonCount: number;
 };
 
 export type RemoteConfig = {
@@ -128,6 +146,11 @@ export type RemoteResponse = {
     /** `null` when the player is not in a party. */
     party: Party | null;
   };
+  partyLeaderboard: {
+    topParties: PartyRanking[];
+    /** The player's own party, `null` when they are not in one. */
+    ownParty: PartyRanking | null;
+  };
 };
 
 export type Endpoint =
@@ -147,7 +170,8 @@ export type Endpoint =
   | '/party'
   | '/party/join'
   | '/party/member/:id'
-  | '/party/invite-code';
+  | '/party/invite-code'
+  | '/party/leaderboard';
 
 //
 // * Storage types
@@ -312,11 +336,31 @@ const devParty: Party = {
   maxMembers: 6,
   seasonEndsAt: new Date(Date.now() + 3 * 24 * 3_600_000).toISOString(),
   seasonCount: 412,
+  seasonGoal: 600,
   members: [
     { id: dev_user.id, username: 'John', seasonCount: 121 },
     { id: 'a1b2c3d4e5f60718293a4b5c', username: 'Sam', seasonCount: 168 },
     { id: 'b1b2c3d4e5f60718293a4b5c', username: 'Lien', seasonCount: 84 },
     { id: 'c1b2c3d4e5f60718293a4b5c', username: 'Ruben', seasonCount: 39 },
+  ],
+  feed: [
+    {
+      type: 'rarePop',
+      username: 'Sam',
+      balloon: 'gold',
+      at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+    },
+    {
+      type: 'joined',
+      username: 'Ruben',
+      at: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+    },
+    {
+      type: 'rarePop',
+      username: 'Lien',
+      balloon: 'disco',
+      at: new Date(Date.now() - 50 * 3_600_000).toISOString(),
+    },
   ],
 };
 
@@ -375,6 +419,25 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
     // Shows leaving: removing yourself from the party.
     '/party/member/:id': { party: null },
     '/party/invite-code': { party: devParty },
+    '/party/leaderboard': {
+      topParties: [
+        { rank: 1, name: 'Pop Squad', memberCount: 6, seasonCount: 1204 },
+        { rank: 2, name: 'Sky Snackers', memberCount: 5, seasonCount: 1090 },
+        { rank: 3, name: 'The Poppers', memberCount: 3, seasonCount: 980 },
+        ...Array.from({ length: 7 }, (_, i) => ({
+          rank: i + 4,
+          name: `Party ${i + 4}`,
+          memberCount: 4,
+          seasonCount: 900 - i * 60,
+        })),
+      ],
+      ownParty: {
+        rank: 12,
+        name: 'Golden Guests',
+        memberCount: 4,
+        seasonCount: 412,
+      },
+    },
   },
   {
     get: function (target, prop, receiver) {
