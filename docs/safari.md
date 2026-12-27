@@ -44,7 +44,11 @@ after Safari restarts.
 Safari does not grant website access at installation; the user must approve it.
 Before a release, verify:
 
-- the permission banner in the popup, and spawning after access is granted;
+- without access: no permission questions while browsing, and the banner in the
+  popup and the step on the welcome page explain what to do;
+- with access to one website: balloons appear there, also when other windows
+  show websites without access;
+- with access to every website: the banner disappears and balloons appear;
 - popping, scoring, and the pop sound and its volume;
 - a website with a strict CSP, such as GitHub;
 - the popup size, also with macOS in dark mode;

@@ -6,6 +6,7 @@ export const MESSAGE_IDS = [
   // Ignoring this one can cost the user their account, so it goes first.
   'recovery-code-pending',
   'missing-permissions',
+  'limited-permissions',
   'recovery-code-missing',
 ] as const;
 export type MessageId = (typeof MESSAGE_IDS)[number];
@@ -16,6 +17,8 @@ export type MessageId = (typeof MESSAGE_IDS)[number];
  */
 export const DISMISSIBLE_MESSAGES: readonly MessageId[] = [
   'recovery-code-pending',
+  // Only allowing some websites can be a deliberate choice.
+  'limited-permissions',
   'recovery-code-missing',
 ];
 

@@ -211,17 +211,6 @@ const updateBadgeColors = async () => {
     await storage.local.remove('spawnSchedule');
   };
 
-  /** Active tabs in normal browser windows that are not minimized. */
-  const visibleActiveTabs = async () => {
-    const windows = await browser.windows.getAll({
-      populate: true,
-      windowTypes: ['normal'],
-    });
-    return windows
-      .filter((window) => window.state !== 'minimized')
-      .flatMap((window) => window.tabs?.filter((tab) => tab.active) ?? []);
-  };
-
   /**
    * Run the content script in a tab and report what it did. A page that is
    * hidden (minimized or covered window, background tab) gets no balloon:
@@ -413,7 +402,9 @@ const updateBadgeColors = async () => {
     let tabs = force
       ? await browser.tabs.query({ active: true, lastFocusedWindow: true })
       : [];
-    if (tabs.length === 0) tabs = await visibleActiveTabs();
+    if (tabs.length === 0) {
+      tabs = await browserCompatibility.getVisibleActiveTabs();
+    }
     if (tabs.length === 0) log.softwarn(' - No visible tab');
 
     let response: SpawnBalloonNowResponse = {

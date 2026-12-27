@@ -2,6 +2,7 @@ import { X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import browser from 'webextension-polyfill';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import { Button } from '@/components/ui/button';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
@@ -11,7 +12,9 @@ import {
   type MessageId,
 } from '@/popup/messages';
 import remote from '@/remote';
-import { askOriginPermissions, cn } from '@/utils';
+import { askOriginPermissions, cn, safariAccessHelp } from '@/utils';
+
+const safari = browserCompatibility.name === 'Safari';
 
 type MessageContent = {
   text: string;
@@ -38,9 +41,16 @@ const messages: Record<MessageId, MessageContent> = {
     action: { label: 'Retry now', onClick: () => browser.runtime.reload() },
   },
   'missing-permissions': {
-    text: 'Pop-a-loon is missing recommended permissions.',
+    text: safari
+      ? 'Balloons cannot appear until you allow Pop-a-loon on websites.'
+      : 'Pop-a-loon is missing recommended permissions.',
     tone: 'info',
     action: { label: 'Allow', onClick: askOriginPermissions },
+  },
+  'limited-permissions': {
+    text: 'Balloons only appear on the websites you allowed.',
+    tone: 'info',
+    action: { label: 'Allow all', onClick: askOriginPermissions },
   },
   'recovery-code-pending': {
     text: 'Recovery code waiting to be saved.',
@@ -73,6 +83,8 @@ export default () => {
   // a slow server never delays messages that are known locally.
   const [remoteAvailable, setRemoteAvailable] = useState(true);
   const latest = useRef(0);
+  // Safari may answer the request without giving access to every website.
+  const [asked, setAsked] = useState(false);
 
   const refresh = useCallback(async () => {
     remote.isAvailable().then(setRemoteAvailable);
@@ -81,7 +93,7 @@ export default () => {
     // a read that started before the latest change.
     const generation = ++latest.current;
     const [
-      permissions,
+      access,
       needsRecovery,
       setupFailed,
       pendingCode,
@@ -89,7 +101,7 @@ export default () => {
       user,
       dismissedAt,
     ] = await Promise.all([
-      readOrUndefined(browser.permissions.getAll()),
+      readOrUndefined(browserCompatibility.getWebsiteAccess()),
       readOrUndefined(storage.sync.get('needsRecovery')),
       readOrUndefined(storage.local.get('setupFailed')),
       readOrUndefined(storage.local.get('pendingRecoveryCode')),
@@ -103,7 +115,8 @@ export default () => {
       active: {
         'needs-recovery': Boolean(needsRecovery),
         'setup-failed': Boolean(setupFailed),
-        'missing-permissions': permissions?.origins?.length === 0,
+        'missing-permissions': access === 'none',
+        'limited-permissions': access === 'some',
         'recovery-code-pending': Boolean(pendingCode),
         'recovery-code-missing':
           !pendingCode &&
@@ -136,6 +149,8 @@ export default () => {
     );
   if (!messageId) return null;
   const { text, tone, action } = messages[messageId];
+  const aboutAccess =
+    messageId === 'missing-permissions' || messageId === 'limited-permissions';
 
   const dismiss = async () => {
     await storage.sync.set('dismissedMessages', {
@@ -154,7 +169,7 @@ export default () => {
           : 'bg-secondary text-secondary-foreground'
       )}
     >
-      <span>{text}</span>
+      <span>{safari && asked && aboutAccess ? safariAccessHelp : text}</span>
       {action && (
         <Button
           variant="link"
@@ -170,6 +185,7 @@ export default () => {
             'onClick' in action
               ? async () => {
                   await action.onClick();
+                  if (aboutAccess) setAsked(true);
                   await refresh();
                 }
               : undefined

@@ -10,6 +10,7 @@ import '@/popup/style.css';
 import { getBrowser, sendMessage } from '@/utils';
 import PinIllustration from '@/welcome/PinIllustration';
 import { Step, Steps } from '@/welcome/Steps';
+import WebsiteAccess from '@/welcome/WebsiteAccess';
 
 /**
  * - intro: what Pop-a-loon is, and the "I'm ready" button
@@ -18,8 +19,16 @@ import { Step, Steps } from '@/welcome/Steps';
  * - counting: the balloon was popped, waiting for the new count
  * - missed: the balloon floated away
  * - done: the first pop counted
+ * - access: skipped in Safari, where balloons still need access to websites
  */
-type Stage = 'intro' | 'preparing' | 'rising' | 'counting' | 'missed' | 'done';
+type Stage =
+  | 'intro'
+  | 'preparing'
+  | 'rising'
+  | 'counting'
+  | 'missed'
+  | 'done'
+  | 'access';
 
 // After the last balloon is gone, wait this long for a pop before calling it
 // missed: a popped balloon disappears before its count comes back.
@@ -43,14 +52,9 @@ const closeTab = async () => {
 
 const firefox = getBrowser() === 'Firefox';
 const safari = getBrowser() === 'Safari';
-const pinSteps = {
-  Firefox:
-    'Click the puzzle piece in your toolbar, then the gear next to Pop-a-loon, and choose "Pin to Toolbar".',
-  Safari:
-    'Click the Pop-a-loon icon in your toolbar and allow it on every website. Without that, balloons cannot appear.',
-  Chrome:
-    'Click the puzzle piece in your toolbar, then the pin next to Pop-a-loon.',
-}[getBrowser()];
+const pinSteps = firefox
+  ? 'Click the puzzle piece in your toolbar, then the gear next to Pop-a-loon, and choose "Pin to Toolbar".'
+  : 'Click the puzzle piece in your toolbar, then the pin next to Pop-a-loon.';
 
 const Welcome = () => {
   const [stage, setStage] = useState<Stage>('intro');
@@ -136,7 +140,11 @@ const Welcome = () => {
           <Button size="lg" onClick={ready}>
             I'm ready
           </Button>
-          <Button variant="link" size="xs" onClick={closeTab}>
+          <Button
+            variant="link"
+            size="xs"
+            onClick={safari ? () => setStage('access') : closeTab}
+          >
             Skip, I'll find them while browsing
           </Button>
         </>
@@ -174,6 +182,16 @@ const Welcome = () => {
         </>
       )}
 
+      {stage === 'access' && (
+        <>
+          <h1 className="text-2xl font-bold">Let balloons onto websites</h1>
+          <WebsiteAccess />
+          <Button variant="link" size="xs" onClick={closeTab}>
+            Start browsing
+          </Button>
+        </>
+      )}
+
       {stage === 'done' && (
         <>
           <div className="grid gap-2">
@@ -195,8 +213,14 @@ const Welcome = () => {
                   : 'Keep your score in sight'
               }
             >
-              <p className="text-sm text-muted-foreground">{pinSteps}</p>
-              {!safari && <PinIllustration firefox={firefox} />}
+              {safari ? (
+                <WebsiteAccess />
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">{pinSteps}</p>
+                  <PinIllustration firefox={firefox} />
+                </>
+              )}
             </Step>
             <Step number={2} title="Join the leaderboard">
               <p className="text-sm text-muted-foreground">

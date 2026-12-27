@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import browser, { type Permissions } from 'webextension-polyfill';
+import browser from 'webextension-polyfill';
 import { Default as DefaultBalloon } from '@/balloons';
+import {
+  browserCompatibility,
+  type WebsiteAccess,
+} from '@/browser/browser-compatibility';
 import InfoIcon from '@/components/InfoIcon';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,7 +21,7 @@ import { Slider } from '@/components/ui/slider';
 import { initalConfig, type SyncStorageStructure } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
-import { askOriginPermissions, cn } from '@/utils';
+import { askOriginPermissions, cn, safariAccessHelp } from '@/utils';
 
 type Config = SyncStorageStructure['config'];
 
@@ -115,9 +119,7 @@ const SettingRow = ({
 export default () => {
   const [config, setConfig] = useState<Config>(initalConfig);
   const [isConfigLoaded, setIsConfigLoaded] = useState(false);
-  const [permissions, setPermissions] = useState<Permissions.AnyPermissions>(
-    {}
-  );
+  const [access, setAccess] = useState<WebsiteAccess>('all');
   const [snooze, setSnooze] = useState<number | null>(null);
 
   const defaultBalloon = new DefaultBalloon();
@@ -143,7 +145,7 @@ export default () => {
 
   const onGrantOriginPermissionClick = async () => {
     await askOriginPermissions();
-    setPermissions(await browser.permissions.getAll());
+    setAccess(await browserCompatibility.getWebsiteAccess());
   };
 
   const handleSnoozeChange = async (selectedDuration: string) => {
@@ -169,7 +171,7 @@ export default () => {
     const loadConfig = async () => {
       // The config is only stored once the background setup has succeeded.
       setConfig({ ...initalConfig, ...(await storage.sync.get('config')) });
-      setPermissions(await browser.permissions.getAll());
+      setAccess(await browserCompatibility.getWebsiteAccess());
       setSnooze(activeSnooze(await storage.sync.get('snooze')));
       setIsConfigLoaded(true);
     };
@@ -179,7 +181,7 @@ export default () => {
     // Granting permissions elsewhere (e.g. from the header message) must
     // hide the button here right away.
     const refreshPermissions = async () =>
-      setPermissions(await browser.permissions.getAll());
+      setAccess(await browserCompatibility.getWebsiteAccess());
     browser.permissions.onAdded.addListener(refreshPermissions);
     browser.permissions.onRemoved.addListener(refreshPermissions);
     return () => {
@@ -312,8 +314,8 @@ export default () => {
           </SettingInfo>
         </span>
       </div>
-      {/* If the user hasn't granted the host permissions; show the grant permission button */}
-      {permissions.origins?.length === 0 && (
+      {/* Not allowed on every website yet; show the grant permission button */}
+      {access !== 'all' && (
         <SettingRow
           id="setting-host-permission"
           label="Host Permission"
@@ -330,6 +332,9 @@ export default () => {
               <InfoText>
                 Pop-a-loon requires host permissions to function properly.
               </InfoText>
+              {browserCompatibility.name === 'Safari' && (
+                <InfoText className="pt-1">{safariAccessHelp}</InfoText>
+              )}
             </SettingInfo>
           }
         >

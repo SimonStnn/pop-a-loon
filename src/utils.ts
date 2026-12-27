@@ -210,13 +210,24 @@ export async function importStylesheet(
   return style;
 }
 
+export const safariAccessHelp =
+  'Open Safari Settings → Extensions → Pop-a-loon and choose "Always Allow on Every Website".';
+
+/**
+ * Ask for access to all websites. Call this directly in a click: Safari refuses
+ * a request that comes after waiting for something else.
+ */
 export async function askOriginPermissions() {
-  const host_permissions = await browser.runtime.getManifest().host_permissions;
+  const { host_permissions } = browser.runtime.getManifest();
   if (!host_permissions) return log.error('No host_permissions found');
-  const permissions = await browser.permissions.request({
-    origins: host_permissions,
-  });
-  log.debug('Permissions granted for', permissions);
+  try {
+    const granted = await browser.permissions.request({
+      origins: host_permissions,
+    });
+    log.debug('Permissions granted:', granted);
+  } catch (e) {
+    log.warn('Could not ask for permissions', e);
+  }
 }
 
 export function isFullScreenVideoPlaying() {

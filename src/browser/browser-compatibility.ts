@@ -2,6 +2,9 @@ import browser from 'webextension-polyfill';
 
 export type BrowserName = 'Chrome' | 'Firefox' | 'Safari';
 
+/** On which websites the user lets balloons appear. */
+export type WebsiteAccess = 'all' | 'some' | 'none';
+
 export abstract class BrowserCompatibility {
   abstract readonly name: BrowserName;
 
@@ -43,6 +46,22 @@ export abstract class BrowserCompatibility {
 
   async setBadgeNumber(text: string) {
     await this.getAction().setBadgeText({ text });
+  }
+
+  /** Active tabs in normal browser windows that are not minimized. */
+  async getVisibleActiveTabs(): Promise<browser.Tabs.Tab[]> {
+    const windows = await browser.windows.getAll({
+      populate: true,
+      windowTypes: ['normal'],
+    });
+    return windows
+      .filter((window) => window.state !== 'minimized')
+      .flatMap((window) => window.tabs?.filter((tab) => tab.active) ?? []);
+  }
+
+  async getWebsiteAccess(): Promise<WebsiteAccess> {
+    const { origins } = await browser.permissions.getAll();
+    return origins?.length === 0 ? 'none' : 'all';
   }
 
   /** The store page of this browser, if the extension is listed there. */
@@ -94,6 +113,38 @@ export class SafariBrowserCompatibility extends BrowserCompatibility {
     _color: string
   ): Promise<void> {
     // Safari does not support badge text color and ignores background color.
+  }
+
+  /**
+   * Safari asks the user for access to every website whose tab is read, and
+   * waits up to two minutes for the answer. By then the spawn token has
+   * expired, so one tab without access would cost the user the balloon. The url
+   * filter only matches tabs the extension already has access to, and reading
+   * windows without their tabs never asks.
+   */
+  async getVisibleActiveTabs() {
+    const [windows, tabs] = await Promise.all([
+      browser.windows.getAll({ windowTypes: ['normal'] }),
+      browser.tabs.query({
+        active: true,
+        url: browser.runtime.getManifest().host_permissions,
+      }),
+    ]);
+    const visible = new Set(
+      windows
+        .filter((window) => window.state !== 'minimized')
+        .map((window) => window.id)
+    );
+    return tabs.filter((tab) => visible.has(tab.windowId));
+  }
+
+  /** Safari grants no website at installation, and lets the user pick some. */
+  async getWebsiteAccess(): Promise<WebsiteAccess> {
+    const origins = browser.runtime.getManifest().host_permissions;
+    if (await browser.permissions.contains({ origins })) return 'all';
+    return super
+      .getWebsiteAccess()
+      .then((access) => (access === 'none' ? 'none' : 'some'));
   }
 
   getStoreUrl() {

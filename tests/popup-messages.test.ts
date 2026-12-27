@@ -55,6 +55,17 @@ describe('selectMessage', () => {
     ).toBe('recovery-code-pending');
   });
 
+  test('access to some websites can be a choice, no access never is', () => {
+    const dismissed = {
+      'limited-permissions': Date.now(),
+      'missing-permissions': Date.now(),
+    };
+    expect(selectMessage(active('limited-permissions'), dismissed)).toBeNull();
+    expect(selectMessage(active('missing-permissions'), dismissed)).toBe(
+      'missing-permissions'
+    );
+  });
+
   test('never hides a problem', () => {
     expect(
       selectMessage(active('setup-failed'), { 'setup-failed': Date.now() })
