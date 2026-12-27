@@ -39,9 +39,11 @@
 
 ## Take a look
 
-|                       Pop balloons anywhere                        |                    Climb the leaderboard                    |                      Make it yours                       |
-| :----------------------------------------------------------------: | :---------------------------------------------------------: | :------------------------------------------------------: |
-| ![Balloons on a web page](./docs/images/Screenshot-1-1280x800.png) | ![The leaderboard](./docs/images/Screenshot-2-1280x800.png) | ![The settings](./docs/images/Screenshot-3-1280x800.png) |
+|                                       Pop balloons anywhere                                       |                                            Find the rare ones                                             |
+| :-----------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------: |
+|      ![Balloons rising on a web page, one being popped](./docs/store/images/shot-1-pop.png)       | ![Gold, disco and ghost balloons next to the discovered balloons](./docs/store/images/shot-2-collect.png) |
+|                                     **Climb the leaderboard**                                     |                                            **Snooze any time**                                            |
+| ![The leaderboard, with a link to challenge a friend](./docs/store/images/shot-3-leaderboard.png) |            ![The settings, with the balloons snoozed](./docs/store/images/shot-5-control.png)             |
 
 ## Need to focus?
 
