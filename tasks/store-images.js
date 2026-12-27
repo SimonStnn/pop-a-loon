@@ -1,6 +1,7 @@
 /*
- * Renders the store screenshots and promo tiles in docs/store/src to PNG files
- * in docs/store/images, with a headless Chrome (or Edge).
+ * Renders the store screenshots, promo tiles and icons in docs/store/src to PNG
+ * files in docs/store/images, and the extension's icons to resources/icons,
+ * with a headless Chrome (or Edge).
  *
  * The screenshots show the real popup, so build it first:
  *   npm run dev:chrome:remote
@@ -30,6 +31,13 @@ const pages = [
   ['icon.html?size=128&pad=16', 128, 128, 'icon-chrome-128.png'],
   ['icon.html?size=128&pad=0', 128, 128, 'icon-firefox-128.png'],
   ['icon.html?size=512&pad=0', 512, 512, 'icon-512.png'],
+  // The extension's own icons (toolbar, extensions page, welcome page): the
+  // same tile, with a thicker balloon at the small sizes.
+  ['icon-toolbar.html?size=16&tile=1', 16, 16, 'resources/icons/icon-16.png'],
+  ['icon-toolbar.html?size=24&tile=1', 24, 24, 'resources/icons/icon-24.png'],
+  ['icon-toolbar.html?size=32&tile=1', 32, 32, 'resources/icons/icon-32.png'],
+  ['icon.html?size=48&pad=2', 48, 48, 'resources/icons/icon-48.png'],
+  ['icon.html?size=128&pad=16', 128, 128, 'resources/icons/icon-128.png'],
 ];
 
 const candidates = [
@@ -62,14 +70,20 @@ const types = {
 // Serve only the folders the pages use.
 const allowed = ['dist', 'docs/store/src', 'resources'];
 const server = http.createServer((req, res) => {
-  const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).slice(1);
+  const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).slice(
+    1
+  );
   const file = path.join(root, rel);
-  const inside = allowed.some((a) => file.startsWith(path.join(root, a) + path.sep));
+  const inside = allowed.some((a) =>
+    file.startsWith(path.join(root, a) + path.sep)
+  );
   if (!inside || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     res.writeHead(404).end();
     return;
   }
-  res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
+  res.writeHead(200, {
+    'Content-Type': types[path.extname(file)] || 'application/octet-stream',
+  });
   fs.createReadStream(file).pipe(res);
 });
 
@@ -79,25 +93,35 @@ server.listen(0, '127.0.0.1', async () => {
   fs.mkdirSync(out, { recursive: true });
   // A profile of its own, or the browser hands the job to a running window
   // and writes nothing.
-  const profile = fs.mkdtempSync(path.join(require('os').tmpdir(), 'store-images-'));
+  const profile = fs.mkdtempSync(
+    path.join(require('os').tmpdir(), 'store-images-')
+  );
   for (const [page, w, h, name] of pages) {
-    const png = path.join(out, name || page.replace('.html', '.png'));
+    // A name with a folder is relative to the repository; others go in docs/store/images.
+    const png =
+      name && name.includes('/')
+        ? path.join(root, name)
+        : path.join(out, name || page.replace('.html', '.png'));
     try {
-      await run(browser, [
-        '--headless=new',
-        `--user-data-dir=${profile}`,
-        '--no-first-run',
-        '--disable-gpu',
-        '--hide-scrollbars',
-        // Transparent where a page has no background, as the icons need.
-        '--default-background-color=00000000',
-        '--force-device-scale-factor=1',
-        `--window-size=${w},${h}`,
-        // Virtual time lets the popup load, fetch and settle its menu.
-        '--virtual-time-budget=8000',
-        `--screenshot=${png}`,
-        `http://127.0.0.1:${port}/docs/store/src/${page}`,
-      ], { timeout: 60000 });
+      await run(
+        browser,
+        [
+          '--headless=new',
+          `--user-data-dir=${profile}`,
+          '--no-first-run',
+          '--disable-gpu',
+          '--hide-scrollbars',
+          // Transparent where a page has no background, as the icons need.
+          '--default-background-color=00000000',
+          '--force-device-scale-factor=1',
+          `--window-size=${w},${h}`,
+          // Virtual time lets the popup load, fetch and settle its menu.
+          '--virtual-time-budget=8000',
+          `--screenshot=${png}`,
+          `http://127.0.0.1:${port}/docs/store/src/${page}`,
+        ],
+        { timeout: 60000 }
+      );
       if (!fs.existsSync(png)) throw new Error('no file written');
       console.log('Rendered', path.relative(root, png));
     } catch (e) {

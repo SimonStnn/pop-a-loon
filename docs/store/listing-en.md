@@ -85,7 +85,9 @@ and 5.
 
 ## Store icon
 
-The game's red balloon on a sky tile, separate from the toolbar icons.
+The game's red balloon on a sky tile. The extension's own icons in
+`resources/icons` use the same tile, with a thicker balloon at 16, 24 and
+32 px so it stays readable in the toolbar.
 
 - **Chrome:** `icon-chrome-128.png`, 128×128 with the tile in the middle
   96×96 and 16 px of transparent space around it.
