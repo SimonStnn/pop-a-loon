@@ -27,6 +27,7 @@
     - [build:all:zip](#buildallzip)
     - [zip:source](#zipsource)
   - [Adding a balloon](#adding-a-balloon)
+  - [Social videos](#social-videos)
 - [Architecture](#architecture)
 - [Balloon spawn chances](#balloon-spawn-chances)
 - [Inheritance Tree](#inheritance-tree)
@@ -270,6 +271,10 @@ The zip file will be created in the `build/` directory.
 ### Adding a balloon
 
 Refer to [adding a balloon](./adding-balloon.md) for instructions on how to add a new balloon to the extension.
+
+### Social videos
+
+The short videos for Instagram and TikTok are made with the tools in [`video/`](../video/README.md). They are separate from the extension.
 
 ## Architecture
 

@@ -1,0 +1,6 @@
+*
+!resources
+!video
+video/node_modules
+video/out
+video/posts

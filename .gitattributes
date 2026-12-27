@@ -1,0 +1,5 @@
+# Left out of the source archive that is sent to Mozilla with each release: not part of the extension
+/video export-ignore
+/.claude export-ignore
+/AGENTS.md export-ignore
+/CLAUDE.md export-ignore
