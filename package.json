@@ -1,7 +1,7 @@
 {
   "name": "pop-a-loon",
-  "version": "1.25.1",
-  "description": "The new rising trend (literally) that changes the browser game completely.",
+  "version": "1.26.0",
+  "description": "Balloons float up on the websites you visit. Pop them, find the rare ones and climb the leaderboard. Free, no sign-up, no ads.",
   "private": true,
   "scripts": {
     "test": "jest",
@@ -23,6 +23,7 @@
     "build:safari:zip": "npm run _build:prepare && rimraf ./build/pop-a-loon-safari.zip && npm run build:safari && cd dist && bestzip ../build/pop-a-loon-safari.zip * && cd ..",
     "build:all:zip": "npm run build:chrome:zip && npm run build:firefox:zip && npm run build:safari:zip",
     "zip:source": "npm run _build:prepare && node tasks/zip-source.js",
+    "store:images": "node tasks/store-images.js",
     "prepare": "husky"
   },
   "author": {

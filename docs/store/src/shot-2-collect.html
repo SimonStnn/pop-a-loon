@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Screenshot 2: find the rare balloons</title>
+<link rel="stylesheet" href="store.css" />
+<style>
+  .tag { position: absolute; z-index: 31; padding: 4px 14px 6px; border: 3px solid var(--navy); border-radius: 999px;
+    background: #fff; font-size: 19px; font-weight: 600; box-shadow: 0 3px 0 var(--navy); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="rays"></div>
+  <svg class="cloud far" data-cloud="21" style="left:520px; top:20px; width:320px"></svg>
+  <svg class="cloud" data-cloud="8" style="left:-90px; top:640px; width:520px"></svg>
+  <svg class="cloud" data-cloud="14" style="left:930px; top:650px; width:470px"></svg>
+
+  <h1 class="headline" style="left:60px; top:90px; font-size:72px">
+    <span class="ink">Find the</span>
+    <span class="ink yellow" style="font-size:88px">rare ones.</span>
+  </h1>
+  <div class="sub" style="left:62px; top:300px">Some only show up at certain times of year</div>
+
+  <!-- Special balloons -->
+  <img class="balloon glow" src="/resources/balloons/gold/balloon.svg" style="left:40px; top:400px; width:200px; transform: rotate(-6deg)" alt="" />
+  <div class="tag" style="left:96px; top:600px">Gold</div>
+
+  <img class="balloon" src="/resources/balloons/disco/balloon.svg" style="left:250px; top:380px; width:190px; transform: rotate(5deg)" alt="" />
+  <div class="tag" style="left:305px; top:580px">Disco</div>
+
+  <img class="balloon" src="/resources/balloons/ghost/balloon.svg" style="left:470px; top:420px; width:180px; transform: rotate(-3deg)" alt="" />
+  <div class="tag" style="left:518px; top:612px">Ghost</div>
+
+  <img class="balloon" src="/resources/balloons/splitter/balloon.svg" style="left:560px; top:150px; width:150px; transform: rotate(8deg)" alt="" />
+  <img class="balloon" src="/resources/balloons/bubble/bubble.svg" style="left:1150px; top:60px; width:110px" alt="" />
+  <img class="balloon" src="/resources/balloons/christmas/balloon.svg" style="left:1130px; top:440px; width:150px; transform: rotate(6deg)" alt="" />
+
+  <div class="popup" data-route="/discovery" style="left:730px; top:70px; transform: scale(1.02)"></div>
+</div>
+<script src="scene.js"></script>
+</body>
+</html>
