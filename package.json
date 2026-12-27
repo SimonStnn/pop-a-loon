@@ -19,7 +19,6 @@
     "build:all:zip": "npm run build:chrome:zip && npm run build:firefox:zip",
     "zip:source": "npm run _build:prepare && node tasks/zip-source.js",
     "store:images": "node tasks/store-images.js",
-    "store:video": "node tasks/store-video.js",
     "prepare": "husky"
   },
   "author": {

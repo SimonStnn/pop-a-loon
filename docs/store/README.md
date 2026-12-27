@@ -138,26 +138,19 @@ static server and open `/docs/store/src/<page>.html` at the image's size.
   finds their first rare balloon, never on the page they are reading. More
   reviews give more weight to the rating. The stores do not allow rewards for
   reviews, so it should only ask.
-- **Refresh the README screenshots** with the new images, so GitHub matches the
-  stores.
-## Showcase video
 
-A 30-second video for the store pages, 1920×1080, in the same look as the
-images: balloons popping on an ordinary website, the rare balloons, the
-leaderboard, snooze and privacy, and an end card ("Free for Chrome and
-Firefox"). It moves from the first frame and needs no sound to make sense; the
-sound is only the game's pop and a whoosh between scenes, so music can be added
-where it is posted. Parties are not in it yet.
+## Large files
 
-```powershell
-npm run dev:chrome:remote
-npm run store:video
-```
+Videos and other heavy files stay out of the repository. They go on a separate
+GitHub release for media, for example `media-2026-12`, with these rules:
 
-This writes `build/store-video/pop-a-loon-showcase.mp4` (not in git), with a
-contact sheet and a cover frame. The scenes are in
-[src/showcase.html](./src/showcase.html); open it through a static server with
-`?t=<seconds>` to see one frame.
+- **Not marked "Latest"** (`--latest=false`). The version badge in the README
+  shows the latest release, and that has to stay the extension's version.
+- **All files at once.** Releases in this repository cannot get new files after
+  publishing, so a new or changed file means a new media release.
+- **No store upload.** Publishing to the stores only runs on a push to `main`,
+  so a media release does not start it.
 
-Chrome only shows a video on the listing as a YouTube link, so it has to be
-uploaded to YouTube first. Firefox has no video field.
+The showcase video for the Chrome listing (30 seconds, 1920×1080) is one of
+these files. Chrome only shows a video as a YouTube link, so it also has to be
+uploaded to YouTube. Firefox has no video field.
