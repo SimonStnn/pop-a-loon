@@ -31,20 +31,24 @@ console.log(
   'font-size:18px; color: red; font-weight: bold; padding: 25px 10px;'
 );
 
-const setBadgeNumber = (count: number) => {
-  browser.action.setBadgeText({
-    text: abbreviateNumber(count),
-  });
-};
-
-const updateBadgeColors = () => {
-  (async () => {
-    const config = await storage.sync.get('config');
-    browser.action.setBadgeBackgroundColor({
+/**
+ * Show the pop count on the toolbar icon, or nothing when the badge is turned
+ * off in the settings. Without a count it uses the stored user's.
+ */
+const updateBadge = async (count?: number) => {
+  const config = await storage.sync.get('config');
+  if (config?.showBadge === false) {
+    await browser.action.setBadgeText({ text: '' });
+    return;
+  }
+  const shown = count ?? (await storage.sync.get('user'))?.count ?? 0;
+  await browser.action.setBadgeText({ text: abbreviateNumber(shown) });
+  if (config?.badge) {
+    await browser.action.setBadgeBackgroundColor({
       color: config.badge.backgroundColor,
     });
-    browser.action.setBadgeTextColor({ color: config.badge.color });
-  })();
+    await browser.action.setBadgeTextColor({ color: config.badge.color });
+  }
 };
 
 (() => {
@@ -149,8 +153,7 @@ const updateBadgeColors = () => {
     await scheduleNext();
 
     // Set badge number and colors
-    setBadgeNumber(user.count || 0);
-    updateBadgeColors();
+    await updateBadge(user.count || 0);
 
     await browser.alarms.clear('restart');
     log.debug('Setup complete');
@@ -607,8 +610,10 @@ const updateBadgeColors = () => {
     );
     switch (message.action) {
       case 'updateCounter':
-        setBadgeNumber(message.balloonCount);
-        updateBadgeColors();
+        await updateBadge(message.balloonCount);
+        break;
+      case 'refreshBadge':
+        await updateBadge();
         break;
       case 'incrementCount':
         try {

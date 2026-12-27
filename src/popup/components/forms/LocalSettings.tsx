@@ -17,7 +17,7 @@ import { Slider } from '@/components/ui/slider';
 import { initalConfig, type SyncStorageStructure } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
-import { askOriginPermissions, cn } from '@/utils';
+import { askOriginPermissions, cn, sendMessage } from '@/utils';
 
 type Config = SyncStorageStructure['config'];
 
@@ -139,6 +139,11 @@ export default () => {
     // Play the pop sound
     popSound.volume = popVolume / 100;
     popSound.play();
+  };
+
+  const onShowBadgeChange = async (checked: boolean | 'indeterminate') => {
+    await updateConfig('showBadge', checked === true);
+    await sendMessage({ action: 'refreshBadge' });
   };
 
   const onGrantOriginPermissionClick = async () => {
@@ -307,6 +312,25 @@ export default () => {
               ) : (
                 <>Balloons will not spawn.</>
               )}
+            </InfoText>
+          </SettingInfo>
+        </span>
+      </div>
+      <div className="flex items-center justify-between gap-1">
+        <Label htmlFor="setting-show-badge">Show Pop Count on Icon</Label>
+        <span className="flex gap-2">
+          <Checkbox
+            id="setting-show-badge"
+            checked={config.showBadge !== false}
+            onCheckedChange={onShowBadgeChange}
+          />
+          <SettingInfo
+            title="Show Pop Count on Icon"
+            label="About the pop count on the icon"
+          >
+            <InfoText>
+              Whether to show how many balloons you popped on the Pop-a-loon
+              icon in the toolbar.
             </InfoText>
           </SettingInfo>
         </span>

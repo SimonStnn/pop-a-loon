@@ -241,3 +241,67 @@ describe('scheduled spawn', () => {
     expect(stored.spawnSchedule).toMatchObject({ spawned: false });
   });
 });
+
+describe('badge', () => {
+  const browser = require('webextension-polyfill').default;
+  const action = browser.action;
+  /** The message listener the background registered last. */
+  const messageListener = () =>
+    browser.runtime.onMessage.addListener.mock.calls.at(-1)[0];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(console, 'log').mockImplementation();
+    alarms.clear();
+    for (const key of Object.keys(stored)) delete stored[key];
+    Object.assign(stored, { token: 'token', loglevel: 5 });
+    remote.isAvailable.mockResolvedValue(true);
+    remote.getSelf.mockResolvedValue({ id: '1', count: 2500 });
+    remote.getConfiguration.mockResolvedValue({ badge: initalConfig.badge });
+    remote.getSpawnToken.mockImplementation(async () => ({
+      serverTime: Date.now(),
+      spawnToken: 'spawn-token',
+      balloonType: 'default',
+      spawnAt: Date.now() + 5000,
+      expiresAt: Date.now() + 35000,
+    }));
+    action.setBadgeText.mockClear();
+    action.setBadgeBackgroundColor.mockClear();
+    action.setBadgeTextColor.mockClear();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  test('shows the count in navy by default', async () => {
+    await startBackground();
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '2.5k' });
+    expect(action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({
+      color: '#1e285a',
+    });
+    expect(action.setBadgeTextColor).toHaveBeenLastCalledWith({
+      color: '#ffffff',
+    });
+  });
+
+  test('shows nothing when the badge is turned off', async () => {
+    stored.config = { ...initalConfig, showBadge: false };
+    await startBackground();
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+    // A new pop does not bring it back.
+    await messageListener()({ action: 'updateCounter', balloonCount: 7 }, {});
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+  });
+
+  test('follows the setting when the popup asks for a refresh', async () => {
+    await startBackground();
+    stored.config = { ...(stored.config as object), showBadge: false };
+    await messageListener()({ action: 'refreshBadge' }, {});
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
+
+    stored.config = { ...(stored.config as object), showBadge: true };
+    await messageListener()({ action: 'refreshBadge' }, {});
+    expect(action.setBadgeText).toHaveBeenLastCalledWith({ text: '2.5k' });
+  });
+});

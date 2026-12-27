@@ -10,6 +10,8 @@ type _initialConfig = {
   popVolume: number;
   spawnRate: number;
   fullScreenVideoSpawn: boolean;
+  /** Show the pop count on the toolbar icon. */
+  showBadge: boolean;
 } & RemoteConfig;
 
 export const DEV_NOREMOTE =
@@ -20,11 +22,13 @@ export const initalConfig: _initialConfig = {
   popVolume: 70,
   spawnRate: 1,
   fullScreenVideoSpawn: false,
+  showBadge: true,
 
   // Remote config -> can be overriden by the remote
   badge: {
-    color: '#26282b',
-    backgroundColor: '#7aa5eb',
+    // Navy, so the badge stands out on the blue tile of the icon.
+    color: '#ffffff',
+    backgroundColor: '#1e285a',
   },
   spawnInterval: {
     min: 1000,
@@ -219,6 +223,11 @@ type SetLogLevelMessage = {
   level: LogLevelNumbers;
 };
 
+/** A setting changed: show or hide the badge again from the stored config. */
+type RefreshBadgeMessage = {
+  action: 'refreshBadge';
+};
+
 type GetDebugInfoMessage = {
   action: 'getDebugInfo';
 };
@@ -276,6 +285,7 @@ export type Message =
   | IncrementCount
   | SpawnBalloonNowMessage
   | SetLogLevelMessage
+  | RefreshBadgeMessage
   | GetDebugInfoMessage
   | GetSpawnTokenMessage
   | OnboardingReadyMessage
