@@ -31,14 +31,17 @@ beforeEach(() => {
 
 afterEach(() => {
   delete process.env.BROWSER;
+  delete (globalThis as any).popALoonStylesheets;
   delete (document as any).adoptedStyleSheets;
   delete (globalThis as any).CSSStyleSheet;
 });
 
 test('Safari uses constructed stylesheets to avoid the page CSP', async () => {
-  const importStylesheet = await loadImportStylesheet('safari');
-
-  await importStylesheet('csp-test', 'styles.css');
+  // Every spawn re-runs the content script with fresh module state.
+  for (let spawn = 0; spawn < 2; spawn++) {
+    const importStylesheet = await loadImportStylesheet('safari');
+    await importStylesheet('csp-test', 'styles.css');
+  }
 
   expect(sheets).toHaveLength(1);
   expect(sheets[0].replaceSync).toHaveBeenCalledWith(css);

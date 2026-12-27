@@ -1,13 +1,16 @@
 import Default from './default';
 import { balloonResourceLocation } from '@/balloon';
 import { joinPaths, random } from '@/utils';
+import type { BalloonName } from '@/const';
 
 export default class Confetti extends Default {
   public static readonly spawn_chance: number = 0.1;
-  // @ts-ignore
-  public get name(): 'confetti' {
+  public get name(): BalloonName {
     return 'confetti';
   }
+
+  // The confetti needs a balloon that bursts
+  protected readonly flyAwayChance = 0;
 
   private readonly mask = document.createElement('img');
 
@@ -16,6 +19,9 @@ export default class Confetti extends Default {
     this.importStylesheet('confetti.css');
 
     this.element.firstChild?.firstChild?.appendChild(this.mask);
+    // A strict website CSP can block the image. Show no sparkles then, instead
+    // of a broken image.
+    this.mask.onerror = () => this.mask.remove();
     this.mask.src = joinPaths(balloonResourceLocation, this.name, 'mask.png');
     this.mask.style.position = 'relative';
     this.mask.style.top = `calc(-${this.element.style.height} - 12px)`;

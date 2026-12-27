@@ -7,21 +7,16 @@ import storage from '@/managers/storage';
 const App: React.FC = () => {
   const [balloonCount, setBalloonCount] = useState(0);
 
-  const fetchBalloonCount = async () => {
-    const count = (await storage.sync.get('user'))?.count;
-    setBalloonCount(count || 0);
-  };
-
   useEffect(() => {
-    const listener = (message: Message) => {
+    storage.sync.get('user').then((user) => setBalloonCount(user?.count || 0));
+
+    const onMessage = (message: Message) => {
       if (message.action === 'updateCounter') {
         setBalloonCount(message.balloonCount);
       }
     };
-    browser.runtime.onMessage.addListener(listener);
-    fetchBalloonCount();
-
-    return () => browser.runtime.onMessage.removeListener(listener);
+    browser.runtime.onMessage.addListener(onMessage);
+    return () => browser.runtime.onMessage.removeListener(onMessage);
   }, []);
 
   return (
@@ -32,7 +27,7 @@ const App: React.FC = () => {
             {balloonCount}
           </span>
           <span className="text-base">
-            {balloonCount === 1 ? 'Baloon popped' : 'Balloons popped'}
+            {balloonCount === 1 ? 'Balloon popped' : 'Balloons popped'}
           </span>
         </section>
       </Main>

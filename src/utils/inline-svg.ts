@@ -15,6 +15,11 @@ export function createInlineSvg(source: string, prefix: string) {
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   }
 
+  // Fill the wrapper, also in pop fragments that balloon CSS does not reach.
+  svg.setAttribute('width', '100%');
+  svg.setAttribute('height', '100%');
+  svg.setAttribute('display', 'block');
+
   const idMap = new Map<string, string>();
   svg.querySelectorAll('[id]').forEach((element) => {
     const oldId = element.id;

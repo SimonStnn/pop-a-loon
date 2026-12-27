@@ -1,5 +1,6 @@
 import * as Balloons from '@/balloons';
 import { LogLevelNumbers } from '@/managers/log';
+import type { MessageId } from '@/popup/messages';
 
 //
 // * Config types
@@ -50,6 +51,26 @@ export type HistoryBucket = 'day' | 'week' | 'month';
 export type HistoryNode = {
   date: Date;
   pops: Record<BalloonName, number>;
+};
+
+export type PartyMember = {
+  id: string;
+  username: string;
+  /** Pops this member made for the party in the current season. */
+  seasonCount: number;
+};
+
+export type Party = {
+  name: string;
+  inviteCode: string;
+  hostId: string;
+  /** A backend setting that holds for every party; not stored per party. */
+  maxMembers: number;
+  seasonEndsAt: string;
+  /** Pops made for the party this season, also by members who left since. */
+  seasonCount: number;
+  /** In the order they joined. */
+  members: PartyMember[];
 };
 
 export type RemoteConfig = {
@@ -103,6 +124,10 @@ export type RemoteResponse = {
       count: number;
     }[];
   };
+  party: {
+    /** `null` when the player is not in a party. */
+    party: Party | null;
+  };
 };
 
 export type Endpoint =
@@ -118,7 +143,11 @@ export type Endpoint =
   | '/leaderboard'
   | '/statistics'
   | '/statistics/history'
-  | '/statistics/scores';
+  | '/statistics/scores'
+  | '/party'
+  | '/party/join'
+  | '/party/member/:id'
+  | '/party/invite-code';
 
 //
 // * Storage types
@@ -134,6 +163,8 @@ export type SyncStorageStructure = {
   accountInitialized?: boolean;
   needsRecovery?: boolean;
   recoveryCodeSaved?: boolean;
+  /** When the user dismissed each message, in milliseconds since the epoch. */
+  dismissedMessages?: Partial<Record<MessageId, number>>;
 };
 export type SyncStorageKey = keyof SyncStorageStructure;
 
@@ -147,13 +178,24 @@ export type SpawnSchedule = {
   spawned?: boolean;
 };
 
+/** Set while the welcome page runs after a new install. */
+export type Onboarding = {
+  /** The welcome page's tab. */
+  tabId?: number;
+  /** The user clicked "I'm ready": the next balloon goes to the welcome tab. */
+  ready: boolean;
+  /** When the welcome page opened, in milliseconds since the epoch. */
+  startedAt: number;
+};
+
 export type LocalStorageStructure = {
   loglevel?: LogLevelNumbers;
   pendingRecoveryCode?: string;
+  /** The last background setup threw; a restart is scheduled. */
+  setupFailed?: boolean;
   spawnSchedule?: SpawnSchedule;
-  lastSpawn?: number;
-  spawnTimeout?: number | null;
-  pendingSpawnToken?: (SpawnTokenMessageResponse & { tabId: number }) | null;
+  /** Holds scheduled spawns while the welcome page runs. */
+  onboarding?: Onboarding;
 };
 export type LocalStorageKey = keyof LocalStorageStructure;
 
@@ -172,10 +214,6 @@ type IncrementCount = {
   spawnToken?: string;
 };
 
-type SpawnBalloonMessage = {
-  action: 'spawnBalloon';
-};
-
 type SetLogLevelMessage = {
   action: 'setLogLevel';
   level: LogLevelNumbers;
@@ -189,10 +227,26 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
-export type SpawnBalloonNowResponse = {
-  ok: boolean;
-  reason?: string;
+/** The welcome page asks for its balloon, or for another try. */
+type OnboardingReadyMessage = {
+  action: 'onboardingReady';
 };
+
+/** The background tells the welcome page to load its balloon. */
+type OnboardingSpawnMessage = {
+  action: 'onboardingSpawn';
+};
+
+export type SpawnFailureReason =
+  | 'disabled'
+  | 'in_flight'
+  | 'fetch_failed'
+  | 'skipped'
+  | 'page_not_allowed';
+
+export type SpawnBalloonNowResponse =
+  | { ok: true }
+  | { ok: false; reason: SpawnFailureReason };
 
 type SpawnBalloonNowMessage = {
   action: 'spawnBalloonNow';
@@ -220,11 +274,12 @@ export type DebugInfoResponse = {
 export type Message =
   | UpdateCounterMessage
   | IncrementCount
-  | SpawnBalloonMessage
   | SpawnBalloonNowMessage
   | SetLogLevelMessage
   | GetDebugInfoMessage
-  | GetSpawnTokenMessage;
+  | GetSpawnTokenMessage
+  | OnboardingReadyMessage
+  | OnboardingSpawnMessage;
 
 //
 // * Alarms
@@ -247,6 +302,22 @@ const dev_user: User = {
   count: 0,
   updatedAt: '2021-10-10T10:00:00Z',
   createdAt: '2021-10-10T10:00:00Z',
+};
+
+const devParty: Party = {
+  name: 'Golden Guests',
+  inviteCode: 'LOON-7K3Q',
+  // The dev user is host, so the host actions show too.
+  hostId: dev_user.id,
+  maxMembers: 6,
+  seasonEndsAt: new Date(Date.now() + 3 * 24 * 3_600_000).toISOString(),
+  seasonCount: 412,
+  members: [
+    { id: dev_user.id, username: 'John', seasonCount: 121 },
+    { id: 'a1b2c3d4e5f60718293a4b5c', username: 'Sam', seasonCount: 168 },
+    { id: 'b1b2c3d4e5f60718293a4b5c', username: 'Lien', seasonCount: 84 },
+    { id: 'c1b2c3d4e5f60718293a4b5c', username: 'Ruben', seasonCount: 39 },
+  ],
 };
 
 export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
@@ -299,6 +370,11 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
         { name: 'gold', count: 30 },
       ],
     },
+    '/party': { party: devParty },
+    '/party/join': { party: devParty },
+    // Shows leaving: removing yourself from the party.
+    '/party/member/:id': { party: null },
+    '/party/invite-code': { party: devParty },
   },
   {
     get: function (target, prop, receiver) {
@@ -320,10 +396,18 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
 
 export const BalloonContainerId = 'balloon-container';
 
+/**
+ * Where the content script leaves its spawn result: 'spawned', or why not.
+ * `executeScript` cannot return it directly because webpack wraps the bundle
+ * in a function, which makes the script's own last value `undefined`.
+ */
+export const SpawnResultKey = 'popALoonSpawnResult';
+
 export type BalloonInstance = InstanceType<
   (typeof Balloons)[keyof typeof Balloons]
 >;
-export type BalloonName = BalloonInstance['name'];
+/** Each balloon's `name` is its exported class name in lower case. */
+export type BalloonName = Lowercase<keyof typeof Balloons>;
 
 export type hexColor = string;
 

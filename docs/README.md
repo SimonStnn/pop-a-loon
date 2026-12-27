@@ -18,6 +18,7 @@
   - [Load the extension to chrome](#load-the-extension-to-chrome)
   - [Load the extension to firefox](#load-the-extension-to-firefox)
   - [Debugging in Visual Studio Code](#debugging-in-visual-studio-code)
+  - [Debug logging and developer info](#debug-logging-and-developer-info)
   - [Deployment](#deployment)
     - [build:chrome](#buildchrome)
     - [build:chrome:zip](#buildchromezip)
@@ -35,6 +36,7 @@
   - [Confetti balloon](#confetti-balloon)
   - [Disco balloon](#disco-balloon)
   - [Christmas balloon](./balloons/christmas.md)
+  - [Firework balloon](./balloons/firework.md)
 
 <!-- markdownlint-enable link-fragments -->
 
@@ -206,6 +208,10 @@ The extension can be loaded in the browser by following the steps below:
 
 This will start the development server (if it's not already running) and open a new browser instance with debugging enabled.
 
+### Debug logging and developer info
+
+These options are hidden from regular users. In the popup, open Settings and quickly click the "Settings" title at the top 7 times. This reveals the Advanced tab, where you can enable debug logging and open the developer info page. The tab stays visible while debug logging is on.
+
 ### Deployment
 
 To build the extension for production, use the `build:{browser}` script. Replace `{browser}` with the browser you want to build for. The available options are `chrome` and `firefox`. You can also include `:zip` to create a zip file of the extension.
@@ -288,6 +294,7 @@ title Balloon spawn chances
    "Ghost": 0.10
    "Disco": 0.01
    "Christmas": 0.3
+   "Firework": 0.3
 ```
 
 ## Inheritance Tree
@@ -301,6 +308,7 @@ Default --|> Balloon
 Confetti --|> Default
 Disco --|> Default
 Christmas --|> Default
+Firework --|> Default
 Fast --|> Default
 Gold --|> Default
 Ghost --|> Default

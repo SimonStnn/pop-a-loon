@@ -1,12 +1,18 @@
 import { ClassValue } from 'clsx';
-import { LucideIcon, RotateCcw } from 'lucide-react';
-import { ArrowLeft, List, Settings } from 'lucide-react';
-import React, { useState, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { LucideIcon } from 'lucide-react';
+import {
+  ArrowLeft,
+  BarChart3,
+  List,
+  PartyPopper,
+  Settings,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import React, { useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
-import browser from 'webextension-polyfill';
-import { Button } from './ui/button';
-import { Badge } from '@/components/ui/badge';
+import HeaderMessage from '@/components/HeaderMessage';
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -17,13 +23,13 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu';
-import storage from '@/managers/storage';
-import remote from '@/remote';
-import { askOriginPermissions, cn, hasAllHostPermissions } from '@/utils';
+import { cn } from '@/utils';
 
 type iconProps = {
   to?: string;
   icon: LucideIcon;
+  /** Accessible name; the icon alone has none. */
+  label?: string;
 };
 
 type HeaderProps = {
@@ -32,16 +38,35 @@ type HeaderProps = {
   className?: ClassValue[];
 };
 
-type BannerProps = {
-  remoteAvailable: boolean;
-  recoveryNotice: 'pending' | 'missing' | null;
-};
-
 const routeTitles: { [key: string]: string } = {
   '/settings': 'Settings',
   '/developer': 'Developer info',
   '/general': 'Leaderboard',
+  '/statistics': 'History',
+  '/discovery': 'Discovered balloons',
+  '/party': 'Party',
   '/recover': 'Recover account',
+};
+
+// Clicking the Settings title this often, with short pauses, opens the Advanced
+// tab. It holds debug options that regular users should not stumble upon.
+const UNLOCK_CLICKS = 7;
+const UNLOCK_PAUSE_MS = 1000;
+
+const useSettingsUnlock = () => {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const clicks = useRef({ count: 0, last: 0 });
+
+  return () => {
+    if (pathname !== '/settings') return;
+    const now = Date.now();
+    const { count, last } = clicks.current;
+    const next = now - last > UNLOCK_PAUSE_MS ? 1 : count + 1;
+    clicks.current = { count: next % UNLOCK_CLICKS, last: now };
+    if (next === UNLOCK_CLICKS)
+      navigate('/settings?tab=advanced', { replace: true });
+  };
 };
 
 const HeaderIcon = (props: iconProps) => {
@@ -57,6 +82,8 @@ const HeaderIcon = (props: iconProps) => {
   return (
     <Link
       to={props.to || ''}
+      aria-label={props.label}
+      title={props.label}
       className="flex items-center justify-center p-3 text-primary-foreground opacity-80 hover:opacity-100"
     >
       {icon}
@@ -64,209 +91,88 @@ const HeaderIcon = (props: iconProps) => {
   );
 };
 
-const Banner = (props: BannerProps) => {
-  const [alarms, setAlarms] = useState<browser.Alarms.Alarm[]>([]);
-  const [missingHostPermissions, setMissingHostPermissions] = useState(false);
+const ListItem = (props: { href: string; title: string; icon: LucideIcon }) => {
+  const { pathname } = useLocation();
 
-  const fetchPermissions = async () => {
-    setMissingHostPermissions(!(await hasAllHostPermissions()));
-  };
-
-  useEffect(() => {
-    const fetchAlarms = async () => {
-      const alarms = await browser.alarms.getAll();
-      setAlarms(alarms);
-    };
-    fetchAlarms();
-    fetchPermissions();
-  }, []);
-
-  const permissionBanner = missingHostPermissions && (
-    <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
-      <span>Pop-a-loon is missing recommended permissions.</span>
-      <Button
-        variant={'link'}
-        className="h-fit p-0 text-xs"
-        onClick={async () => {
-          await askOriginPermissions();
-          await fetchPermissions();
-        }}
-      >
-        Allow
-      </Button>
-    </div>
-  );
-
-  // Missing site access can itself block the remote, so offer that fix first.
-  if (!props.remoteAvailable)
-    return (
-      permissionBanner || (
-        <div className="flex items-center justify-center bg-destructive p-1 text-destructive-foreground">
-          Remote not available
-        </div>
-      )
-    );
-
-  if (props.recoveryNotice === 'pending')
-    return (
-      <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
-        <span>Recovery code waiting to be saved.</span>
-        <Button variant={'link'} className="h-fit p-0 text-xs" asChild>
-          <Link to="/settings">Save it</Link>
-        </Button>
-      </div>
-    );
-
-  if (props.recoveryNotice === 'missing')
-    return (
-      <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
-        <span>Save a recovery code to protect your account.</span>
-        <Button variant={'link'} className="h-fit p-0 text-xs" asChild>
-          <Link to="/settings">Save</Link>
-        </Button>
-      </div>
-    );
-
-  if (alarms.length === 0)
-    return (
-      <div className="flex items-center justify-center gap-2 bg-secondary p-1 text-secondary-foreground">
-        <span>Something went wrong, please restart the extension.</span>
-        <Button
-          className="size-3"
-          variant={'ghost'}
-          size={'icon'}
-          onClick={() => browser.runtime.reload()}
-        >
-          <RotateCcw className="hover:animate-spin" />
-        </Button>
-      </div>
-    );
-
-  return permissionBanner || null;
-};
-
-const ListItem = (props: {
-  href: string;
-  title: string;
-  children: string;
-  beta?: boolean;
-}) => {
   return (
-    <NavigationMenuLink
-      className={cn(
-        navigationMenuTriggerStyle(),
-        'flex h-auto w-full flex-col items-start justify-start px-2.5 py-1.5 pb-2'
-      )}
-      asChild
-    >
-      <Link to={props.href} className="relative w-full">
-        <h2 className="text-base font-semibold">{props.title}</h2>
-        {props.beta && (
-          <Badge
-            variant="outline"
-            className="absolute right-1 top-1 ml-1 border-destructive bg-background px-2 text-[10px] leading-none"
-            title="This feature is in beta and may not work as expected."
-          >
-            Beta
-          </Badge>
+    <li>
+      <NavigationMenuLink
+        className={cn(
+          navigationMenuTriggerStyle(),
+          'h-9 w-full justify-start gap-2 px-2.5'
         )}
-
-        <p
-          className="w-full truncate text-xs text-muted-foreground"
-          title={props.children}
-        >
-          {props.children}
-        </p>
-      </Link>
-    </NavigationMenuLink>
+        active={pathname === props.href}
+        asChild
+      >
+        <Link to={props.href}>
+          <props.icon size={16} className="shrink-0 text-muted-foreground" />
+          {props.title}
+        </Link>
+      </NavigationMenuLink>
+    </li>
   );
 };
 
 export default (props: HeaderProps) => {
-  const [isAvailable, setIsAvailable] = useState<boolean>(true);
-  const [recoveryNotice, setRecoveryNotice] = useState<
-    'pending' | 'missing' | null
-  >(null);
   const location = useLocation();
+  const onTitleClick = useSettingsUnlock();
 
   const title = Object.keys(routeTitles).includes(location.pathname)
     ? routeTitles[location.pathname]
     : props.title || 'Pop-a-loon';
 
-  useEffect(() => {
-    remote.isAvailable().then(setIsAvailable);
-  }, []);
-
-  useEffect(() => {
-    // Clearing a pending code and marking it saved are two storage writes, so
-    // ignore results from a read that started before the latest change.
-    let latest = 0;
-    const updateNotice = async () => {
-      const generation = ++latest;
-      const [pendingCode, user, saved] = await Promise.all([
-        storage.local.get('pendingRecoveryCode'),
-        storage.sync.get('user'),
-        storage.sync.get('recoveryCodeSaved'),
-      ]);
-      if (generation !== latest) return;
-
-      if (pendingCode) setRecoveryNotice('pending');
-      else if (user && !user.hasRecoveryCode && !saved && user.count > 0)
-        setRecoveryNotice('missing');
-      else setRecoveryNotice(null);
-    };
-
-    updateNotice();
-    browser.storage.onChanged.addListener(updateNotice);
-    return () => browser.storage.onChanged.removeListener(updateNotice);
-  }, [location.pathname]);
-
   return (
     <>
       <header className="h-11 select-none bg-primary text-primary-foreground">
-        <h1 className="absolute flex h-11 w-full items-center justify-center text-xl font-bold">
-          {title}
+        {/* Only the text itself sits above the menu and takes clicks. */}
+        <h1 className="pointer-events-none absolute z-20 flex h-11 w-full items-center justify-center text-xl font-bold">
+          <span className="pointer-events-auto" onClick={onTitleClick}>
+            {title}
+          </span>
         </h1>
         <NavigationMenu className="">
           <NavigationMenuList className="h-11 w-dvw max-w-full justify-end space-x-0 px-1">
             {location.pathname !== '/' && (
               <NavigationMenuItem>
-                <HeaderIcon to="/" icon={ArrowLeft} />
+                <HeaderIcon to="/" icon={ArrowLeft} label="Back" />
               </NavigationMenuItem>
             )}
             <div className="flex-grow" />
             <NavigationMenuItem>
               <NavigationMenuTrigger
                 hideCheveron
-                className="h-11 max-h-11 bg-transparent p-0 hover:bg-transparent focus:bg-transparent"
+                aria-label="Menu"
+                title="Menu"
+                className="h-11 max-h-11 bg-transparent p-0 hover:bg-transparent focus:bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-foreground"
                 onPointerMove={(e) => e.preventDefault()}
               >
                 <HeaderIcon icon={List} />
               </NavigationMenuTrigger>
               <NavigationMenuContent>
                 <NavigationMenuIndicator />
-                <ul className="grid w-[400px] grid-cols-2 p-2">
-                  <ListItem href="/general" title="Leaderboard">
-                    View the top players of all time.
-                  </ListItem>
-                  <ListItem href="/statistics" title="History" beta>
-                    View your pop history.
-                  </ListItem>
-                  <ListItem href="/discovery" title="Discovered balloons">
-                    A list of your discovered balloons.
-                  </ListItem>
+                <ul className="w-max p-1">
+                  <ListItem href="/general" title="Leaderboard" icon={Trophy} />
+                  <ListItem href="/party" title="Party" icon={Users} />
+                  <ListItem
+                    href="/statistics"
+                    title="History"
+                    icon={BarChart3}
+                  />
+                  <ListItem
+                    href="/discovery"
+                    title="Discovered balloons"
+                    icon={PartyPopper}
+                  />
                 </ul>
               </NavigationMenuContent>
             </NavigationMenuItem>
             <NavigationMenuItem>
-              <HeaderIcon to="/settings" icon={Settings} />
+              <HeaderIcon to="/settings" icon={Settings} label="Settings" />
             </NavigationMenuItem>
           </NavigationMenuList>
         </NavigationMenu>
       </header>
-      {location.pathname !== '/recover' && (
-        <Banner remoteAvailable={isAvailable} recoveryNotice={recoveryNotice} />
-      )}
+      {location.pathname !== '/recover' && <HeaderMessage />}
     </>
   );
 };

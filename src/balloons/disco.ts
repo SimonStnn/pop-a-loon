@@ -1,10 +1,10 @@
 import Default, { BalloonOptions } from './default';
 import { random } from '@/utils';
+import type { BalloonName } from '@/const';
 
 export default class Disco extends Default {
   public static readonly spawn_chance: number = 0.01;
-  // @ts-ignore
-  public get name(): 'disco' {
+  public get name(): BalloonName {
     return 'disco';
   }
 

@@ -1,13 +1,15 @@
 import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
 import { evaluateSpawnGate } from './spawn-policy';
-import { selectInjectableTab } from './tab-selection';
+import { isValidBalloonName } from '@/balloon-names';
 import { browserCompatibility } from '@/browser/browser-compatibility';
 import {
   AlarmName,
   DEV_NOREMOTE,
   Message,
+  Onboarding,
   SpawnBalloonNowResponse,
+  SpawnResultKey,
   SpawnSchedule,
   SpawnTokenMessageResponse,
   User,
@@ -16,8 +18,14 @@ import {
 import log, { type LogLevelNames } from '@/managers/log';
 import storage from '@/managers/storage';
 import remote, { AuthenticationError } from '@/remote';
-import { isValidBalloonName } from '@/resolve-balloon';
-import { isRunningInBackground, isInSnooze, sendMessage, sleep } from '@/utils';
+import {
+  getBrowser,
+  isRunningInBackground,
+  isInSnooze,
+  sendMessage,
+  shuffle,
+  sleep,
+} from '@/utils';
 
 console.log(
   "%cIf someone told you to copy/paste something here you have an 11/10 chance you're being scammed.",
@@ -37,6 +45,9 @@ const updateBadgeColors = async () => {
 };
 
 (() => {
+  // Check if the background script is running in the background
+  if (!isRunningInBackground()) return;
+
   // Stored loglevel is the single source of truth across extension contexts.
   (async () => {
     const storedLevel = await storage.local.get('loglevel');
@@ -50,7 +61,10 @@ const updateBadgeColors = async () => {
   const spawnTokenFetchAttempts = 3;
   const spawnTokenRetryBaseMs = 1000;
   const spawnTokenRetryAlarmMs = 30 * 1000;
-  let lastSpawn: number | undefined;
+  const setupFallbackMs = 2 * 60 * 1000;
+  // After this, a welcome page left open no longer holds balloons back.
+  const onboardingMaxMs = 60 * 60 * 1000;
+  let lastSpawn: number;
   let spawnTimeout: number | null = null;
   // One-time token handed to the content script injected into a tab. Scoped by
   // tab id and cleared on first request; never written to the page's window.
@@ -59,22 +73,10 @@ const updateBadgeColors = async () => {
     | null = null;
   let manualSpawnInFlight: Promise<SpawnBalloonNowResponse> | null = null;
 
-  const stateReady = (async () => {
-    const [storedLastSpawn, storedSpawnTimeout, storedPendingToken] =
-      await Promise.all([
-        storage.local.get('lastSpawn'),
-        storage.local.get('spawnTimeout'),
-        storage.local.get('pendingSpawnToken'),
-      ]);
-    lastSpawn = storedLastSpawn;
-    spawnTimeout = storedSpawnTimeout ?? null;
-    pendingSpawnToken = storedPendingToken ?? null;
-  })();
-
   const setup = async () => {
     log.info('Pop-a-loon version:', process.env.npm_package_version);
     log.debug(`Mode: ${process.env.NODE_ENV}`);
-    log.debug('Browser:', browserCompatibility.name);
+    log.debug('Browser:', getBrowser());
     log.debug('Running in background:', isRunningInBackground());
     log.debug(
       'Logging level:',
@@ -85,13 +87,20 @@ const updateBadgeColors = async () => {
     );
     log.debug('');
 
+    // Clear all alarms
+    await browser.alarms.clearAll();
+    // The browser may stop the background before setup finishes or fails. Keep
+    // a fallback armed until then, or nothing would ever start it again.
+    await browser.alarms.create('restart', {
+      when: Date.now() + setupFallbackMs,
+    });
+
     const remoteAvailable = await remote.isAvailable();
     if (!remoteAvailable) {
       log.warn('Remote is not available, retrying in 1 minute');
       await browser.alarms.create('restart', { when: Date.now() + 60000 });
       return;
     }
-    await browser.alarms.clear('restart');
 
     // A token from an older version also means this account is already set up.
     // Never create a new account once one exists locally: a lost token must
@@ -114,6 +123,7 @@ const updateBadgeColors = async () => {
       if (e instanceof AuthenticationError) {
         log.warn('Account needs recovery');
         await storage.sync.set('needsRecovery', true);
+        await browser.alarms.clear('restart');
         return;
       }
       throw e;
@@ -139,6 +149,7 @@ const updateBadgeColors = async () => {
     setBadgeNumber(user.count || 0);
     updateBadgeColors();
 
+    await browser.alarms.clear('restart');
     log.debug('Setup complete');
   };
 
@@ -200,8 +211,122 @@ const updateBadgeColors = async () => {
     await storage.local.remove('spawnSchedule');
   };
 
-  const spawnBalloon = async (schedule: SpawnSchedule, force = false) => {
-    await stateReady;
+  /** Active tabs in normal browser windows that are not minimized. */
+  const visibleActiveTabs = async () => {
+    const windows = await browser.windows.getAll({
+      populate: true,
+      windowTypes: ['normal'],
+    });
+    return windows
+      .filter((window) => window.state !== 'minimized')
+      .flatMap((window) => window.tabs?.filter((tab) => tab.active) ?? []);
+  };
+
+  /**
+   * Run the content script in a tab and report what it did. A page that is
+   * hidden (minimized or covered window, background tab) gets no balloon:
+   * hidden pages do not animate, so balloons would wait there and all rise
+   * together once the page is shown again.
+   */
+  const injectSpawnScript = async (tabId: number): Promise<string> => {
+    try {
+      const [visibility] = await browser.scripting.executeScript({
+        target: { tabId },
+        // Also clear an earlier spawn's result, so a script that fails to
+        // start can't be mistaken for a spawn.
+        func: (key: string) => {
+          delete (globalThis as Record<string, unknown>)[key];
+          return document.visibilityState;
+        },
+        args: [SpawnResultKey],
+      });
+      if (visibility?.result !== 'visible') return 'page hidden';
+
+      await browser.scripting.executeScript({
+        files: ['spawn-balloon.js'],
+        target: { tabId },
+      });
+      // The file's own result is always undefined (webpack wraps the bundle),
+      // so read the result the script left behind. A promise is awaited.
+      const [spawn] = await browser.scripting.executeScript({
+        target: { tabId },
+        func: (key: string) =>
+          Promise.resolve((globalThis as Record<string, unknown>)[key]).catch(
+            (e) => `error (${e})`
+          ),
+        args: [SpawnResultKey],
+      });
+      return typeof spawn?.result === 'string' ? spawn.result : 'no result';
+    } catch (e) {
+      return `page not allowed (${e})`;
+    }
+  };
+
+  const endOnboarding = async () => {
+    await storage.local.remove('onboarding');
+  };
+
+  /**
+   * The running onboarding, if any. A welcome page that was closed while the
+   * background was asleep, or that has been open too long, ends it, so a stale
+   * flag can never hold balloons back for good.
+   */
+  const getOnboarding = async (): Promise<Onboarding | undefined> => {
+    const onboarding = await storage.local.get('onboarding');
+    if (!onboarding) return undefined;
+
+    let stale = Date.now() - onboarding.startedAt > onboardingMaxMs;
+    if (!stale && onboarding.tabId !== undefined) {
+      try {
+        await browser.tabs.get(onboarding.tabId);
+      } catch {
+        stale = true;
+      }
+    }
+    if (!stale) return onboarding;
+
+    log.debug('Ending stale onboarding');
+    await endOnboarding();
+    return undefined;
+  };
+
+  /** Open the welcome page once, right after a new install. */
+  const startOnboarding = async () => {
+    await storage.local.set('onboarding', {
+      ready: false,
+      startedAt: Date.now(),
+    });
+    try {
+      const tab = await browser.tabs.create({
+        url: browser.runtime.getURL('welcome.html'),
+      });
+      const onboarding = await storage.local.get('onboarding');
+      if (onboarding) {
+        await storage.local.set('onboarding', { ...onboarding, tabId: tab.id });
+      }
+    } catch (e) {
+      log.softerror('Could not open the welcome page', e);
+      await endOnboarding();
+    }
+  };
+
+  /**
+   * The welcome page closed before its balloon was popped. Let the balloon
+   * spawn while browsing instead.
+   */
+  const onWelcomeTabClosed = async () => {
+    await endOnboarding();
+    const schedule = await getSchedule();
+    if (schedule?.spawned) {
+      await storage.local.set('spawnSchedule', { ...schedule, spawned: false });
+    }
+    await scheduleNext();
+  };
+
+  const spawnBalloon = async (
+    schedule: SpawnSchedule,
+    force = false
+  ): Promise<SpawnBalloonNowResponse> => {
     log.groupCollapsed(
       'debug',
       `(${new Date().toLocaleTimeString()}) Spawning Balloon...`
@@ -211,11 +336,44 @@ const updateBadgeColors = async () => {
     const now = Date.now();
     const minSpawnInterval = (await storage.sync.get('config')).spawnInterval
       .min;
-    const skipSpawnMessage = (note: any, level: LogLevelNames = 'softwarn') => {
+    const skipSpawnMessage = (
+      note: any,
+      level: LogLevelNames = 'softwarn'
+    ): SpawnBalloonNowResponse => {
       log[level](`Skipping spawnBalloon message: \r\n\t`, note);
       log.timeEnd('debug', 'Spawn Time');
       log.groupEnd('debug');
+      return { ok: false, reason: 'skipped' };
     };
+
+    // While the welcome page runs, hold the balloon until the user is ready,
+    // then send it to the welcome tab instead of a random one.
+    const onboarding = force ? undefined : await getOnboarding();
+    if (onboarding) {
+      if (!onboarding.ready || onboarding.tabId === undefined) {
+        return skipSpawnMessage('Waiting for the welcome page', 'debug');
+      }
+      if (now >= schedule.expiresAt) {
+        return skipSpawnMessage('spawn token already expired');
+      }
+      pendingSpawnToken = schedule.spawnToken
+        ? {
+            spawnToken: schedule.spawnToken,
+            balloonType: schedule.balloonType,
+            tabId: onboarding.tabId,
+          }
+        : null;
+      schedule.spawned = true;
+      await storage.local.set('spawnSchedule', schedule);
+      lastSpawn = now;
+      // Extension pages do not accept injected scripts, so the welcome page
+      // loads the spawn script itself.
+      await sendMessage({ action: 'onboardingSpawn' });
+      log.info(' - Sent the balloon to the welcome page', onboarding.tabId);
+      log.timeEnd('debug', 'Spawn Time');
+      log.groupEnd('debug');
+      return { ok: true };
+    }
 
     const gate = evaluateSpawnGate({
       force,
@@ -234,7 +392,6 @@ const updateBadgeColors = async () => {
     if (gate.skip) {
       if (gate.spawnTimeout !== undefined) {
         spawnTimeout = gate.spawnTimeout;
-        await storage.local.set('spawnTimeout', spawnTimeout);
       }
       return skipSpawnMessage(gate.reason);
     }
@@ -251,13 +408,22 @@ const updateBadgeColors = async () => {
       log.debug(' - skipping idle check (forced)');
     }
 
-    const tabs = await browser.tabs.query({ active: true });
-    const tab = selectInjectableTab(tabs);
-    if (!tab?.id) return skipSpawnMessage('No injectable tab', 'warn');
-    log.debug(' - Selected tab', tab.id);
+    // A manual spawn belongs in the window the user is looking at. Scheduled
+    // spawns pick from the active tabs of all windows that are not minimized.
+    let tabs = force
+      ? await browser.tabs.query({ active: true, lastFocusedWindow: true })
+      : [];
+    if (tabs.length === 0) tabs = await visibleActiveTabs();
+    if (tabs.length === 0) log.softwarn(' - No visible tab');
 
-    let injected = false;
-    try {
+    let response: SpawnBalloonNowResponse = {
+      ok: false,
+      reason: 'page_not_allowed',
+    };
+    // Try the candidates in random order until one shows the balloon.
+    for (const tab of shuffle(tabs)) {
+      if (!tab.id) continue;
+      log.debug(' - Trying tab', tab.id);
       // Hand the one-time token to the content script over the extension
       // message channel after it starts. It is scoped to this tab and cleared
       // on first request, so host-page scripts can never read it from `window`.
@@ -268,38 +434,38 @@ const updateBadgeColors = async () => {
             tabId: tab.id,
           }
         : null;
-      if (pendingSpawnToken) {
-        await storage.local.set('pendingSpawnToken', pendingSpawnToken);
-      } else {
-        await storage.local.remove('pendingSpawnToken');
+
+      const result = await injectSpawnScript(tab.id);
+      if (result === 'spawned') {
+        log.info(' - Spawned balloon in tab', tab.id);
+        // Mark this schedule as spawned so the same balloon is not spawned twice.
+        schedule.spawned = true;
+        await storage.local.set('spawnSchedule', schedule);
+        response = { ok: true };
+        break;
       }
-
-      // Execute content script on tab
-      await browser.scripting.executeScript({
-        files: ['spawn-balloon.js'],
-        target: { tabId: tab.id },
-      });
-
-      log.info(' - Successfully sent spawn balloon script to tab', tab.id);
-      injected = true;
-
-      // Mark this schedule as spawned so the same balloon is not spawned twice.
-      schedule.spawned = true;
-      await storage.local.set('spawnSchedule', schedule);
-    } catch (e) {
+      // Browser pages and extension stores do not allow content scripts, a
+      // hidden page would only stack balloons up, and a full-screen video
+      // can hide them. Keep the token for another candidate tab.
       pendingSpawnToken = null;
-      await storage.local.remove('pendingSpawnToken');
-      log.softerror(' - Error sending spawn balloon script to tab', tab.id, e);
+      log.softwarn(` - Tab ${tab.id} did not show the balloon:`, result);
     }
-    // For forced/manual spawns use wall time so subsequent natural spawns see
-    // the real last-spawn moment; scheduled spawns keep the server spawnAt so a
-    // backend-chosen minimum interval cannot trip the recent-spawn guard.
-    if (injected) {
+
+    if (response.ok) {
+      // For forced/manual spawns use wall time so subsequent natural spawns
+      // see the real last-spawn moment; scheduled spawns keep the server
+      // spawnAt so a backend-chosen minimum interval cannot trip the
+      // recent-spawn guard.
       lastSpawn = force ? now : schedule.spawnAt;
-      await storage.local.set('lastSpawn', lastSpawn);
     }
+    // When no tab could show the balloon (e.g. the browser is minimized) it is
+    // skipped. Its token is only valid for a short time after spawnAt (30
+    // seconds on the server) and Chrome alarms cannot fire sooner than 30
+    // seconds, so there is no room to retry it. The refreshSpawnToken alarm
+    // at expiresAt fetches the next schedule, so balloons never pile up.
     log.timeEnd('debug', 'Spawn Time');
     log.groupEnd('debug');
+    return response;
   };
 
   const doSyncSchedule = async (forceRefresh: boolean) => {
@@ -374,24 +540,37 @@ const updateBadgeColors = async () => {
   const scheduleNext = () => syncSchedule();
   const refreshSchedule = () => syncSchedule(true);
 
-  let backgroundScriptRunning: Promise<void> | null = null;
-  const backgroundScript = () => {
-    if (backgroundScriptRunning) return backgroundScriptRunning;
+  /** Tell the popup whether setup failed. Never affects setup itself. */
+  const reportSetupFailed = async (failed: boolean) => {
+    try {
+      if (failed) await storage.local.set('setupFailed', true);
+      else await storage.local.remove('setupFailed');
+    } catch (e) {
+      log.warn('Could not update the setup status', e);
+    }
+  };
 
-    backgroundScriptRunning = (async () => {
-      try {
-        await stateReady;
-        await setup();
-      } catch (e) {
-        log.error(e);
-        log.info('Restarting in 1 minute');
-        browser.alarms.create('restart', { when: Date.now() + 60000 });
+  let backgroundScriptRunning = false;
+  const backgroundScript = async () => {
+    if (backgroundScriptRunning) return;
+    backgroundScriptRunning = true;
+    try {
+      // If extension is being run in firefox, set the browserAction popup
+      if (getBrowser() === 'Firefox' && !('action' in browser)) {
+        log.debug('Setting browser action to browser.browserAction');
+        (browser as any).action = (browser as any).browserAction;
       }
-    })();
 
-    return backgroundScriptRunning.finally(() => {
-      backgroundScriptRunning = null;
-    });
+      await setup();
+    } catch (e) {
+      log.error(e);
+      log.info('Restarting in 1 minute');
+      // Arm the restart first: it must not depend on the storage write below.
+      await browser.alarms.create('restart', { when: Date.now() + 60000 });
+      await reportSetupFailed(true);
+      return;
+    }
+    await reportSetupFailed(false);
   };
 
   browser.alarms.onAlarm.addListener(async (alarm) => {
@@ -450,6 +629,9 @@ const updateBadgeColors = async () => {
           // Call the listener again to update the badge number
           messageListener(msg, sender, sendResponse);
 
+          // The first pop ends the onboarding: later balloons spawn while
+          // browsing.
+          await endOnboarding();
           // The token was consumed server-side; schedule the next balloon.
           await clearSchedule();
           await scheduleNext();
@@ -464,15 +646,35 @@ const updateBadgeColors = async () => {
       case 'setLogLevel':
         log.setLevel(message.level);
         break;
+      case 'onboardingReady': {
+        const tabId = sender.tab?.id;
+        if (tabId === undefined) return undefined;
+        // Opening the welcome page by hand starts an onboarding as well.
+        const onboarding = await getOnboarding();
+        await storage.local.set('onboarding', {
+          startedAt: onboarding?.startedAt ?? Date.now(),
+          ready: true,
+          tabId,
+        });
+        // Another try after the balloon floated away: send the same balloon
+        // again while its token is still valid.
+        const schedule = await getSchedule();
+        if (schedule?.spawned) {
+          await storage.local.set('spawnSchedule', {
+            ...schedule,
+            spawned: false,
+          });
+        }
+        await scheduleNext();
+        return undefined;
+      }
       case 'getSpawnToken': {
-        await stateReady;
         // Only the content script injected into the spawn tab may take the
         // one-time token, and only once. Page scripts have no extension API.
         if (!pendingSpawnToken || sender.tab?.id !== pendingSpawnToken.tabId)
           return undefined;
         const { spawnToken, balloonType } = pendingSpawnToken;
         pendingSpawnToken = null;
-        await storage.local.remove('pendingSpawnToken');
         return { spawnToken, balloonType };
       }
       case 'spawnBalloonNow': {
@@ -510,8 +712,7 @@ const updateBadgeColors = async () => {
             );
           }
 
-          await spawnBalloon(schedule, true);
-          return { ok: true };
+          return await spawnBalloon(schedule, true);
         })();
 
         manualSpawnInFlight = run;
@@ -533,12 +734,20 @@ const updateBadgeColors = async () => {
           logLevel: log.getLevel(),
           version: process.env.npm_package_version,
           mode: process.env.NODE_ENV,
-          browser: browserCompatibility.name,
+          browser: getBrowser(),
         };
     }
   });
 
+  browser.tabs.onRemoved.addListener(async (tabId) => {
+    const onboarding = await storage.local.get('onboarding');
+    if (onboarding?.tabId === tabId) await onWelcomeTabClosed();
+  });
+
   browser.runtime.onStartup.addListener(backgroundScript);
   browser.runtime.onInstalled.addListener(backgroundScript);
-  void backgroundScript();
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
+    if (reason === 'install') await startOnboarding();
+  });
+  setTimeout(backgroundScript, 500);
 })();

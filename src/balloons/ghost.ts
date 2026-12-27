@@ -1,5 +1,6 @@
 import Default, { BalloonOptions } from './default';
-import { random } from '@/utils';
+import { randomInRange } from '@/utils';
+import type { BalloonName } from '@/const';
 
 type GhostOptions = BalloonOptions & {
   fadeSpeed: number | [number, number];
@@ -7,8 +8,7 @@ type GhostOptions = BalloonOptions & {
 
 export default class Ghost extends Default {
   public static readonly spawn_chance: number = 0.1;
-  // @ts-ignore
-  public get name(): 'ghost' {
+  public get name(): BalloonName {
     return 'ghost';
   }
 
@@ -27,10 +27,7 @@ export default class Ghost extends Default {
     super.build();
     this.importStylesheet('ghost.css');
 
-    const animationSpeed =
-      typeof this.options.fadeSpeed === 'number'
-        ? this.options.fadeSpeed
-        : random(this.options.fadeSpeed[0], this.options.fadeSpeed[1]);
+    const animationSpeed = randomInRange(this.options.fadeSpeed);
     this.element.style.setProperty('--animation-speed', `${animationSpeed}ms`);
   }
 }

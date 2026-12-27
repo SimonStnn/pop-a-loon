@@ -1,5 +1,4 @@
 import * as balloons from '@/balloons';
-import type { BalloonName } from '@/const';
 
 type BalloonClass = (typeof balloons)[keyof typeof balloons];
 
@@ -22,8 +21,4 @@ export function getBalloonClass(balloonName: string): BalloonClass | undefined {
   return typeof BalloonClass === 'function'
     ? (BalloonClass as BalloonClass)
     : undefined;
-}
-
-export function isValidBalloonName(name: unknown): name is BalloonName {
-  return typeof name === 'string' && getBalloonClass(name) !== undefined;
 }

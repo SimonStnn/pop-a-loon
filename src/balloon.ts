@@ -13,14 +13,6 @@ import {
 export const balloonResourceLocation = browser.runtime.getURL(
   joinPaths('resources', 'balloons')
 );
-export const defaultBalloonFolderName = 'default';
-/**
- * The location of the default balloon resources. (`resources/balloons/default/`)
- */
-export const defaultBalloonResourceLocation = joinPaths(
-  balloonResourceLocation,
-  defaultBalloonFolderName
-);
 
 type StyleSheetProps = {
   id?: string;

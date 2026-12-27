@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 480" role="img" aria-labelledby="t d">
+  <title id="t">Pop-a-loon</title>
+  <desc id="d">Colourful balloons rise through a blue sky while a cursor pops one of them.</desc>
+  <style>
+    .title{font:900 136px "Baloo 2","Arial Rounded MT Bold","Trebuchet MS","DejaVu Sans",sans-serif;letter-spacing:-3px}
+    .tag{font:700 32px "Baloo 2","Arial Rounded MT Bold","Trebuchet MS","DejaVu Sans",sans-serif}
+    .rise{animation:rise linear infinite}
+    .swing{transform-origin:64px 42px;animation:swing 3s ease-in-out infinite alternate}
+    .hero{animation:hero 6s linear infinite}
+    .burst{opacity:0;animation:burst 6s ease-out infinite}
+    .plus{opacity:0;font:900 44px "Arial Rounded MT Bold","Trebuchet MS",sans-serif;animation:plus 6s ease-out infinite}
+    .hand{animation:hand 6s ease-in-out infinite}
+    @keyframes rise{from{transform:translateY(620px)}to{transform:translateY(-620px)}}
+    @keyframes swing{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+    @keyframes hero{0%{transform:translateY(380px);opacity:1}55%{transform:translateY(0);opacity:1}56%,100%{transform:translateY(0);opacity:0}}
+    @keyframes burst{0%,55%{opacity:0;transform:scale(.4)}57%{opacity:1}70%,100%{opacity:0;transform:scale(1.5)}}
+    @keyframes plus{0%,55%{opacity:0;transform:translateY(0)}59%{opacity:1}78%,100%{opacity:0;transform:translateY(-70px)}}
+    @keyframes hand{0%,25%{transform:translate(90px,110px)}50%{transform:translate(0,0)}55%{transform:scale(.88)}60%,75%{transform:translate(0,0)}100%{transform:translate(90px,110px)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <defs>
+    <linearGradient id="g-red" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="rgb(255,160,169)"/><stop offset=".7" stop-color="rgb(255,80,89)"/></linearGradient>
+    <linearGradient id="g-gold" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="rgb(250,220,71)"/><stop offset=".7" stop-color="rgb(250,172,0)"/></linearGradient>
+    <linearGradient id="g-blue" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="rgb(190,228,252)"/><stop offset=".7" stop-color="rgb(135,206,250)"/></linearGradient>
+    <linearGradient id="g-green" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="rgb(195,245,90)"/><stop offset=".7" stop-color="rgb(150,230,0)"/></linearGradient>
+    <g id="b-red"><path d="M64 88.5m1 0q-2 1.5-1 5q3 7.5 1 15q-3 5-1 12" fill="none" stroke="rgb(30,40,90)" stroke-width="4" stroke-linecap="round"/><path d="M64 77l-8 8q8 6 16 0Z" fill="rgb(255,80,89)" stroke="rgb(30,40,90)" stroke-width="4" stroke-linejoin="round"/><ellipse cx="64" cy="42" rx="30" ry="35" fill="url(#g-red)" stroke="rgb(30,40,90)" stroke-width="4" stroke-dasharray="4 10 4 12 200" stroke-linecap="round"/><ellipse cx="64" cy="42" rx="20" ry="25" fill="none" stroke="rgb(255,240,240)" stroke-width="4" stroke-dasharray="21 100" stroke-dashoffset="41" stroke-linecap="round"/></g>
+    <g id="b-gold"><path d="M64 88.5m1 0q-2 1.5-1 5q3 7.5 1 15q-3 5-1 12" fill="none" stroke="rgb(30,40,90)" stroke-width="4" stroke-linecap="round"/><path d="M64 77l-8 8q8 6 16 0Z" fill="rgb(250,172,0)" stroke="rgb(163,138,0)" stroke-width="4" stroke-linejoin="round"/><ellipse cx="64" cy="42" rx="30" ry="35" fill="url(#g-gold)" stroke="rgb(163,138,0)" stroke-width="4" stroke-dasharray="4 10 4 12 200" stroke-linecap="round"/><ellipse cx="64" cy="42" rx="20" ry="25" fill="none" stroke="rgb(255,240,240)" stroke-width="4" stroke-dasharray="21 100" stroke-dashoffset="41" stroke-linecap="round"/></g>
+    <g id="b-blue"><path d="M64 88.5m1 0q-2 1.5-1 5q3 7.5 1 15q-3 5-1 12" fill="none" stroke="rgb(30,40,90)" stroke-width="4" stroke-linecap="round"/><path d="M64 77l-8 8q8 6 16 0Z" fill="rgb(135,206,250)" stroke="rgb(30,40,90)" stroke-width="4" stroke-linejoin="round"/><ellipse cx="64" cy="42" rx="30" ry="35" fill="url(#g-blue)" stroke="rgb(30,40,90)" stroke-width="4" stroke-dasharray="4 10 4 12 200" stroke-linecap="round"/><ellipse cx="64" cy="42" rx="20" ry="25" fill="none" stroke="rgb(255,240,240)" stroke-width="4" stroke-dasharray="21 100" stroke-dashoffset="41" stroke-linecap="round"/></g>
+    <g id="b-green"><path d="M64 88.5m1 0q-2 1.5-1 5q3 7.5 1 15q-3 5-1 12" fill="none" stroke="rgb(30,40,90)" stroke-width="4" stroke-linecap="round"/><path d="M64 77l-8 8q8 6 16 0Z" fill="rgb(150,230,0)" stroke="rgb(30,40,90)" stroke-width="4" stroke-linejoin="round"/><ellipse cx="64" cy="42" rx="30" ry="35" fill="url(#g-green)" stroke="rgb(30,40,90)" stroke-width="4" stroke-dasharray="4 10 4 12 200" stroke-linecap="round"/><ellipse cx="64" cy="42" rx="20" ry="25" fill="none" stroke="rgb(255,240,240)" stroke-width="4" stroke-dasharray="21 100" stroke-dashoffset="41" stroke-linecap="round"/></g>
+    <clipPath id="c"><rect width="1280" height="480" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+  <rect width="1280" height="480" fill="#00a2e1"/>
+  <path d="M640 560L-852 403L-809 172ZM640 560L-708 -98L-589 -300ZM640 560L-402 -519L-220 -669ZM640 560L30 -810L252 -889ZM640 560L535 -936L771 -934ZM640 560L1053 -882L1274 -799ZM640 560L1522 -654L1701 -501ZM640 560L1884 -279L1999 -74ZM640 560L2095 197L2134 429Z" fill="#4fbad4" opacity=".75"/>
+  <g transform="translate(40 60) scale(0.62)"><g class="rise" style="animation-duration:13s;animation-delay:-5.9s"><use href="#b-green" class="swing" style="animation-delay:-1.4s"/></g></g>
+  <g transform="translate(120 250) scale(1)"><g class="rise" style="animation-duration:17s;animation-delay:-9.4s"><use href="#b-red" class="swing" style="animation-delay:-1.7s"/></g></g>
+  <g transform="translate(235 30) scale(1.15)"><g class="rise" style="animation-duration:21s;animation-delay:-10.5s"><use href="#b-gold" class="swing" style="animation-delay:-1.5s"/></g></g>
+  <g transform="translate(330 300) scale(0.6)"><g class="rise" style="animation-duration:10s;animation-delay:-4.0s"><use href="#b-blue" class="swing" style="animation-delay:-1.2s"/></g></g>
+  <g transform="translate(850 40) scale(0.65)"><g class="rise" style="animation-duration:9s;animation-delay:-4.5s"><use href="#b-blue" class="swing" style="animation-delay:-1.5s"/></g></g>
+  <g transform="translate(1165 40) scale(0.7)"><g class="rise" style="animation-duration:14s;animation-delay:-7.0s"><use href="#b-green" class="swing" style="animation-delay:-1.5s"/></g></g>
+  <g transform="translate(1130 255) scale(0.95)"><g class="rise" style="animation-duration:18s;animation-delay:-10.8s"><use href="#b-red" class="swing" style="animation-delay:-1.8s"/></g></g>
+  <g transform="translate(760 330) scale(0.6)"><g class="rise" style="animation-duration:20s;animation-delay:-7.0s"><use href="#b-gold" class="swing" style="animation-delay:-1.0s"/></g></g>
+  <g transform="translate(960 70) scale(1.3)"><g class="hero"><use href="#b-red" class="swing"/><image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsIAAA7CARUoSoAAAAJ2SURBVHhe7dptbtswDAbgdAfo/c+5C3Q1EGOGkfgjtizSfB5gKIr9kclXEt3kAQAAAAAAAMDP38fP8O/56y18PX+yYt74r+971E4ANni36+8Qgj/PnxQlAMUJQHFmgBVrU3/2OcAJUJwT4I297/tZTwIBmDjrjzyZwiAAT2c1f5QlBALw6+zmjzKEwBBYnAD8yv4qd4QrYMIQGMDYhN5F3BuGrKdIqEXPix6hqGtByH59hJkBXhV67y5kP0PgiqUdnn33DwSguPABcA201T0AQ4PXmiwE7XS5w442tMfdO1/zHe7/QfdCfqpnCO7S/IEAFOctoLguuyjjDHBX3Qu5NQya3kaYoi4FQfPbCT8DaH5bhsDiBKC4UMfrfA6odvxPn/+qZw9X4LEIlZs/uqIGpYocWa8AmAGKcwIE8Gr3j1qfAgLQyVLT32kRBgHo4JPmj84OgQBc7EjzR2eGwBBYnBOgA1cAhkD+WwpDi6ZPmQECaN3kJQIQ2BXBEIDizACBTGeBntcCAAAAAAAAAOn5zPmg7J/hh1lwxkK++jJnthCE+ErYvJCvCksbvhNYnAB86N0ple306h6AuxQyq64BWGuyELR3+cR6pKlRJuwtz5DlbeDSRZ6xo3sXds8zZAiBAGx0h5PrFQFYcMZ656KF4fLFZNlJLZo/ihSCrgvZWuQeBasSgK6vgWuFGP4/UrHuqPsfgqI2uNW6oj1viMW8Om4jFeqM6yBs0J8/u4oegKk9YYj6DFMhd1n0wm0JQYbmD1IsMqKlEGRp/sDHwcUJQHGugAMyDa/vOAGKE4DiXAEHZXp9BQAAAAAAAAAAAAAAAO7h8fgH7IPbKKkWyE0AAAAASUVORK5CYII=" x="30" y="6" width="68" height="68"/></g></g>
+  <g transform="translate(1043 125)" stroke="#ffe14d" stroke-width="9" stroke-linecap="round"><g class="burst"><path d="M0-46V-72" transform="rotate(0)"/><path d="M0-46V-72" transform="rotate(45)"/><path d="M0-46V-72" transform="rotate(90)"/><path d="M0-46V-72" transform="rotate(135)"/><path d="M0-46V-72" transform="rotate(180)"/><path d="M0-46V-72" transform="rotate(225)"/><path d="M0-46V-72" transform="rotate(270)"/><path d="M0-46V-72" transform="rotate(315)"/></g></g>
+  <g transform="translate(1012 118)"><text class="plus" fill="#fff" stroke="#1e285a" stroke-width="9" paint-order="stroke" stroke-linejoin="round">+1</text></g>
+  <g fill="#e5f0ff"><circle cx="-30" cy="478" r="48"/><circle cx="65" cy="488" r="57"/><circle cx="160" cy="498" r="66"/><circle cx="255" cy="483" r="75"/><circle cx="350" cy="493" r="48"/><circle cx="445" cy="478" r="57"/><circle cx="540" cy="488" r="66"/><circle cx="635" cy="498" r="75"/><circle cx="730" cy="483" r="48"/><circle cx="825" cy="493" r="57"/><circle cx="920" cy="478" r="66"/><circle cx="1015" cy="488" r="75"/><circle cx="1110" cy="498" r="48"/><circle cx="1205" cy="483" r="57"/><circle cx="1300" cy="493" r="66"/></g>
+  <g fill="#fff"><circle cx="10" cy="512" r="52"/><circle cx="105" cy="522" r="61"/><circle cx="200" cy="532" r="70"/><circle cx="295" cy="517" r="79"/><circle cx="390" cy="527" r="52"/><circle cx="485" cy="512" r="61"/><circle cx="580" cy="522" r="70"/><circle cx="675" cy="532" r="79"/><circle cx="770" cy="517" r="52"/><circle cx="865" cy="527" r="61"/><circle cx="960" cy="512" r="70"/><circle cx="1055" cy="522" r="79"/><circle cx="1150" cy="532" r="52"/><circle cx="1245" cy="517" r="61"/><circle cx="1340" cy="527" r="70"/></g>
+  <g text-anchor="middle" fill="#fff" stroke="#1e285a" stroke-linejoin="round" paint-order="stroke">
+    <text class="title" x="600" y="252" stroke-width="22">Pop-a-loon</text>
+    <text class="tag" x="600" y="318" stroke-width="10">Balloons on every website. Pop them.</text>
+  </g>
+  <g transform="translate(1043 130)"><g class="hand"><path d="M0 0V52L12 41L21 62L32 57L23 37H40Z" fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round"/></g></g>
+  </g>
+</svg>

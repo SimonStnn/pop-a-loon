@@ -1,8 +1,7 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
-import { browserCompatibility } from '@/browser/browser-compatibility';
-import { cn } from '@/utils';
+import { cn, getBrowser } from '@/utils';
 
 // Radix Select closes on window `blur` and `resize`. Firefox extension popups
 // emit those events when their DOM changes (sometimes even when the size does
@@ -11,7 +10,7 @@ import { cn } from '@/utils';
 // popup, so swallow those events for the lifetime of an open Select.
 let openSelectCount = 0;
 
-if (typeof window !== 'undefined' && browserCompatibility.name === 'Firefox') {
+if (typeof window !== 'undefined' && getBrowser() === 'Firefox') {
   const stopPopupCloseEvent = (event: Event) => {
     if (openSelectCount === 0) return;
     event.stopImmediatePropagation();

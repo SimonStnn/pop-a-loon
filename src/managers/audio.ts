@@ -1,21 +1,29 @@
 import log from '@/managers/log';
 
-let context: AudioContext | undefined;
-let gain: GainNode | undefined;
-const buffers = new Map<string, Promise<AudioBuffer>>();
+type AudioState = {
+  context?: AudioContext;
+  gain?: GainNode;
+  buffers: Map<string, Promise<AudioBuffer>>;
+};
+
+// On globalThis, because every spawn runs the content script again in the same
+// page: a module variable would leave an open AudioContext behind each time.
+const audio: AudioState = ((globalThis as any).popALoonAudio ??= {
+  buffers: new Map(),
+});
 
 function getAudioContext(volume: number) {
-  context ??= new AudioContext();
-  if (!gain) {
-    gain = context.createGain();
-    gain.connect(context.destination);
+  audio.context ??= new AudioContext();
+  if (!audio.gain) {
+    audio.gain = audio.context.createGain();
+    audio.gain.connect(audio.context.destination);
   }
-  gain.gain.value = volume;
-  return context;
+  audio.gain.gain.value = volume;
+  return audio.context;
 }
 
 async function getBuffer(audioContext: AudioContext, url: string) {
-  let buffer = buffers.get(url);
+  let buffer = audio.buffers.get(url);
   if (!buffer) {
     buffer = fetch(url)
       .then((response) => {
@@ -23,13 +31,13 @@ async function getBuffer(audioContext: AudioContext, url: string) {
         return response.arrayBuffer();
       })
       .then((data) => audioContext.decodeAudioData(data));
-    buffers.set(url, buffer);
+    audio.buffers.set(url, buffer);
   }
 
   try {
     return await buffer;
   } catch (error) {
-    buffers.delete(url);
+    audio.buffers.delete(url);
     throw error;
   }
 }
@@ -54,7 +62,7 @@ export async function playSound(element: HTMLAudioElement, volume: number) {
 
     const source = audioContext.createBufferSource();
     source.buffer = await getBuffer(audioContext, element.src);
-    source.connect(gain!);
+    source.connect(audio.gain!);
     source.start();
   } catch (error) {
     log.softwarn('Web Audio failed, using media element fallback', error);

@@ -1,10 +1,10 @@
 # Safari build and distribution
 
-Pop-a-loon supports Safari 16.4 and later on macOS. Like the Chrome and Firefox
+Pop-a-loon supports Safari 17 and later on macOS. Like the Chrome and Firefox
 versions, it is desktop only: iPhone and iPad are not supported. The Safari
 build uses the same TypeScript sources, Webpack configuration, and
-`webextension-polyfill` as Chrome and Firefox. Safari 16.4 is required for MV3,
-background service workers, and constructed stylesheets.
+`webextension-polyfill` as Chrome and Firefox. Safari 17 is the first version that
+returns the result of injected scripts, which spawning a balloon depends on.
 
 ## Build
 

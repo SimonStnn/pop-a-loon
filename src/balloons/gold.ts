@@ -1,9 +1,9 @@
 import Default, { BalloonOptions } from './default';
+import type { BalloonName } from '@/const';
 
 export default class Gold extends Default {
   public static readonly spawn_chance: number = 0.05;
-  // @ts-ignore
-  public get name(): 'gold' {
+  public get name(): BalloonName {
     return 'gold';
   }
 

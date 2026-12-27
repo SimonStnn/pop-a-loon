@@ -3,10 +3,12 @@ import Balloon, {
   PopOptions as BasePopOptions,
   basePopOptions as baseBalloonPopOptions,
 } from '@/balloon';
-import { BalloonName, initalConfig } from '@/const';
+import { browserCompatibility } from '@/browser/browser-compatibility';
+import { BalloonName } from '@/const';
 import { playSound } from '@/managers/audio';
 import storage from '@/managers/storage';
-import { joinPaths, random } from '@/utils';
+import { FlyAway, PopAnimation, RubberTear } from '@/pop-animations';
+import { joinPaths, random, randomInRange } from '@/utils';
 import { createInlineSvg } from '@/utils/inline-svg';
 
 export type BuildProps = {
@@ -76,12 +78,15 @@ export const basePopOptions: PopOptions = {
   playSound: true,
 };
 
+// Safari applies the website's CSP to what the balloon loads, so there the
+// artwork is inlined and the sound is played with Web Audio.
+const isSafari = browserCompatibility.name === 'Safari';
 let nextBalloonImageId = 0;
 
 export default class Default extends Balloon {
   public static readonly spawn_chance: number = 0.65;
 
-  public get name(): 'default' {
+  public get name(): BalloonName {
     return 'default';
   }
 
@@ -99,16 +104,22 @@ export default class Default extends Balloon {
   }
 
   /**
-   * The image element for the balloon image.
+   * The chance (0 to 1) that the balloon flies away instead of tearing.
    */
-  public readonly balloonImage: HTMLSpanElement =
-    document.createElement('span');
+  protected readonly flyAwayChance: number = 0.05;
+
+  /**
+   * The element with the balloon image: an `<img>`, or in Safari a wrapper
+   * around the inlined SVG.
+   */
+  public readonly balloonImage: HTMLElement = document.createElement(
+    isSafari ? 'span' : 'img'
+  );
 
   /**
    * The sound element for the pop sound.
    */
   public readonly popSound: HTMLAudioElement = new Audio();
-  private popVolume = initalConfig.popVolume / 100;
 
   /**
    * The URL of the balloon image.
@@ -122,6 +133,12 @@ export default class Default extends Balloon {
   }
 
   private async loadBalloonImage() {
+    if (this.balloonImage instanceof HTMLImageElement) {
+      this.balloonImage.src = this.balloonImageUrl;
+      return;
+    }
+
+    this.balloonImage.className = 'balloon-art';
     try {
       const response = await fetch(this.balloonImageUrl);
       if (!response.ok) throw new Error('Unable to load balloon SVG');
@@ -131,7 +148,6 @@ export default class Default extends Balloon {
       );
       this.balloonImage.replaceChildren(svg);
     } catch {
-      // Other image formats and failed inline SVG loads retain the normal path.
       const image = document.createElement('img');
       image.src = this.balloonImageUrl;
       this.balloonImage.replaceChildren(image);
@@ -154,10 +170,7 @@ export default class Default extends Balloon {
   }
 
   protected set size(size: number | [number, number]) {
-    if (typeof size !== 'number') {
-      size = random(size[0], size[1]);
-    }
-    this.element.style.width = size + 'px';
+    this.element.style.width = randomInRange(size) + 'px';
     this.element.style.height = this.element.style.width;
   }
 
@@ -214,27 +227,18 @@ export default class Default extends Balloon {
     });
 
     const positionX = random(5, 95);
-    const size =
-      typeof this.options.size === 'number'
-        ? this.options.size
-        : random(this.options.size[0], this.options.size[1]);
-    const riseDuration =
-      typeof this.options.riseDuration === 'number'
-        ? this.options.riseDuration
-        : random(this.options.riseDuration[0], this.options.riseDuration[1]);
-    const waveDuration =
-      typeof this.options.swingDuration === 'number'
-        ? this.options.swingDuration
-        : random(this.options.swingDuration[0], this.options.swingDuration[1]);
+    const size = randomInRange(this.options.size);
+    const riseDuration = randomInRange(this.options.riseDuration);
+    const waveDuration = randomInRange(this.options.swingDuration);
 
     // Load the pop sound
     this.popSound.src = this.popSoundUrl;
-    // Inline the SVG so strict website img-src policies cannot hide it.
-    this.balloonImage.className = 'balloon-art';
+    // Load the balloon image
     void this.loadBalloonImage();
-    void storage.sync.get('config').then((config) => {
-      this.popVolume = config.popVolume / 100;
-    });
+    (async () => {
+      // Set volume
+      this.popSound.volume = (await storage.sync.get('config')).popVolume / 100;
+    })();
 
     this.element.classList.add('balloon');
     // Set data attribute
@@ -259,6 +263,7 @@ export default class Default extends Balloon {
     this.element.style.animationFillMode = 'forwards';
     this.element.style.animationName = 'rise';
     this.element.addEventListener('animationend', this.remove.bind(this));
+    this.removeWhenOverdue(riseDuration);
 
     // Create a second div and apply the swing animation to it
     const swingElement = document.createElement('div');
@@ -278,12 +283,48 @@ export default class Default extends Balloon {
     waveElement.appendChild(this.balloonImage);
   }
 
+  /**
+   * A hidden page does not animate, so a balloon spawned just before the page
+   * was hidden would only start rising once the page is shown again, together
+   * with any other one. Remove it instead if its rise should already be over.
+   */
+  private removeWhenOverdue(riseDuration: number): void {
+    const startedAt = Date.now();
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (this.isRemoved()) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      } else if (Date.now() - startedAt >= riseDuration) {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+        this.remove();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    this.element.addEventListener('animationend', () =>
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    );
+  }
+
+  /**
+   * Create the animation that plays when the balloon is popped.
+   *
+   * Override this to give a balloon its own pop animation.
+   */
+  protected createPopAnimation(event?: MouseEvent): PopAnimation {
+    return random(1) < this.flyAwayChance
+      ? new FlyAway(this.balloonImage, event)
+      : new RubberTear(this.balloonImage, event);
+  }
+
   public async pop(event: MouseEvent, options?: PopOptions) {
     options = { ...basePopOptions, ...options };
+    this.createPopAnimation(event).play();
     super.pop(event, options);
 
     if (options.playSound) {
-      await playSound(this.popSound, this.popVolume);
+      // Play the pop sound
+      if (isSafari) void playSound(this.popSound, this.popSound.volume);
+      else this.popSound.play();
     }
   }
 }

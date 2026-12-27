@@ -1,10 +1,11 @@
 import Default, { BalloonOptions } from '@/balloons/default';
+import { Peel, PopAnimation } from '@/pop-animations';
 import { getBalloonContainer } from '@/utils';
+import type { BalloonName } from '@/const';
 
 export default class Splitter extends Default {
   public static readonly spawn_chance: number = 0.1;
-  // @ts-ignore
-  public get name(): 'splitter' {
+  public get name(): BalloonName {
     return 'splitter';
   }
 
@@ -125,8 +126,18 @@ export default class Splitter extends Default {
     }
   }
 
+  protected canSplit(): boolean {
+    return this.depth < this.maxSplits;
+  }
+
+  protected createPopAnimation(event?: MouseEvent): PopAnimation {
+    return this.canSplit()
+      ? new Peel(this.balloonImage, event)
+      : super.createPopAnimation(event);
+  }
+
   public async pop(event: MouseEvent) {
-    if (this.depth < this.maxSplits) this.split(event);
+    if (this.canSplit()) this.split(event);
 
     super.pop(event, { increaseCount: this === this.root });
   }

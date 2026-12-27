@@ -1,6 +1,6 @@
 import browser from 'webextension-polyfill';
-import { browserCompatibility } from '@/browser/browser-compatibility';
 import remote from '@/remote';
+import { getBrowser } from '@/utils';
 import type { DebugInfoResponse, SpawnSchedule } from '@/const';
 
 const SECRET_KEYS = new Set([
@@ -62,12 +62,13 @@ export type PopupDebugInfo = {
     status: string | null;
     error: string | null;
   };
-  background: DebugInfoResponse;
+  /** Null when the background script did not respond. */
+  background: DebugInfoResponse | null;
 };
 
 /** Collect everything the popup can inspect on its own. */
 export async function getPopupDebugInfo(
-  background: DebugInfoResponse
+  background: DebugInfoResponse | null
 ): Promise<PopupDebugInfo> {
   const [sync, local, alarms, permissions, platform] = await Promise.all([
     browser.storage.sync.get(null) as Promise<Record<string, unknown>>,
@@ -90,7 +91,7 @@ export async function getPopupDebugInfo(
     runtime: {
       version: process.env.npm_package_version ?? 'unknown',
       mode: process.env.NODE_ENV ?? 'unknown',
-      browser: browserCompatibility.name,
+      browser: getBrowser(),
       remoteFlag: process.env.REMOTE ?? 'remote',
       extensionId: browser.runtime.id,
       extensionUrl: browser.runtime.getURL(''),

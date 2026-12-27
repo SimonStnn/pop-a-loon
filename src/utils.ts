@@ -1,7 +1,10 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import browser from 'webextension-polyfill';
-import { browserCompatibility } from '@/browser/browser-compatibility';
+import {
+  BrowserCompatibility,
+  ChromeBrowserCompatibility,
+} from '@/browser/browser-compatibility';
 import { Message, BalloonContainerId } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
@@ -9,14 +12,6 @@ import type { Season } from '@/balloon';
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-export function secondsToMilliseconds(seconds: number) {
-  return seconds * 1000;
-}
-
-export function minutesToMilliseconds(minutes: number) {
-  return secondsToMilliseconds(minutes * 60);
 }
 
 /** Check whether a date falls within a seasonal date range. */
@@ -35,6 +30,21 @@ export function isInSeason(season: Season, date: Date = new Date()): boolean {
   return start <= end
     ? current >= start && current <= end
     : current >= start || current <= end;
+}
+
+/** A shuffled copy of `items` (Fisher-Yates). */
+export function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+/** A fixed number, or a random number between `[min, max]`. */
+export function randomInRange(value: number | [number, number]): number {
+  return typeof value === 'number' ? value : random(value[0], value[1]);
 }
 
 export function random(max: number): number;
@@ -81,17 +91,26 @@ export async function sendMessage(message: Message) {
       browser.runtime.lastError;
     }
     return res;
-  } catch (e) {
-    log.softwarn('Failed to send extension message:', message.action, e);
-    return undefined;
-  }
+  } catch (e) {}
+}
+
+export function getBrowser() {
+  return BrowserCompatibility.create(process.env.BROWSER).name;
+}
+
+/** The store page where people with the current browser can install this. */
+export function getStoreUrl() {
+  return (
+    BrowserCompatibility.create(process.env.BROWSER).getStoreUrl() ??
+    new ChromeBrowserCompatibility().getStoreUrl()
+  );
 }
 
 export function isRunningInBackground() {
-  const views = browser.extension?.getViews?.() as Window[] | undefined;
-  const isRunningInPopup =
-    views?.some((view) => view.location.href.includes('popup.html')) ?? false;
-  return !isRunningInPopup;
+  // Only look at the current context. Firefox suspends its background page and
+  // wakes it while the popup is open, so an open popup says nothing about where
+  // this code runs.
+  return !globalThis.location?.pathname.endsWith('/popup.html');
 }
 
 type WeightedRandomOptions<T> = {
@@ -122,38 +141,59 @@ export function weightedRandom<T, D = null>(
   return (options.default ?? null) as D;
 }
 
-function createBalloonContainer() {
-  const balloonContainer = document.createElement('div');
-  balloonContainer.id = BalloonContainerId;
-  document.body.appendChild(balloonContainer);
-  return balloonContainer;
-}
-export function getBalloonContainer() {
-  return (
-    document.getElementById(BalloonContainerId) ?? createBalloonContainer()
+/**
+ * Whether balloons can be drawn inside this full-screen element. Replaced
+ * elements such as a <video> or <iframe> do not render child elements.
+ */
+export function canHoldBalloons(fullscreenElement: Element | null): boolean {
+  if (!fullscreenElement) return true;
+  return !['VIDEO', 'IFRAME', 'CANVAS', 'IMG', 'EMBED', 'OBJECT'].includes(
+    fullscreenElement.tagName.toUpperCase()
   );
 }
 
-const stylesheetCache = new Map<string, HTMLStyleElement>();
+/**
+ * The balloon container sits in the full-screen element when there is one:
+ * anything outside it is drawn behind it.
+ */
+export function getBalloonContainer() {
+  const fullscreen = document.fullscreenElement;
+  const parent =
+    fullscreen && canHoldBalloons(fullscreen) ? fullscreen : document.body;
+  let container = document.getElementById(BalloonContainerId);
+  if (!container) {
+    container = document.createElement('div');
+    container.id = BalloonContainerId;
+  }
+  if (container.parentElement !== parent) parent.appendChild(container);
+  return container;
+}
+
+// On globalThis, because every spawn runs the content script again in the same
+// page: a module variable would forget what is already on it.
+const adoptedStylesheets: Map<string, HTMLStyleElement> = ((
+  globalThis as any
+).popALoonStylesheets ??= new Map());
 
 export async function importStylesheet(
   id: string,
   href: string
 ): Promise<HTMLStyleElement> {
-  const existing =
-    stylesheetCache.get(id) ??
+  const styleElement =
+    adoptedStylesheets.get(id) ??
     (document.getElementById(id) as HTMLStyleElement | null);
-  if (existing) return existing;
+  if (styleElement) return styleElement;
 
+  // Fetch the CSS file content
   const response = await fetch(href);
   const css = await response.text();
 
-  const styleElement = document.createElement('style');
-  styleElement.id = id;
-  styleElement.textContent = css;
-  stylesheetCache.set(id, styleElement);
+  // Create a <style> element with the CSS content
+  let style = document.createElement('style');
+  style.id = id;
+  style.textContent = css;
 
-  if (browserCompatibility.name === 'Safari') {
+  if (getBrowser() === 'Safari') {
     // Constructed stylesheets are not inline <style> elements, so a website's
     // style-src CSP does not block them in Safari. Other browsers keep the
     // <style> element: Firefox before 153 throws on adoptedStyleSheets in
@@ -161,16 +201,13 @@ export async function importStylesheet(
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-  } else {
-    getBalloonContainer().appendChild(styleElement);
+    adoptedStylesheets.set(id, style);
+    return style;
   }
 
-  return styleElement;
-}
-
-export async function hasAllHostPermissions() {
-  const origins = browser.runtime.getManifest().host_permissions ?? [];
-  return origins.length === 0 || browser.permissions.contains({ origins });
+  // Append the <style> element to the <head>
+  getBalloonContainer().appendChild(style);
+  return style;
 }
 
 export async function askOriginPermissions() {

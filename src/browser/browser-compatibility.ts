@@ -45,7 +45,12 @@ export abstract class BrowserCompatibility {
     await this.getAction().setBadgeText({ text });
   }
 
-  abstract getReviewUrl(): string | undefined;
+  /** The store page of this browser, if the extension is listed there. */
+  abstract getStoreUrl(): string | undefined;
+
+  getReviewUrl(): string | undefined {
+    return this.getStoreUrl();
+  }
 
   protected getAction() {
     return browser.action;
@@ -55,16 +60,20 @@ export abstract class BrowserCompatibility {
 export class ChromeBrowserCompatibility extends BrowserCompatibility {
   readonly name = 'Chrome' as const;
 
+  getStoreUrl() {
+    return 'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp';
+  }
+
   getReviewUrl() {
-    return 'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp/reviews';
+    return `${this.getStoreUrl()}/reviews`;
   }
 }
 
 export class FirefoxBrowserCompatibility extends BrowserCompatibility {
   readonly name = 'Firefox' as const;
 
-  getReviewUrl() {
-    return 'https://addons.mozilla.org/.../firefox/addon/pop-a-loon/';
+  getStoreUrl() {
+    return 'https://addons.mozilla.org/firefox/addon/pop-a-loon/';
   }
 
   protected getAction() {
@@ -87,7 +96,7 @@ export class SafariBrowserCompatibility extends BrowserCompatibility {
     // Safari does not support badge text color and ignores background color.
   }
 
-  getReviewUrl() {
+  getStoreUrl() {
     return process.env.SAFARI_APP_STORE_URL || undefined;
   }
 }

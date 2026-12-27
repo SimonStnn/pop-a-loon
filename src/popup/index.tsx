@@ -11,9 +11,15 @@ import App from '@/popup/pages/App';
 import DeveloperInfo from '@/popup/pages/DeveloperInfo';
 import Discovery from '@/popup/pages/Discovery';
 import General from '@/popup/pages/General';
+import Party from '@/popup/pages/Party';
 import RecoverAccount from '@/popup/pages/RecoverAccount';
 import Settings from '@/popup/pages/Settings';
-import Statistics from '@/popup/pages/Statistics';
+
+// The chart and date picker on the History page are large, so load that page
+// only when it is opened.
+const Statistics = React.lazy(
+  () => import(/* webpackChunkName: "statistics" */ '@/popup/pages/Statistics')
+);
 
 (async () => {
   log.setLevel((await storage.local.get('loglevel')) ?? log.getLevel());
@@ -21,15 +27,23 @@ import Statistics from '@/popup/pages/Statistics';
 
   const root = ReactDOM.createRoot(document.getElementById('root')!);
   root.render(
-    <div className="max-h-dvh w-[398px] max-w-full overflow-auto">
+    <div className="max-h-[600px] w-[398px] overflow-hidden">
       <Router initialEntries={[needsRecovery ? '/recover' : '/']}>
         <Header />
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/general" element={<General />} />
+          <Route path="/party" element={<Party />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/developer" element={<DeveloperInfo />} />
-          <Route path="/statistics" element={<Statistics />} />
+          <Route
+            path="/statistics"
+            element={
+              <React.Suspense fallback={null}>
+                <Statistics />
+              </React.Suspense>
+            }
+          />
           <Route path="/discovery" element={<Discovery />} />
           <Route path="/recover" element={<RecoverAccount />} />
         </Routes>

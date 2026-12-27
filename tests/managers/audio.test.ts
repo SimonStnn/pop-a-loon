@@ -6,6 +6,7 @@ beforeEach(() => {
   window.HTMLMediaElement.prototype.play = play;
   delete (window as any).AudioContext;
   delete (globalThis as any).AudioContext;
+  delete (globalThis as any).popALoonAudio;
 });
 
 afterEach(() => {
