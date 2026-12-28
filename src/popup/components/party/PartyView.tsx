@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Tooltip,
   TooltipContent,
@@ -189,8 +190,10 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
                       </Tooltip>
                     )}
                   </span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
                     {member.seasonCount.toLocaleString('en-US')}
+                    {/* Keeps the host's score in line with the others. */}
+                    {isHost && isSelf && <span className="h-5 w-5" />}
                     {isHost && !isSelf && (
                       <Confirm
                         trigger={
@@ -240,21 +243,27 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
           <h3 className="text-xs font-semibold text-muted-foreground">
             This week
           </h3>
-          {/* Shows about four lines; the half line hints that it scrolls. */}
-          <ul
-            className="flex max-h-[5.5rem] flex-col gap-1 overflow-y-auto pr-2 text-xs"
-            aria-label="Party news"
-            tabIndex={0}
+          {/* Shows about four lines; the half line hints that it scrolls. The
+              scrollbar sits in the page margin, so the times stay aligned.
+              Radix wraps the content in a table, which would break truncate. */}
+          <ScrollArea
+            type="auto"
+            className="-mr-4 [&>[data-radix-scroll-area-viewport]>div]:!block [&>[data-radix-scroll-area-viewport]]:max-h-[5.5rem]"
           >
-            {party.feed.map((item, index) => (
-              <li key={index} className="flex justify-between gap-2">
-                <span className="truncate">{describeFeedItem(item)}</span>
-                <span className="shrink-0 text-muted-foreground">
-                  {formatTimeAgo(item.at)}
-                </span>
-              </li>
-            ))}
-          </ul>
+            <ul
+              className="flex flex-col gap-1 pr-4 text-xs"
+              aria-label="Party news"
+            >
+              {party.feed.map((item, index) => (
+                <li key={index} className="flex justify-between gap-2">
+                  <span className="truncate">{describeFeedItem(item)}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {formatTimeAgo(item.at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </ScrollArea>
         </section>
       )}
 
