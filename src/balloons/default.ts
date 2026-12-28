@@ -3,10 +3,13 @@ import Balloon, {
   PopOptions as BasePopOptions,
   basePopOptions as baseBalloonPopOptions,
 } from '@/balloon';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import { BalloonName } from '@/const';
+import { playSound } from '@/managers/audio';
 import storage from '@/managers/storage';
 import { FlyAway, PopAnimation, RubberTear } from '@/pop-animations';
 import { joinPaths, random, randomInRange } from '@/utils';
+import { createInlineSvg } from '@/utils/inline-svg';
 
 export type BuildProps = {
   size: number;
@@ -75,6 +78,11 @@ export const basePopOptions: PopOptions = {
   playSound: true,
 };
 
+// Safari applies the website's CSP to what the balloon loads, so there the
+// artwork is inlined and the sound is played with Web Audio.
+const isSafari = browserCompatibility.name === 'Safari';
+let nextBalloonImageId = 0;
+
 export default class Default extends Balloon {
   public static readonly spawn_chance: number = 0.65;
 
@@ -101,10 +109,12 @@ export default class Default extends Balloon {
   protected readonly flyAwayChance: number = 0.05;
 
   /**
-   * The image element for the balloon image.
+   * The element with the balloon image: an `<img>`, or in Safari a wrapper
+   * around the inlined SVG.
    */
-  public readonly balloonImage: HTMLImageElement =
-    document.createElement('img');
+  public readonly balloonImage: HTMLElement = document.createElement(
+    isSafari ? 'span' : 'img'
+  );
 
   /**
    * The sound element for the pop sound.
@@ -120,6 +130,28 @@ export default class Default extends Balloon {
       this.options.dir_name,
       this.options.imageUrl
     );
+  }
+
+  private async loadBalloonImage() {
+    if (this.balloonImage instanceof HTMLImageElement) {
+      this.balloonImage.src = this.balloonImageUrl;
+      return;
+    }
+
+    this.balloonImage.className = 'balloon-art';
+    try {
+      const response = await fetch(this.balloonImageUrl);
+      if (!response.ok) throw new Error('Unable to load balloon SVG');
+      const svg = createInlineSvg(
+        await response.text(),
+        `pal-${this.name}-${++nextBalloonImageId}`
+      );
+      this.balloonImage.replaceChildren(svg);
+    } catch {
+      const image = document.createElement('img');
+      image.src = this.balloonImageUrl;
+      this.balloonImage.replaceChildren(image);
+    }
   }
 
   /**
@@ -202,7 +234,7 @@ export default class Default extends Balloon {
     // Load the pop sound
     this.popSound.src = this.popSoundUrl;
     // Load the balloon image
-    this.balloonImage.src = this.balloonImageUrl;
+    void this.loadBalloonImage();
     (async () => {
       // Set volume
       this.popSound.volume = (await storage.sync.get('config')).popVolume / 100;
@@ -291,7 +323,8 @@ export default class Default extends Balloon {
 
     if (options.playSound) {
       // Play the pop sound
-      this.popSound.play();
+      if (isSafari) void playSound(this.popSound, this.popSound.volume);
+      else this.popSound.play();
     }
   }
 }

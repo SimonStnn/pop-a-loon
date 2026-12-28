@@ -1,6 +1,10 @@
 import { type ClassValue, clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import browser from 'webextension-polyfill';
+import {
+  BrowserCompatibility,
+  ChromeBrowserCompatibility,
+} from '@/browser/browser-compatibility';
 import { Message, BalloonContainerId } from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
@@ -91,22 +95,15 @@ export async function sendMessage(message: Message) {
 }
 
 export function getBrowser() {
-  const userAgent = navigator.userAgent.toLocaleLowerCase();
-
-  if (/firefox/i.test(userAgent)) {
-    return 'Firefox';
-  } else if (/chrome/i.test(userAgent)) {
-    return 'Chrome';
-  } else {
-    return 'Unknown';
-  }
+  return BrowserCompatibility.create(process.env.BROWSER).name;
 }
 
 /** The store page where people with the current browser can install this. */
 export function getStoreUrl() {
-  return getBrowser() === 'Firefox'
-    ? 'https://addons.mozilla.org/firefox/addon/pop-a-loon/'
-    : 'https://chromewebstore.google.com/detail/pop-a-loon/pahcoancbdjmffpmfbnjablnabomdocp';
+  return (
+    BrowserCompatibility.create(process.env.BROWSER).getStoreUrl() ??
+    new ChromeBrowserCompatibility().getStoreUrl()
+  );
 }
 
 export function isRunningInBackground() {
@@ -172,11 +169,19 @@ export function getBalloonContainer() {
   return container;
 }
 
+// On globalThis, because every spawn runs the content script again in the same
+// page: a module variable would forget what is already on it.
+const adoptedStylesheets: Map<string, HTMLStyleElement> = ((
+  globalThis as any
+).popALoonStylesheets ??= new Map());
+
 export async function importStylesheet(
   id: string,
   href: string
 ): Promise<HTMLStyleElement> {
-  const styleElement = document.getElementById(id) as HTMLStyleElement | null;
+  const styleElement =
+    adoptedStylesheets.get(id) ??
+    (document.getElementById(id) as HTMLStyleElement | null);
   if (styleElement) return styleElement;
 
   // Fetch the CSS file content
@@ -188,18 +193,41 @@ export async function importStylesheet(
   style.id = id;
   style.textContent = css;
 
+  if (getBrowser() === 'Safari') {
+    // Constructed stylesheets are not inline <style> elements, so a website's
+    // style-src CSP does not block them in Safari. Other browsers keep the
+    // <style> element: Firefox before 153 throws on adoptedStyleSheets in
+    // content scripts.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    adoptedStylesheets.set(id, style);
+    return style;
+  }
+
   // Append the <style> element to the <head>
   getBalloonContainer().appendChild(style);
   return style;
 }
 
+export const safariAccessHelp =
+  'Open Safari Settings → Extensions → Pop-a-loon and choose "Always Allow on Every Website".';
+
+/**
+ * Ask for access to all websites. Call this directly in a click: Safari refuses
+ * a request that comes after waiting for something else.
+ */
 export async function askOriginPermissions() {
-  const host_permissions = await browser.runtime.getManifest().host_permissions;
+  const { host_permissions } = browser.runtime.getManifest();
   if (!host_permissions) return log.error('No host_permissions found');
-  const permissions = await browser.permissions.request({
-    origins: host_permissions,
-  });
-  log.debug('Permissions granted for', permissions);
+  try {
+    const granted = await browser.permissions.request({
+      origins: host_permissions,
+    });
+    log.debug('Permissions granted:', granted);
+  } catch (e) {
+    log.warn('Could not ask for permissions', e);
+  }
 }
 
 export function isFullScreenVideoPlaying() {

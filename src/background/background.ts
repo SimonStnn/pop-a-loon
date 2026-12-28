@@ -2,6 +2,7 @@ import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
 import { evaluateSpawnGate } from './spawn-policy';
 import { isValidBalloonName } from '@/balloon-names';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -38,16 +39,16 @@ console.log(
 const updateBadge = async (count?: number) => {
   const config = await storage.sync.get('config');
   if (config?.showBadge === false) {
-    await browser.action.setBadgeText({ text: '' });
+    await browserCompatibility.setBadgeNumber('');
     return;
   }
   const shown = count ?? (await storage.sync.get('user'))?.count ?? 0;
-  await browser.action.setBadgeText({ text: abbreviateNumber(shown) });
+  await browserCompatibility.setBadgeNumber(abbreviateNumber(shown));
   if (config?.badge) {
-    await browser.action.setBadgeBackgroundColor({
-      color: config.badge.backgroundColor,
-    });
-    await browser.action.setBadgeTextColor({ color: config.badge.color });
+    await browserCompatibility.setBadgeColors(
+      config.badge.backgroundColor,
+      config.badge.color
+    );
   }
 };
 
@@ -217,17 +218,6 @@ const updateBadge = async (count?: number) => {
     await storage.local.remove('spawnSchedule');
   };
 
-  /** Active tabs in normal browser windows that are not minimized. */
-  const visibleActiveTabs = async () => {
-    const windows = await browser.windows.getAll({
-      populate: true,
-      windowTypes: ['normal'],
-    });
-    return windows
-      .filter((window) => window.state !== 'minimized')
-      .flatMap((window) => window.tabs?.filter((tab) => tab.active) ?? []);
-  };
-
   /**
    * Run the content script in a tab and report what it did. A page that is
    * hidden (minimized or covered window, background tab) gets no balloon:
@@ -390,7 +380,9 @@ const updateBadge = async (count?: number) => {
       minSpawnInterval,
       rapidSpawnPenalty,
       inSnooze: force ? false : await isInSnooze(),
-      idleState: force ? 'active' : await browser.idle.queryState(5 * 60),
+      idleState: force
+        ? 'active'
+        : await browserCompatibility.getIdleState(5 * 60),
     });
 
     if (gate.skip) {
@@ -417,7 +409,9 @@ const updateBadge = async (count?: number) => {
     let tabs = force
       ? await browser.tabs.query({ active: true, lastFocusedWindow: true })
       : [];
-    if (tabs.length === 0) tabs = await visibleActiveTabs();
+    if (tabs.length === 0) {
+      tabs = await browserCompatibility.getVisibleActiveTabs();
+    }
     if (tabs.length === 0) log.softwarn(' - No visible tab');
 
     let response: SpawnBalloonNowResponse = {

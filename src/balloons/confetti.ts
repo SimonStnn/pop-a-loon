@@ -19,6 +19,9 @@ export default class Confetti extends Default {
     this.importStylesheet('confetti.css');
 
     this.element.firstChild?.firstChild?.appendChild(this.mask);
+    // A strict website CSP can block the image. Show no sparkles then, instead
+    // of a broken image.
+    this.mask.onerror = () => this.mask.remove();
     this.mask.src = joinPaths(balloonResourceLocation, this.name, 'mask.png');
     this.mask.style.position = 'relative';
     this.mask.style.top = `calc(-${this.element.style.height} - 12px)`;

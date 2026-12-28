@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from './ui/button';
+import { browserCompatibility } from '@/browser/browser-compatibility';
 import { Separator } from '@/components/ui/separator';
 import remote from '@/remote';
-import { getBrowser, getStoreUrl } from '@/utils';
 
 const discordUrl = 'https://discord.gg/gw5zeYScfq';
 const privacyPolicyUrl =
@@ -32,6 +32,7 @@ const FooterSeparator = () => (
 
 export default () => {
   const [isAvailable, setIsAvailable] = useState<boolean>(true);
+  const reviewUrl = browserCompatibility.getReviewUrl();
 
   useEffect(() => {
     remote.isAvailable().then(setIsAvailable);
@@ -46,18 +47,10 @@ export default () => {
       <FooterLink href={discordUrl}>Discord</FooterLink>
       <FooterSeparator />
       <FooterLink href={privacyPolicyUrl}>Privacy</FooterLink>
-      {isAvailable && (
+      {isAvailable && reviewUrl && (
         <>
           <FooterSeparator />
-          <FooterLink
-            href={
-              getBrowser() === 'Firefox'
-                ? getStoreUrl()
-                : `${getStoreUrl()}/reviews`
-            }
-          >
-            Leave a review
-          </FooterLink>
+          <FooterLink href={reviewUrl}>Leave a review</FooterLink>
         </>
       )}
     </footer>

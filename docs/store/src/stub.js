@@ -55,7 +55,8 @@
   // A month of pops with a weekly rhythm, so the chart looks lived in.
   const history = Array.from({ length: 30 }, (_, i) => {
     const date = new Date(now - (29 - i) * day);
-    const wave = 18 + 10 * Math.sin(i / 2.2) + (date.getDay() % 6 === 0 ? 14 : 0);
+    const wave =
+      18 + 10 * Math.sin(i / 2.2) + (date.getDay() % 6 === 0 ? 14 : 0);
     const n = Math.round(wave + ((i * 37) % 11));
     return {
       date: date.toISOString(),
@@ -128,7 +129,13 @@
   const area = (data) => ({
     get(keys, cb) {
       const list =
-        keys == null ? Object.keys(data) : Array.isArray(keys) ? keys : typeof keys === 'string' ? [keys] : Object.keys(keys);
+        keys == null
+          ? Object.keys(data)
+          : Array.isArray(keys)
+            ? keys
+            : typeof keys === 'string'
+              ? [keys]
+              : Object.keys(keys);
       const out = {};
       for (const k of list) if (k in data) out[k] = data[k];
       cb && cb(out);
@@ -159,7 +166,11 @@
     },
   });
 
-  const manifest = { manifest_version: 3, name: 'Pop-a-loon', version: '1.25.0' };
+  const manifest = {
+    manifest_version: 3,
+    name: 'Pop-a-loon',
+    version: '1.25.0',
+  };
 
   const api_ = {
     runtime: {

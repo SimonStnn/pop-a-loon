@@ -3,14 +3,20 @@ import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import * as React from 'react';
 import { cn, getBrowser } from '@/utils';
 
-// Radix Select closes on window `blur` and `resize`. Firefox extension popups
-// emit those events when their DOM changes (sometimes even when the size does
-// not actually change, see https://bugzilla.mozilla.org/show_bug.cgi?id=1700193),
-// which makes the dropdown close as soon as it opens. Users cannot resize a
-// popup, so swallow those events for the lifetime of an open Select.
+// Radix Select closes on window `blur` and `resize`. Some extension popups emit
+// those events when their DOM changes, even when the size stays the same, which
+// makes the dropdown close as soon as it opens:
+// - Firefox: https://bugzilla.mozilla.org/show_bug.cgi?id=1700193
+// - Safari: WebKit fits the popup to its content on every layout, by shrinking
+//   it to 1x1 and growing it again (`performSizeToContentAutoSize`).
+// Users cannot resize a popup, so swallow those events for the lifetime of an
+// open Select.
 let openSelectCount = 0;
 
-if (typeof window !== 'undefined' && getBrowser() === 'Firefox') {
+if (
+  typeof window !== 'undefined' &&
+  ['Firefox', 'Safari'].includes(getBrowser())
+) {
   const stopPopupCloseEvent = (event: Event) => {
     if (openSelectCount === 0) return;
     event.stopImmediatePropagation();

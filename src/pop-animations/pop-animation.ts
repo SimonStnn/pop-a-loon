@@ -43,7 +43,7 @@ export default abstract class PopAnimation {
   protected readonly filter: string;
 
   constructor(
-    protected readonly image: HTMLImageElement,
+    protected readonly image: HTMLElement,
     protected readonly event?: MouseEvent,
     protected readonly shape: BalloonShape = BALLOON_SHAPE
   ) {
@@ -95,11 +95,15 @@ export default abstract class PopAnimation {
   }
 
   /** Add a copy of the balloon image, optionally clipped to a part of it. */
-  protected addPiece(pivot: Point, clipPath = 'none'): HTMLImageElement {
-    const piece = this.image.cloneNode() as HTMLImageElement;
-    piece.alt = '';
-    piece.decoding = 'sync';
+  protected addPiece(pivot: Point, clipPath = 'none'): HTMLElement {
+    // Deep, because in Safari the image is a wrapper around an inlined SVG.
+    const piece = this.image.cloneNode(true) as HTMLElement;
+    if (piece instanceof HTMLImageElement) {
+      piece.alt = '';
+      piece.decoding = 'sync';
+    }
     this.addElement(piece, pivot);
+    piece.style.display = 'block';
     piece.style.maxWidth = 'none';
     piece.style.objectFit = 'contain';
     piece.style.filter = this.filter;

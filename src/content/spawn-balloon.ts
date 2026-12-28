@@ -1,5 +1,9 @@
 import * as balloons from '@/balloons';
-import { SpawnResultKey, type SpawnTokenMessageResponse } from '@/const';
+import {
+  DEV_NOREMOTE,
+  SpawnResultKey,
+  type SpawnTokenMessageResponse,
+} from '@/const';
 import log from '@/managers/log';
 import storage from '@/managers/storage';
 import { getBalloonClass } from '@/resolve-balloon';
@@ -42,6 +46,11 @@ const spawn = async (): Promise<string> => {
   const spawnTokenData = (await sendMessage({
     action: 'getSpawnToken',
   })) as SpawnTokenMessageResponse | undefined;
+
+  if (!spawnTokenData?.spawnToken && !DEV_NOREMOTE) {
+    log.warn('Not spawning a production balloon without a valid token');
+    return 'no spawn token';
+  }
 
   log.groupCollapsed('debug', 'Pop-a-loon: Spawning balloon');
   log.time('debug', 'Balloon spawn time');

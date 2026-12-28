@@ -9,6 +9,7 @@ The pop-a-loon architecture is designed to be modular and extensible. This docum
 - [Table of Contents](#table-of-contents)
 - [Directory Structure](#directory-structure)
 - [Polyfilling](#polyfilling)
+  - [Browser compatibility](#browser-compatibility)
 - [Webpack](#webpack)
   - [Environment Variables](#environment-variables)
   - [Resources folder](#resources-folder)
@@ -53,6 +54,15 @@ const tabs = await browser.tabs.query({ active: true });
 ```
 
 Now, after compiling the extension, the polyfill will be included and make the code access the correct browser API's.
+
+### Browser compatibility
+
+`src/browser/browser-compatibility.ts` contains the small OOP layer for behavior
+that differs between browsers. `BrowserCompatibility.create()` selects a Chrome,
+Firefox, or Safari implementation using the build-time browser setting. The
+classes handle idle detection, badge behavior, action compatibility, and store
+links. Shared behavior stays in normal utilities; this layer does not replace
+`webextension-polyfill`.
 
 ## Webpack
 
