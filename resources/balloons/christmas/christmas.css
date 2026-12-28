@@ -1,10 +1,10 @@
-.christmas-snow {
+#pop-a-loon-container .christmas-snow {
   position: fixed;
   z-index: 10000;
   pointer-events: none;
 }
 
-.christmas-snowflake {
+#pop-a-loon-container .christmas-snowflake {
   position: absolute;
   top: 0;
   left: 0;
@@ -14,16 +14,17 @@
   color: #fff;
   opacity: 1;
   filter: drop-shadow(0 0 2px rgb(255 255 255 / 75%));
-  animation: christmas-snow-burst var(--snow-duration) linear forwards;
+  animation: pop-a-loon-christmas-snow-burst var(--snow-duration) linear
+    forwards;
 }
 
-.christmas-snowflake svg {
+#pop-a-loon-container .christmas-snowflake svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-@keyframes christmas-snow-burst {
+@keyframes pop-a-loon-christmas-snow-burst {
   0% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(0.8) rotate(0);
@@ -31,8 +32,8 @@
   }
   5% {
     opacity: 1;
-    transform: translate3d(var(--snow-burst-x), var(--snow-burst-y), 0)
-      scale(1) rotate(60deg);
+    transform: translate3d(var(--snow-burst-x), var(--snow-burst-y), 0) scale(1)
+      rotate(60deg);
     animation-timing-function: linear;
   }
   100% {

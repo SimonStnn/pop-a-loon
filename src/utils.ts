@@ -156,6 +156,8 @@ export function canHoldBalloons(fullscreenElement: Element | null): boolean {
 }
 
 /**
+ * The only element Pop-a-loon adds to a page: everything else goes inside it.
+ *
  * The balloon container sits in the full-screen element when there is one:
  * anything outside it is drawn behind it.
  */
@@ -167,6 +169,8 @@ export function getBalloonContainer() {
   if (!container) {
     container = document.createElement('div');
     container.id = BalloonContainerId;
+    // Keep it out of the page's layout, also before the stylesheet is loaded
+    container.style.position = 'fixed';
   }
   if (container.parentElement !== parent) parent.appendChild(container);
   return container;

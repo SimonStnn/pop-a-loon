@@ -1,4 +1,4 @@
-[data-balloon='disco'] .glow {
+#pop-a-loon-container [data-balloon='disco'] .glow {
   /* Glowing ring effect */
   position: absolute;
   top: 0;
@@ -11,14 +11,15 @@
     0 0 20px 5px rgba(255, 255, 255, 0.3),
     inset 0 0 30px rgba(255, 255, 255, 0.3);
   animation:
-    disco-pulse var(--pulse-speed, 2s) infinite alternate,
-    ray-length var(--ray-length-speed, 7s) infinite alternate ease-in-out;
+    pop-a-loon-disco-pulse var(--pulse-speed, 2s) infinite alternate,
+    pop-a-loon-ray-length var(--ray-length-speed, 7s) infinite alternate
+      ease-in-out;
   z-index: -1;
   filter: blur(4px);
 }
 
-[data-balloon='disco'] .glow::before,
-[data-balloon='disco'] .glow::after {
+#pop-a-loon-container [data-balloon='disco'] .glow::before,
+#pop-a-loon-container [data-balloon='disco'] .glow::after {
   content: '';
   position: absolute;
   border-radius: 50%;
@@ -33,7 +34,7 @@
   will-change: transform; /* Hint for browser optimization */
 }
 
-[data-balloon='disco'] .glow::before {
+#pop-a-loon-container [data-balloon='disco'] .glow::before {
   --rays: 5;
   --ray-width: 15deg;
   --mask: repeating-conic-gradient(
@@ -49,13 +50,13 @@
   -webkit-mask: var(--mask);
   mask: var(--mask);
   animation:
-    disco-spin var(--rotation-speed, 6s) infinite linear,
-    disco-color var(--glow-speed, 4s) infinite linear,
-    disco-pulse var(--pulse-speed, 2s) infinite alternate;
+    pop-a-loon-disco-spin var(--rotation-speed, 6s) infinite linear,
+    pop-a-loon-disco-color var(--glow-speed, 4s) infinite linear,
+    pop-a-loon-disco-pulse var(--pulse-speed, 2s) infinite alternate;
   opacity: 0.4;
 }
 
-[data-balloon='disco'] .glow::after {
+#pop-a-loon-container [data-balloon='disco'] .glow::after {
   --rays: 7;
   --ray-width: 20deg;
   --mask: repeating-conic-gradient(
@@ -71,13 +72,14 @@
   -webkit-mask: var(--mask);
   mask: var(--mask);
   animation:
-    disco-spin calc(var(--rotation-speed, 6s) * 1.7) infinite linear reverse,
-    disco-color var(--glow-speed, 4s) infinite linear,
-    disco-pulse var(--pulse-speed, 2s) infinite alternate;
+    pop-a-loon-disco-spin calc(var(--rotation-speed, 6s) * 1.7) infinite linear
+      reverse,
+    pop-a-loon-disco-color var(--glow-speed, 4s) infinite linear,
+    pop-a-loon-disco-pulse var(--pulse-speed, 2s) infinite alternate;
   opacity: 0.6;
 }
 
-@keyframes disco-spin {
+@keyframes pop-a-loon-disco-spin {
   0% {
     transform: rotate(0deg);
   }
@@ -85,7 +87,7 @@
     transform: rotate(360deg);
   }
 }
-@keyframes disco-color {
+@keyframes pop-a-loon-disco-color {
   0% {
     filter: hue-rotate(0deg);
   }
@@ -94,7 +96,7 @@
   }
 }
 
-@keyframes disco-pulse {
+@keyframes pop-a-loon-disco-pulse {
   0% {
     filter: blur(2px) brightness(1.2);
   }
@@ -106,7 +108,7 @@
   }
 }
 
-@keyframes ray-length {
+@keyframes pop-a-loon-ray-length {
   0% {
     transform: scale(0.7);
   }

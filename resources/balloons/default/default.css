@@ -1,4 +1,4 @@
-.balloon {
+#pop-a-loon-container .balloon {
   position: fixed;
   z-index: 9999;
   cursor: pointer;
@@ -15,7 +15,7 @@
   pointer-events: auto;
 }
 
-.balloon img {
+#pop-a-loon-container .balloon img {
   width: 100%;
   height: 100%;
   aspect-ratio: 1/1;
@@ -24,7 +24,7 @@
   pointer-events: none;
 }
 
-@keyframes rise {
+@keyframes pop-a-loon-rise {
   0% {
     transform: translateY(calc(-1 * var(--rise-from, 0)));
   }
@@ -33,7 +33,7 @@
   }
 }
 
-@keyframes swing {
+@keyframes pop-a-loon-swing {
   0% {
     transform: translateX(var(--swing-offset, 15px));
   }
@@ -42,7 +42,7 @@
   }
 }
 
-@keyframes wave {
+@keyframes pop-a-loon-wave {
   0% {
     transform: rotate(calc(-1 * var(--wave-deg, 8deg)));
   }

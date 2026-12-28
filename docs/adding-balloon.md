@@ -98,6 +98,14 @@ class Example extends Default {
 
 In this example the `importStylesheet` function is used to import the `style.css` file from the `resources/balloons/example` directory. The `resourceLocation` property is provided by the `Default` class and is the path to the balloon resources.
 
+Start every selector with `#pop-a-loon-container` and every `@keyframes` name with `pop-a-loon-`. Otherwise the styles also change the page the balloon is on.
+
+```css
+#pop-a-loon-container [data-balloon='example'] {
+  animation: pop-a-loon-example-glow 2s infinite;
+}
+```
+
 > The default value for the file name is `'style.css'`. So in this example it can even be excluded.
 
 ### Extra images

@@ -109,7 +109,7 @@ export default abstract class Balloon {
    * @returns Whether the balloon is rising.
    */
   public isRising(): boolean {
-    return this.element.style.animationName === 'rise';
+    return this.element.style.animationName === 'pop-a-loon-rise';
   }
 
   public isRemoved(): boolean {

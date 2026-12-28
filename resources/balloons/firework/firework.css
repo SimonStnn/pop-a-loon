@@ -1,18 +1,18 @@
-[data-balloon='firework'] [data-element='wave'] {
+#pop-a-loon-container [data-balloon='firework'] [data-element='wave'] {
   position: relative;
 }
 
-[data-balloon='firework'] img {
+#pop-a-loon-container [data-balloon='firework'] img {
   display: block;
 }
 
-.firework-sparkles {
+#pop-a-loon-container .firework-sparkles {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.firework-ember {
+#pop-a-loon-container .firework-ember {
   position: absolute;
   left: 50%;
   bottom: 4.1%;
@@ -29,10 +29,10 @@
   );
   box-shadow: 0 0 5px 1px rgb(255 190 60 / 55%);
   opacity: 0;
-  animation: firework-ember 420ms ease-in-out infinite alternate;
+  animation: pop-a-loon-firework-ember 420ms ease-in-out infinite alternate;
 }
 
-.firework-sparkle {
+#pop-a-loon-container .firework-sparkle {
   position: absolute;
   left: 50%;
   bottom: var(--sparkle-start, 4.1%);
@@ -49,12 +49,12 @@
   );
   box-shadow: 0 0 2px 0 var(--sparkle-color, #ffe066);
   opacity: 0;
-  animation: firework-sparkle var(--sparkle-duration, 800ms) linear
+  animation: pop-a-loon-firework-sparkle var(--sparkle-duration, 800ms) linear
     var(--sparkle-delay, 0ms) infinite;
   will-change: transform, opacity;
 }
 
-@keyframes firework-ember {
+@keyframes pop-a-loon-firework-ember {
   0% {
     opacity: 0.55;
     transform: scale(0.8);
@@ -65,7 +65,7 @@
   }
 }
 
-@keyframes firework-sparkle {
+@keyframes pop-a-loon-firework-sparkle {
   0% {
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(0.4);
@@ -86,7 +86,7 @@
   }
 }
 
-.firework-explosion {
+#pop-a-loon-container .firework-explosion {
   position: fixed;
   z-index: 10000;
   width: 0;
@@ -94,7 +94,7 @@
   pointer-events: none;
 }
 
-.firework-flash {
+#pop-a-loon-container .firework-flash {
   position: absolute;
   width: var(--flash-size, 200px);
   height: var(--flash-size, 200px);
@@ -108,11 +108,11 @@
     transparent 70%
   );
   opacity: 0;
-  animation: firework-flash var(--flash-duration, 380ms) ease-out
+  animation: pop-a-loon-firework-flash var(--flash-duration, 380ms) ease-out
     var(--flash-delay, 0ms) forwards;
 }
 
-.firework-burst {
+#pop-a-loon-container .firework-burst {
   position: absolute;
   width: var(--burst-size, 4px);
   height: var(--burst-size, 4px);
@@ -122,12 +122,12 @@
   background: var(--burst-color, #ffe066);
   box-shadow: 0 0 6px 1px var(--burst-color, #ffe066);
   opacity: 0;
-  animation: firework-burst var(--burst-duration, 900ms)
+  animation: pop-a-loon-firework-burst var(--burst-duration, 900ms)
     cubic-bezier(0.12, 0.7, 0.3, 1) var(--burst-delay, 0ms) forwards;
   will-change: transform, opacity;
 }
 
-@keyframes firework-flash {
+@keyframes pop-a-loon-firework-flash {
   0% {
     opacity: 0;
     transform: scale(0.2);
@@ -141,7 +141,7 @@
   }
 }
 
-@keyframes firework-burst {
+@keyframes pop-a-loon-firework-burst {
   0% {
     opacity: 0;
     transform: translate3d(0, 0, 0) scale(0.3);

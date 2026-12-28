@@ -1,4 +1,4 @@
-.confetti-burst {
+#pop-a-loon-container .confetti-burst {
   /* The click position is relative to the viewport, not to the scrolled page */
   position: fixed;
   z-index: 10000;
@@ -7,7 +7,7 @@
   pointer-events: none;
 }
 
-.confetti-particle {
+#pop-a-loon-container .confetti-particle {
   position: absolute;
   top: 0;
   left: 0;
@@ -15,10 +15,10 @@
   width: 3px;
   height: 8px;
   opacity: 0;
-  animation: confetti-bang 750ms ease-out forwards;
+  animation: pop-a-loon-confetti-bang 750ms ease-out forwards;
 }
 
-@keyframes confetti-bang {
+@keyframes pop-a-loon-confetti-bang {
   from {
     transform: translate3d(0, 0, 0);
     opacity: 1;

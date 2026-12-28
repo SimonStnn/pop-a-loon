@@ -247,19 +247,19 @@ export default class Default extends Balloon {
     this.element.style.animationDuration = riseDuration.toString() + 'ms';
     this.element.style.animationTimingFunction = 'linear';
     this.element.style.animationFillMode = 'forwards';
-    this.element.style.animationName = 'rise';
+    this.element.style.animationName = 'pop-a-loon-rise';
     this.element.addEventListener('animationend', this.remove.bind(this));
     this.removeWhenOverdue(riseDuration);
 
     // Create a second div and apply the swing animation to it
     const swingElement = document.createElement('div');
     swingElement.setAttribute('data-element', 'swing');
-    swingElement.style.animation = `swing ${waveDuration / 2}s infinite ease-in-out`;
+    swingElement.style.animation = `pop-a-loon-swing ${waveDuration / 2}s infinite ease-in-out`;
     this.element.appendChild(swingElement);
 
     const waveElement = document.createElement('div');
     waveElement.setAttribute('data-element', 'wave');
-    waveElement.style.animation = `wave ${waveDuration / 2}s infinite ease-in-out`;
+    waveElement.style.animation = `pop-a-loon-wave ${waveDuration / 2}s infinite ease-in-out`;
     swingElement.appendChild(waveElement);
     // Start wave animation at -3/4 of the swing animation (makes sure the wave has started before the balloon comes on screen)
     waveElement.style.animationDelay = `-${(waveDuration * 3) / 4}s`;

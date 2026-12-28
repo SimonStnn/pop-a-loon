@@ -116,7 +116,7 @@ export default class Splitter extends Default {
       offsetElement.appendChild(this.swingElement);
 
       offsetElement.style.setProperty('--offset', `${this.offset}px`);
-      offsetElement.style.animationName = `offset`;
+      offsetElement.style.animationName = 'pop-a-loon-offset';
       offsetElement.style.animationFillMode = 'forwards';
       offsetElement.style.animationDuration = '1500ms';
       offsetElement.style.animationTimingFunction = 'ease-in-out';
