@@ -113,15 +113,6 @@ export function formatSeasonRemaining(
   return 'Less than an hour left';
 }
 
-/** How far the party is toward this season's goal, in percent, at most 100. */
-export function goalProgress(party: Pick<Party, 'seasonCount' | 'seasonGoal'>) {
-  if (party.seasonGoal <= 0) return 0;
-  return Math.min(
-    100,
-    Math.round((party.seasonCount / party.seasonGoal) * 100)
-  );
-}
-
 /** One line of the party feed. */
 export function describeFeedItem(item: PartyFeedItem): string {
   switch (item.type) {

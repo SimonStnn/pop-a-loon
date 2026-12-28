@@ -345,12 +345,11 @@ class BackendAPI {
     );
   }
 
-  /** This season's party league. */
-  public async getPartyLeaderboard(limit?: number) {
+  /** This season's party league: the top 10 and the player's own party. */
+  public async getPartyLeaderboard() {
     return await this.request<RemoteResponse['partyLeaderboard']>(
       'GET',
-      '/party/leaderboard',
-      { limit }
+      '/party/leaderboard'
     );
   }
 }

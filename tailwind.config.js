@@ -37,7 +37,6 @@ module.exports = {
           DEFAULT: 'var(--card)',
           foreground: 'var(--card-foreground)',
         },
-        gold: 'var(--gold)',
       },
       borderRadius: {
         lg: 'var(--radius)',

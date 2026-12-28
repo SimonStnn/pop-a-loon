@@ -96,7 +96,9 @@ const Confirm = (props: ConfirmProps) => {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    // Stays open while busy: closing it would hide an error, and the finished
+    // request would close whichever dialog is open by then.
+    <Dialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       {props.trigger && <DialogTrigger asChild>{props.trigger}</DialogTrigger>}
       <DialogContent
         onCloseAutoFocus={() => props.returnFocus?.current?.focus()}
@@ -350,9 +352,12 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
                     confirmLabel="Remove"
                     destructive
                     onConfirm={async () => {
-                      onParty(
-                        (await remote.removePartyMember(member.id)).party
+                      const { party: next } = await remote.removePartyMember(
+                        member.id
                       );
+                      onParty(next);
+                      // Nobody left to manage.
+                      if (next?.members.length === 1) setDialog(null);
                     }}
                   />
                 </li>

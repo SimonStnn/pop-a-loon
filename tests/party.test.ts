@@ -7,7 +7,6 @@ import {
   describeFeedItem,
   formatTimeAgo,
   formerMembersCount,
-  goalProgress,
   ownPartyPlacement,
   describePartyError,
   formatSeasonRemaining,
@@ -179,17 +178,6 @@ describe('describePartyError', () => {
   test('falls back when there is none', () => {
     expect(describePartyError(new Error('offline'))).toMatch(/try again/i);
     expect(describePartyError(undefined)).toMatch(/try again/i);
-  });
-});
-
-describe('goalProgress', () => {
-  test('is the share of the goal, at most 100', () => {
-    expect(goalProgress({ seasonCount: 150, seasonGoal: 600 })).toBe(25);
-    expect(goalProgress({ seasonCount: 900, seasonGoal: 600 })).toBe(100);
-  });
-
-  test('is 0 without a goal', () => {
-    expect(goalProgress({ seasonCount: 10, seasonGoal: 0 })).toBe(0);
   });
 });
 

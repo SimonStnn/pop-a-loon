@@ -21,7 +21,7 @@ import remote from '@/remote';
 import { cn } from '@/utils';
 import type { PartyRanking, RemoteResponse } from '@/const';
 
-const LIMIT = 10;
+const SKELETON_ROWS = 10;
 
 const Row = ({ party, own }: { party: PartyRanking; own?: boolean }) => (
   <TableRow
@@ -51,7 +51,7 @@ export default () => {
 
   useEffect(() => {
     remote
-      .getPartyLeaderboard(LIMIT)
+      .getPartyLeaderboard()
       .then(setData)
       .catch((e) => {
         log.error('Could not load the party league', e);
@@ -93,7 +93,7 @@ export default () => {
       </TableHeader>
       <TableBody>
         {!data
-          ? Array.from({ length: LIMIT }, (_, index) => (
+          ? Array.from({ length: SKELETON_ROWS }, (_, index) => (
               <TableRow key={index}>
                 <TableCell className="px-2 py-1.5" colSpan={4}>
                   <Skeleton className="h-4 w-full" />

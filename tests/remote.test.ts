@@ -105,9 +105,9 @@ describe('BackendAPI', () => {
     });
 
     test('should load the party league', async () => {
-      const response = await remote.getPartyLeaderboard(10);
+      const response = await remote.getPartyLeaderboard();
       expect(String(fetchMock.mock.calls[0][0])).toContain(
-        '/party/leaderboard?limit=10'
+        '/party/leaderboard'
       );
       expect(response.ownParty?.name).toBe(mockedParty.name);
     });

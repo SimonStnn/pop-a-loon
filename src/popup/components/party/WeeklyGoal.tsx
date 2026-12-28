@@ -10,12 +10,11 @@ import {
   assignMemberColors,
   formatSeasonRemaining,
   formerMembersCount,
-  goalProgress,
 } from '@/popup/party';
 import { cn } from '@/utils';
 import type { Party } from '@/const';
 
-const FORMER_COLOR = '#d4d4d8';
+const FORMER_COLOR = '#a1a1aa';
 
 const Entry = (props: {
   color: string;
@@ -79,7 +78,11 @@ export default ({ party, selfId }: { party: Party; selfId: string }) => {
         <p className="mt-1 flex items-center justify-center gap-1 text-sm">
           {reached ? (
             <>
-              <PartyPopper size={16} className="text-gold" aria-hidden="true" />
+              <PartyPopper
+                size={16}
+                className="text-amber-400"
+                aria-hidden="true"
+              />
               <span className="font-semibold">Weekly goal reached!</span>
             </>
           ) : toGo > 0 ? (
@@ -91,17 +94,18 @@ export default ({ party, selfId }: { party: Party; selfId: string }) => {
       </div>
 
       <div
-        className="mt-3 flex h-6 overflow-hidden rounded-md bg-secondary"
+        className="mt-3 flex h-6 gap-0.5 overflow-hidden rounded-md bg-secondary"
         role="progressbar"
         aria-label="Weekly goal"
         aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={goalProgress(party)}
+        aria-valuemax={total}
+        aria-valuenow={seasonCount}
       >
         {parts.map((part) => (
           <div
             key={part.id}
-            className="border-r-2 border-background last:border-r-0"
+            // Even a single pop shows.
+            className="min-w-1"
             style={{
               width: `${(part.count / total) * 100}%`,
               backgroundColor: part.color,

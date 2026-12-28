@@ -20,8 +20,6 @@
   /* red-600: 4.5:1 contrast with white, both as text and as background */
   --destructive: hsl(0 72.2% 50.6%);
   --destructive-foreground: hsl(0 0% 98%);
-  /* For something achieved, such as the weekly goal */
-  --gold: hsl(43 96% 48%);
   --border: hsl(240 5.9% 90%);
   --input: hsl(240 5.9% 90%);
   --ring: hsl(346.8 77.2% 49.8%);
