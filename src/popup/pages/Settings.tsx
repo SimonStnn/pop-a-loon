@@ -1,5 +1,5 @@
 import { AlertCircle } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { ReactNode, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Main from '@/components/Main';
 import DeleteUser from '@/components/forms/DeleteUser';
@@ -17,20 +17,34 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useDebugMode } from '@/popup/hooks/useDebugMode';
 
 const tabs = ['balloons', 'account', 'advanced'] as const;
 
-// Keep inactive tabs mounted, so switching does not discard unsaved input.
-const tabContentProps = {
-  forceMount: true,
-  // The popup is at most 600px high, so a long tab scrolls. The horizontal
-  // padding leaves room for focus rings and slider thumbs.
-  className:
-    '-mx-2 mt-3 max-h-[420px] min-h-[240px] space-y-4 overflow-y-auto px-2 py-1 data-[state=inactive]:hidden',
-} as const;
+const SettingsTab = (props: {
+  value: (typeof tabs)[number];
+  children: ReactNode;
+}) => (
+  // Keep inactive tabs mounted, so switching does not discard unsaved input.
+  <TabsContent
+    value={props.value}
+    forceMount
+    className="mt-3 data-[state=inactive]:hidden"
+  >
+    {/* The popup is at most 600px high, so a long tab scrolls. The horizontal
+        padding leaves room for focus rings, slider thumbs and the scrollbar. */}
+    <ScrollArea
+      type="auto"
+      className="-mx-3"
+      viewportClassName="max-h-[420px] min-h-[240px] [&>div]:!block"
+    >
+      <div className="space-y-4 px-3 py-1">{props.children}</div>
+    </ScrollArea>
+  </TabsContent>
+);
 
 export default () => {
   const { enabled } = useDebugMode();
@@ -72,11 +86,11 @@ export default () => {
           )}
         </TabsList>
 
-        <TabsContent value="balloons" {...tabContentProps}>
+        <SettingsTab value="balloons">
           <LocalSettings />
-        </TabsContent>
+        </SettingsTab>
 
-        <TabsContent value="account" {...tabContentProps}>
+        <SettingsTab value="account">
           <UpdateUser />
           <Separator />
           <RecoveryCode />
@@ -106,17 +120,17 @@ export default () => {
               <DeleteUser />
             </DialogContent>
           </Dialog>
-        </TabsContent>
+        </SettingsTab>
 
         {unlocked && (
-          <TabsContent value="advanced" {...tabContentProps}>
+          <SettingsTab value="advanced">
             <Developer />
             {enabled && (
               <Button asChild size="xs" variant="outline" className="w-full">
                 <Link to="/developer">Open developer info</Link>
               </Button>
             )}
-          </TabsContent>
+          </SettingsTab>
         )}
       </Tabs>
     </Main>
