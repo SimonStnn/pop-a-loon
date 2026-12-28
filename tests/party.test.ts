@@ -1,13 +1,15 @@
 import {
+  MEMBER_COLORS,
+  assignMemberColors,
   averagePerMember,
   buildPartyInviteText,
   describeFeedItem,
   formatTimeAgo,
+  formerMembersCount,
   goalProgress,
   ownPartyPlacement,
   describePartyError,
   formatSeasonRemaining,
-  memberBarWidth,
   normalizeInviteCode,
   validatePartyName,
 } from '@/popup/party';
@@ -78,16 +80,56 @@ describe('buildPartyInviteText', () => {
   });
 });
 
-describe('memberBarWidth', () => {
-  test('is relative to the member with the most pops', () => {
-    const members = [member('a', 200), member('b', 50)];
-    expect(memberBarWidth(members[0], members)).toBe(100);
-    expect(memberBarWidth(members[1], members)).toBe(25);
+describe('assignMemberColors', () => {
+  const ids = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: `6623b79f2fc0a498832e99${i.toString(16).padStart(2, '0')}`,
+    }));
+
+  test('never gives two members of a party the same color', () => {
+    // Many different full parties, so colors collide in every way.
+    const all = ids(200);
+    for (let i = 0; i + MEMBER_COLORS.length <= all.length; i++) {
+      const members = all.slice(i, i + MEMBER_COLORS.length);
+      const colors = Object.values(assignMemberColors(members));
+      expect(new Set(colors).size).toBe(MEMBER_COLORS.length);
+    }
   });
 
-  test('is 0 when nobody popped anything', () => {
-    const members = [member('a', 0), member('b', 0)];
-    expect(memberBarWidth(members[0], members)).toBe(0);
+  test('a newcomer never changes the color of others', () => {
+    const members = ids(MEMBER_COLORS.length);
+    for (let i = 1; i < members.length; i++) {
+      const before = assignMemberColors(members.slice(0, i));
+      const after = assignMemberColors(members.slice(0, i + 1));
+      expect(after).toMatchObject(before);
+    }
+  });
+
+  test('uses every color across players', () => {
+    const colors = ids(200).map(
+      (member) => assignMemberColors([member])[member.id]
+    );
+    expect(new Set(colors).size).toBe(MEMBER_COLORS.length);
+  });
+
+  test('reuses colors when there are more members than colors', () => {
+    const members = ids(MEMBER_COLORS.length + 3);
+    const colors = Object.values(assignMemberColors(members));
+    expect(colors).toHaveLength(members.length);
+    expect(colors.every((color) => MEMBER_COLORS.includes(color))).toBe(true);
+  });
+});
+
+describe('formerMembersCount', () => {
+  test('is what the current members did not pop', () => {
+    const members = [member('a', 200), member('b', 50)];
+    expect(formerMembersCount({ seasonCount: 300, members })).toBe(50);
+    expect(formerMembersCount({ seasonCount: 250, members })).toBe(0);
+  });
+
+  test('is never negative', () => {
+    const members = [member('a', 10)];
+    expect(formerMembersCount({ seasonCount: 9, members })).toBe(0);
   });
 });
 

@@ -32,16 +32,51 @@ export function buildPartyInviteText(
 }
 
 /**
- * Width of a member's bar, in percent of the member with the most pops. The
- * top member fills the bar, so even small parties show clear differences.
+ * Colors for party members. No yellow: gold is kept for a reached goal. At
+ * least as many as the biggest party, or two members have to share a color.
  */
-export function memberBarWidth(
-  member: PartyMember,
-  members: PartyMember[]
+export const MEMBER_COLORS = [
+  '#e11d48', // rose
+  '#fb923c', // orange
+  '#a3d65c', // green
+  '#2dd4bf', // teal
+  '#60a5fa', // blue
+  '#4338ca', // indigo
+  '#a78bfa', // violet
+  '#e879f9', // pink
+];
+
+/**
+ * Gives every member a color based on their id, so everyone in the party sees
+ * the same colors. When a color is taken, the member who joined later gets the
+ * next free one: a newcomer never changes the color of someone else.
+ *
+ * @param members In the order they joined, as the backend sends them.
+ */
+export function assignMemberColors(
+  members: Pick<PartyMember, 'id'>[]
+): Record<string, string> {
+  const colors: Record<string, string> = {};
+  let free = [...MEMBER_COLORS];
+  for (const { id } of members) {
+    if (free.length === 0) free = [...MEMBER_COLORS];
+    let hash = 0;
+    for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    let index = hash % MEMBER_COLORS.length;
+    while (!free.includes(MEMBER_COLORS[index]))
+      index = (index + 1) % MEMBER_COLORS.length;
+    colors[id] = MEMBER_COLORS[index];
+    free = free.filter((color) => color !== colors[id]);
+  }
+  return colors;
+}
+
+/** Pops this season by players who have left the party since. */
+export function formerMembersCount(
+  party: Pick<Party, 'seasonCount' | 'members'>
 ): number {
-  const top = Math.max(0, ...members.map((m) => m.seasonCount));
-  if (top === 0) return 0;
-  return Math.round((member.seasonCount / top) * 100);
+  const current = party.members.reduce((sum, m) => sum + m.seasonCount, 0);
+  return Math.max(0, party.seasonCount - current);
 }
 
 /**

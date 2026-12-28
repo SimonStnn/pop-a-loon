@@ -17,6 +17,8 @@ const labels: Record<Status, string> = {
 };
 
 /**
+ * Item of the party menu. The menu stays open to show that it worked.
+ *
  * Copies the invite instead of opening the native share sheet: popups close
  * when they lose focus, which could take the share sheet down with them.
  */
@@ -45,12 +47,12 @@ export default ({ party }: { party: Party }) => {
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="xs"
-      className="shrink-0 gap-1"
+      className="w-full justify-start gap-2 font-normal"
       onClick={onClick}
     >
-      <Icon size={12} />
+      <Icon size={14} />
       <span aria-live="polite">{labels[status]}</span>
     </Button>
   );
