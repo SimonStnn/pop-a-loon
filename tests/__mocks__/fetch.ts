@@ -22,7 +22,9 @@ export const party: Party = {
   maxMembers: 6,
   seasonEndsAt: '2026-12-21T00:00:00Z',
   seasonCount: 12,
+  seasonGoal: 150,
   members: [{ id: user.id, username: 'test', seasonCount: 12 }],
+  feed: [{ type: 'joined', username: 'test', at: '2026-12-14T00:00:00Z' }],
 };
 
 const response: RemoteResponse = {
@@ -75,6 +77,12 @@ const response: RemoteResponse = {
     expiresAt: Date.now() + 35000,
   },
   party: { party },
+  partyLeaderboard: {
+    topParties: [
+      { rank: 1, name: party.name, memberCount: 1, seasonCount: 12 },
+    ],
+    ownParty: { rank: 1, name: party.name, memberCount: 1, seasonCount: 12 },
+  },
 };
 
 export const mockFetchResponse = () => {
@@ -113,6 +121,8 @@ export const mockFetchResponse = () => {
       case req.method === 'DELETE' &&
         req.url.endsWith(`/party/member/${user.id}`):
         return JSON.stringify({ party: null });
+      case req.method === 'GET' && req.url.includes('/party/leaderboard'):
+        return JSON.stringify(response.partyLeaderboard);
       case /\/party(\/|$)/.test(new URL(req.url).pathname):
         return JSON.stringify(response.party);
       default:
