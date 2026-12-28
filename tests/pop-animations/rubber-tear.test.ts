@@ -1,4 +1,5 @@
 import fetchMock from 'jest-fetch-mock';
+import { BalloonContainerId } from '@/const';
 import { RubberTear } from '@/pop-animations';
 
 fetchMock.enableMocks();
@@ -63,7 +64,7 @@ describe('RubberTear', () => {
       expect(element.style.pointerEvents).toBe('none');
       expect(element.style.clipPath).toContain('path');
       expect(fragment).toBeInstanceOf(HTMLImageElement);
-      expect(fragment.parentElement).toBe(document.body);
+      expect(fragment.parentElement?.id).toBe(BalloonContainerId);
     });
 
     animations.forEach((animation) => animation.onfinish!());

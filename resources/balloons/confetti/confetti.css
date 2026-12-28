@@ -1,17 +1,26 @@
-@keyframes bang {
+.confetti-burst {
+  /* The click position is relative to the viewport, not to the scrolled page */
+  position: fixed;
+  z-index: 10000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.confetti-particle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 3px;
+  height: 8px;
+  opacity: 0;
+  animation: confetti-bang 750ms ease-out forwards;
+}
+
+@keyframes confetti-bang {
   from {
     transform: translate3d(0, 0, 0);
     opacity: 1;
   }
-}
-
-i.particle {
-  animation: bang 750ms ease-out forwards;
-  position: absolute;
-  display: block;
-  left: 50%;
-  top: 0;
-  width: 3px;
-  height: 8px;
-  opacity: 0;
 }

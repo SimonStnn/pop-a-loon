@@ -5,6 +5,7 @@ import {
   importStylesheet,
   joinPaths,
   sendMessage,
+  withTimeout,
 } from '@/utils';
 
 /**
@@ -13,6 +14,9 @@ import {
 export const balloonResourceLocation = browser.runtime.getURL(
   joinPaths('resources', 'balloons')
 );
+
+/** How long the assets may take to load before the balloon is given up. */
+export const ASSETS_TIMEOUT_MS = 5000;
 
 type StyleSheetProps = {
   id?: string;
@@ -50,6 +54,8 @@ export default abstract class Balloon {
 
   public readonly element: HTMLDivElement = document.createElement('div');
   private stylesheet: HTMLStyleElement | null = null;
+  private readonly assets: Promise<unknown>[] = [];
+  private removed = false;
 
   /**
    * Get the stylesheet element for the balloon.
@@ -69,6 +75,18 @@ export default abstract class Balloon {
     this.element.addEventListener('click', this.pop.bind(this));
   }
 
+  /**
+   * Hold the balloon back until this asset is loaded. Call it in `build()`.
+   *
+   * The balloon is not shown at all when the asset fails to load.
+   */
+  protected waitFor(asset: Promise<unknown>): void {
+    // `rise` handles the error, but it may only get to it later
+    asset.catch(() => {});
+    this.assets.push(asset);
+  }
+
+  /** Import a stylesheet. The balloon doesn't rise before it is loaded. */
   protected async importStylesheet(name?: string): Promise<void>;
   protected async importStylesheet({
     id,
@@ -79,10 +97,12 @@ export default abstract class Balloon {
   ): Promise<void> {
     const { id, name } =
       typeof args === 'string' ? { id: undefined, name: args } : (args ?? {});
-    this.stylesheet = await importStylesheet(
+    const stylesheet = importStylesheet(
       `${id ?? this.name}-styles`,
       joinPaths(this.resourceLocation, name ?? 'styles.css')
     );
+    this.waitFor(stylesheet);
+    this.stylesheet = await stylesheet;
   }
 
   /**
@@ -99,19 +119,34 @@ export default abstract class Balloon {
   /**
    * Make the balloon rise.
    *
-   * This will create a new balloon element and add it to the balloon container.
+   * This will create a new balloon element and add it to the balloon container
+   * once everything it needs is loaded. Without its styles it would show up in
+   * the corner of the page first.
+   *
+   * Rejects when the balloon could not be loaded.
    */
-  public rise(): void {
+  public async rise(): Promise<void> {
     // Import base styles
-    importStylesheet(
-      'balloon-styles',
-      browser.runtime.getURL(
-        joinPaths('resources', 'balloons', 'base-styles.css')
+    this.waitFor(
+      importStylesheet(
+        'balloon-styles',
+        browser.runtime.getURL(
+          joinPaths('resources', 'balloons', 'base-styles.css')
+        )
       )
     );
 
     // Build the balloon element
     this.build();
+
+    try {
+      await withTimeout(Promise.all(this.assets), ASSETS_TIMEOUT_MS);
+    } catch (error) {
+      this.remove();
+      throw error;
+    }
+    if (this.removed) return;
+
     // Add the balloon to the container
     getBalloonContainer().appendChild(this.element);
   }
@@ -120,7 +155,7 @@ export default abstract class Balloon {
    * Remove the balloon.
    */
   public remove(): void {
-    // loop until the parent node has 'balloon' class
+    this.removed = true;
     this.element.remove();
     this.element.style.animationName = 'none';
   }

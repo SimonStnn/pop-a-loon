@@ -12,6 +12,7 @@ Adding a new balloon to the extension is a simple process. In this document we w
   - [Extending the abstract balloon class](#extending-the-abstract-balloon-class)
   - [Extending the Default balloon class](#extending-the-default-balloon-class)
   - [Custom balloon styles](#custom-balloon-styles)
+  - [Extra images](#extra-images)
   - [Custom pop animation](#custom-pop-animation)
 - [Making the balloon available](#making-the-balloon-available)
 - [Tests](#tests)
@@ -84,11 +85,9 @@ Now you build your class you can [make your balloon available](#making-the-ballo
 
 ### Custom balloon styles
 
-Implementing a custom balloon may require custom styles. To do this you can add a new css file to your resources folder. To import the css file you can use the `importStylesheet` function from [utils](/src/utils.ts).
+Implementing a custom balloon may require custom styles. To do this you can add a new css file to your resources folder. To import the css file you can use the `importStylesheet` method of the balloon.
 
 ```ts
-import { importStylesheet } from '@/utils';
-
 class Example extends Default {
   public build() {
     super.build();
@@ -100,6 +99,26 @@ class Example extends Default {
 In this example the `importStylesheet` function is used to import the `style.css` file from the `resources/balloons/example` directory. The `resourceLocation` property is provided by the `Default` class and is the path to the balloon resources.
 
 > The default value for the file name is `'style.css'`. So in this example it can even be excluded.
+
+### Extra images
+
+The balloon only appears once everything it needs is loaded. The balloon image, the pop sound and the stylesheets are handled for you. Pass anything else, such as a second image, to `waitFor`:
+
+```ts
+import { loadImage } from '@/utils';
+
+class Example extends Default {
+  private readonly hat = document.createElement('img');
+
+  public build() {
+    super.build();
+    this.waitFor(loadImage(this.hat, `${this.resourceLocation}/hat.png`));
+    this.waveElement.appendChild(this.hat);
+  }
+}
+```
+
+Add elements that appear when the balloon pops to `getBalloonContainer()`, not to `document.body`, or they stay hidden behind a full-screen page. Give them `position: fixed`, because the click position is relative to the viewport.
 
 ### Custom pop animation
 

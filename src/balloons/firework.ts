@@ -1,5 +1,5 @@
 import Default, { BalloonOptions, PopOptions } from './default';
-import { random } from '@/utils';
+import { getBalloonContainer, random } from '@/utils';
 import type { Season } from '@/balloon';
 
 const SPARKLE_COUNT = 18;
@@ -178,7 +178,7 @@ export default class Firework extends Default {
     }
 
     explosion.appendChild(particles);
-    document.body.appendChild(explosion);
+    getBalloonContainer().appendChild(explosion);
     window.setTimeout(() => explosion.remove(), endTime + 300);
   }
 }

@@ -15,6 +15,7 @@ class Confetti {
   +constructor()
   +build() void
   +pop(event: MouseEvent) void
+  -throwConfetti(x: number, y: number) void
 }
 Confetti --|> Balloon
 ```

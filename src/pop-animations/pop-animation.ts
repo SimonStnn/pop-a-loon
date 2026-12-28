@@ -1,3 +1,5 @@
+import { getBalloonContainer } from '@/utils';
+
 export type Point = { x: number; y: number };
 
 /**
@@ -90,7 +92,7 @@ export default abstract class PopAnimation {
       transform-origin: ${pivot.x * 100}% ${pivot.y * 100}%;
       will-change: transform, opacity;
     `;
-    document.body.appendChild(element);
+    getBalloonContainer().appendChild(element);
     return element;
   }
 

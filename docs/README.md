@@ -325,7 +325,9 @@ class Balloon {
   +element: HTMLDivElement
   +constructor()
   +isRising() boolean
-  +rise() void
+  +rise() Promise~void~
+  #waitFor(asset: Promise) void
+  #importStylesheet(name: string) Promise~void~
   +remove() void
   +pop() void
 }
@@ -340,6 +342,9 @@ The class serves as a base class for each balloon in pop-a-loon, providing essen
 > - `build()`: Is called when the balloon should be built. In this method the class should for example add the styling and balloon image to the balloon element.
 
 These properties and methods **must** be implemented in the child classes.
+
+> [!IMPORTANT]
+> `rise()` adds the balloon to the page once every asset passed to `waitFor()` in `build()` is loaded. Stylesheets imported with `this.importStylesheet()` are included automatically. If an asset fails to load, the balloon is not shown.
 
 > [!IMPORTANT]
 > The `element` is the html element that will be added to the DOM after the balloon is built.

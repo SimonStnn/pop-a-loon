@@ -1,5 +1,5 @@
 import Default, { BalloonOptions } from './default';
-import { random } from '@/utils';
+import { getBalloonContainer, random } from '@/utils';
 import type { Season } from '@/balloon';
 import type { BalloonName } from '@/const';
 
@@ -92,7 +92,7 @@ export default class Christmas extends Default {
     }
 
     snow.appendChild(particles);
-    document.body.appendChild(snow);
+    getBalloonContainer().appendChild(snow);
     window.setTimeout(() => snow.remove(), SNOW_DURATION_MS + 300);
   }
 }

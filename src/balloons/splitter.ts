@@ -1,4 +1,5 @@
 import Default, { BalloonOptions } from '@/balloons/default';
+import log from '@/managers/log';
 import { Peel, PopAnimation } from '@/pop-animations';
 import { getBalloonContainer } from '@/utils';
 import type { BalloonName } from '@/const';
@@ -78,7 +79,7 @@ export default class Splitter extends Default {
     ];
     this.children.push(...children);
     this.children.forEach((child) => {
-      child.rise();
+      child.rise().catch((e) => log.softerror('Could not split balloon', e));
     });
   }
 
