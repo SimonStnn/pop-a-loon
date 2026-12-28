@@ -1,10 +1,13 @@
 import {
+  Check,
   ChevronDown,
+  Copy,
   Loader2,
   LogOut,
   LucideIcon,
   Pencil,
   RefreshCw,
+  Share2,
   Users,
 } from 'lucide-react';
 import React, { ReactNode, useRef, useState } from 'react';
@@ -27,18 +30,18 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import log from '@/managers/log';
-import CopyMenuItem from '@/popup/components/party/CopyMenuItem';
+import ShareInviteDialog from '@/popup/components/party/ShareInviteDialog';
 import WeeklyGoal from '@/popup/components/party/WeeklyGoal';
+import { useCopy } from '@/popup/hooks/useCopy';
 import {
   PARTY_NAME_MAX_LENGTH,
-  buildPartyInviteText,
   describeFeedItem,
   describePartyError,
   formatTimeAgo,
   validatePartyName,
 } from '@/popup/party';
 import remote from '@/remote';
-import { cn, getStoreUrl } from '@/utils';
+import { cn } from '@/utils';
 import type { Party } from '@/const';
 
 type PartyViewProps = {
@@ -140,16 +143,17 @@ const MenuItem = (props: {
     onClick={props.onClick}
   >
     <props.icon size={14} />
-    {props.label}
+    <span aria-live="polite">{props.label}</span>
   </Button>
 );
 
-type OpenDialog = 'rename' | 'members' | 'code' | 'leave';
+type OpenDialog = 'share' | 'rename' | 'members' | 'code' | 'leave';
 
 export default ({ party, selfId, onParty }: PartyViewProps) => {
   const [name, setName] = useState(party.name);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const codeCopy = useCopy();
   const menuButton = useRef<HTMLButtonElement>(null);
 
   const isHost = party.hostId === selfId;
@@ -193,11 +197,23 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
             // A dialog that the menu opened takes the focus itself.
             onCloseAutoFocus={(e) => dialog && e.preventDefault()}
           >
-            <CopyMenuItem
-              label="Copy invite"
-              text={buildPartyInviteText(party, getStoreUrl())}
+            <MenuItem
+              icon={Share2}
+              label="Share invite"
+              onClick={() => openDialog('share')}
             />
-            <CopyMenuItem label="Copy code" text={party.inviteCode} />
+            {/* The menu stays open to show that it worked. */}
+            <MenuItem
+              icon={codeCopy.status === 'copied' ? Check : Copy}
+              label={
+                {
+                  idle: 'Copy code',
+                  copied: 'Code copied',
+                  failed: 'Try again',
+                }[codeCopy.status]
+              }
+              onClick={() => codeCopy.copy(party.inviteCode)}
+            />
             {isHost && (
               <>
                 <MenuItem
@@ -264,6 +280,12 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
           </ScrollArea>
         </section>
       )}
+
+      <ShareInviteDialog
+        {...dialogProps('share')}
+        party={party}
+        returnFocus={menuButton}
+      />
 
       <Confirm
         {...dialogProps('rename')}

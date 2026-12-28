@@ -31,6 +31,18 @@ export function buildPartyInviteText(
   return `Join my Pop-a-loon party "${party.name}"! Install Pop-a-loon, open the Party page and enter code ${party.inviteCode}: ${storeUrl}`;
 }
 
+/** Links that open a chat or mail app with the message filled in. */
+export function buildShareLinks(message: string, storeUrl: string) {
+  const text = encodeURIComponent(message);
+  // Telegram wants the link apart, and would otherwise show it twice.
+  const withoutUrl = message.replace(storeUrl, '').replace(/[\s:]+$/, '');
+  return {
+    whatsapp: `https://wa.me/?text=${text}`,
+    telegram: `https://t.me/share/url?url=${encodeURIComponent(storeUrl)}&text=${encodeURIComponent(withoutUrl)}`,
+    email: `mailto:?subject=${encodeURIComponent('Join my Pop-a-loon party')}&body=${text}`,
+  };
+}
+
 /**
  * Colors for party members. No yellow: gold is kept for a reached goal. At
  * least as many as the biggest party, or two members have to share a color.

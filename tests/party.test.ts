@@ -3,6 +3,7 @@ import {
   assignMemberColors,
   averagePerMember,
   buildPartyInviteText,
+  buildShareLinks,
   describeFeedItem,
   formatTimeAgo,
   formerMembersCount,
@@ -77,6 +78,26 @@ describe('buildPartyInviteText', () => {
       'https://store.example'
     );
     expect(normalizeInviteCode(text)).toBe('LOON-AB12');
+  });
+});
+
+describe('buildShareLinks', () => {
+  const url = 'https://store.example/a';
+  const message = buildPartyInviteText(
+    { name: 'Tom & Jerry #1?', inviteCode: 'LOON-7K3Q' },
+    url
+  );
+  const links = buildShareLinks(message, url);
+
+  test('carries the whole message, also with special characters', () => {
+    expect(new URL(links.whatsapp).searchParams.get('text')).toBe(message);
+    expect(new URL(links.email).searchParams.get('body')).toBe(message);
+  });
+
+  test('gives Telegram the link apart from the text', () => {
+    const { searchParams } = new URL(links.telegram);
+    expect(searchParams.get('url')).toBe(url);
+    expect(searchParams.get('text')).toMatch(/Tom & Jerry #1\?.*LOON-7K3Q$/);
   });
 });
 
