@@ -27,17 +27,18 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import log from '@/managers/log';
-import CopyInviteButton from '@/popup/components/party/CopyInviteButton';
+import CopyMenuItem from '@/popup/components/party/CopyMenuItem';
 import WeeklyGoal from '@/popup/components/party/WeeklyGoal';
 import {
   PARTY_NAME_MAX_LENGTH,
+  buildPartyInviteText,
   describeFeedItem,
   describePartyError,
   formatTimeAgo,
   validatePartyName,
 } from '@/popup/party';
 import remote from '@/remote';
-import { cn } from '@/utils';
+import { cn, getStoreUrl } from '@/utils';
 import type { Party } from '@/const';
 
 type PartyViewProps = {
@@ -192,7 +193,11 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
             // A dialog that the menu opened takes the focus itself.
             onCloseAutoFocus={(e) => dialog && e.preventDefault()}
           >
-            <CopyInviteButton party={party} />
+            <CopyMenuItem
+              label="Copy invite"
+              text={buildPartyInviteText(party, getStoreUrl())}
+            />
+            <CopyMenuItem label="Copy code" text={party.inviteCode} />
             {isHost && (
               <>
                 <MenuItem

@@ -2,27 +2,25 @@ import { Check, Copy } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import log from '@/managers/log';
-import { buildPartyInviteText } from '@/popup/party';
-import { getStoreUrl } from '@/utils';
-import type { Party } from '@/const';
 
 const FEEDBACK_DURATION_MS = 3000;
 
 type Status = 'idle' | 'copied' | 'failed';
 
-const labels: Record<Status, string> = {
-  idle: 'Copy invite',
-  copied: 'Copied',
-  failed: 'Try again',
+type CopyMenuItemProps = {
+  label: string;
+  /** What ends up on the clipboard. */
+  text: string;
 };
 
 /**
- * Item of the party menu. The menu stays open to show that it worked.
+ * Item of the party menu that copies a text. The menu stays open to show that
+ * it worked.
  *
- * Copies the invite instead of opening the native share sheet: popups close
- * when they lose focus, which could take the share sheet down with them.
+ * It copies instead of opening the native share sheet: popups close when they
+ * lose focus, which could take the share sheet down with them.
  */
-export default ({ party }: { party: Party }) => {
+export default ({ label, text }: CopyMenuItemProps) => {
   const [status, setStatus] = useState<Status>('idle');
 
   useEffect(() => {
@@ -33,17 +31,20 @@ export default ({ party }: { party: Party }) => {
 
   const onClick = async () => {
     try {
-      await navigator.clipboard.writeText(
-        buildPartyInviteText(party, getStoreUrl())
-      );
+      await navigator.clipboard.writeText(text);
       setStatus('copied');
     } catch (e) {
-      log.error('Could not copy the party invite', e);
+      log.error(`${label} failed`, e);
       setStatus('failed');
     }
   };
 
   const Icon = status === 'copied' ? Check : Copy;
+  const labels: Record<Status, string> = {
+    idle: label,
+    copied: 'Copied',
+    failed: 'Try again',
+  };
 
   return (
     <Button
