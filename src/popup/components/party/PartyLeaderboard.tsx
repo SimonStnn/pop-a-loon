@@ -28,15 +28,15 @@ const Row = ({ party, own }: { party: PartyRanking; own?: boolean }) => (
     className={cn(own && 'bg-secondary font-semibold')}
     aria-current={own ? 'true' : undefined}
   >
-    <TableCell className="p-2 text-right">{party.rank}</TableCell>
-    <TableCell className="w-full max-w-0 truncate p-2">
+    <TableCell className="px-2 py-1 text-right">{party.rank}</TableCell>
+    <TableCell className="w-full max-w-0 truncate px-2 py-1">
       {party.name}
       {own && <span className="sr-only"> (your party)</span>}
     </TableCell>
-    <TableCell className="p-2 text-right">
+    <TableCell className="px-2 py-1 text-right">
       {party.seasonCount.toLocaleString('en-US')}
     </TableCell>
-    <TableCell className="p-2 text-right text-muted-foreground">
+    <TableCell className="px-2 py-1 text-right text-muted-foreground">
       {averagePerMember(party).toLocaleString('en-US')}
     </TableCell>
   </TableRow>
@@ -67,12 +67,12 @@ export default () => {
 
   return (
     <Table>
-      <TableCaption>
-        This week, updated every minute. Resets Monday 00:00 UTC.
+      <TableCaption className="mt-2 text-xs">
+        Updated every minute. Resets Monday 00:00 UTC.
         {data && !data.ownParty && (
           <span className="mt-1 flex items-center justify-center gap-1">
             Not in a party yet?
-            <Button variant="link" className="h-fit p-0" asChild>
+            <Button variant="link" className="h-fit p-0 text-xs" asChild>
               <Link to="/party">Start one</Link>
             </Button>
           </span>
@@ -95,7 +95,7 @@ export default () => {
         {!data
           ? Array.from({ length: LIMIT }, (_, index) => (
               <TableRow key={index}>
-                <TableCell className="p-2" colSpan={4}>
+                <TableCell className="px-2 py-1.5" colSpan={4}>
                   <Skeleton className="h-4 w-full" />
                 </TableCell>
               </TableRow>
@@ -120,7 +120,7 @@ export default () => {
           ))}
         {placement === 'afterGap' && (
           <TableRow>
-            <TableCell className="p-1 text-center" colSpan={4}>
+            <TableCell className="p-0 text-center" colSpan={4}>
               …
             </TableCell>
           </TableRow>

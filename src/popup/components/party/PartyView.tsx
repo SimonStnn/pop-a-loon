@@ -162,63 +162,39 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
       <WeeklyGoalCard party={party} />
 
       <TooltipProvider>
-        <ul className="flex flex-col gap-2" aria-label="Members">
+        {/* One line per member: the popup is at most 600px high, and a full
+            party has to fit with the feed and the leave button. */}
+        <ul className="flex flex-col gap-1" aria-label="Members">
           {party.members.map((member) => {
             const isSelf = member.id === selfId;
             return (
-              <li key={member.id} className="flex flex-col gap-1">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 items-center gap-1">
-                    <span className={cn('truncate', isSelf && 'font-semibold')}>
-                      {isSelf ? 'You' : member.username}
-                    </span>
-                    {member.id === party.hostId && (
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <span
-                            tabIndex={0}
-                            aria-label="Party host"
-                            className="shrink-0 rounded-sm text-muted-foreground"
-                          >
-                            <Crown size={12} />
-                          </span>
-                        </TooltipTrigger>
-                        <TooltipContent className="max-w-56 text-xs">
-                          Party host: can rename the party, remove members and
-                          make a new invite code.
-                        </TooltipContent>
-                      </Tooltip>
-                    )}
+              <li key={member.id} className="flex items-center gap-2 text-sm">
+                <span className="flex w-32 shrink-0 items-center gap-1">
+                  <span
+                    className={cn('truncate', isSelf && 'font-semibold')}
+                    title={member.username}
+                  >
+                    {isSelf ? 'You' : member.username}
                   </span>
-                  <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-                    {member.seasonCount.toLocaleString('en-US')}
-                    {/* Keeps the host's score in line with the others. */}
-                    {isHost && isSelf && <span className="h-5 w-5" />}
-                    {isHost && !isSelf && (
-                      <Confirm
-                        trigger={
-                          <Button
-                            variant="ghost"
-                            className="h-5 w-5 p-0"
-                            aria-label={`Remove ${member.username}`}
-                          >
-                            <X size={12} />
-                          </Button>
-                        }
-                        title={`Remove ${member.username}?`}
-                        description="Their pops this week stay with the party. They can only come back with an invite code."
-                        confirmLabel="Remove"
-                        destructive
-                        onConfirm={async () => {
-                          onParty(
-                            (await remote.removePartyMember(member.id)).party
-                          );
-                        }}
-                      />
-                    )}
-                  </span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                  {member.id === party.hostId && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span
+                          tabIndex={0}
+                          aria-label="Party host"
+                          className="shrink-0 rounded-sm text-muted-foreground"
+                        >
+                          <Crown size={12} />
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-56 text-xs">
+                        Party host: can rename the party, remove members and
+                        make a new invite code.
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
                   <div
                     className={cn(
                       'h-full rounded-full',
@@ -232,6 +208,35 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
                     }}
                   />
                 </div>
+                <span className="flex h-5 items-center gap-1 text-xs tabular-nums text-muted-foreground">
+                  <span className="min-w-8 text-right">
+                    {member.seasonCount.toLocaleString('en-US')}
+                  </span>
+                  {/* Keeps the host's score in line with the others. */}
+                  {isHost && isSelf && <span className="h-5 w-5" />}
+                  {isHost && !isSelf && (
+                    <Confirm
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          className="h-5 w-5 p-0"
+                          aria-label={`Remove ${member.username}`}
+                        >
+                          <X size={12} />
+                        </Button>
+                      }
+                      title={`Remove ${member.username}?`}
+                      description="Their pops this week stay with the party. They can only come back with an invite code."
+                      confirmLabel="Remove"
+                      destructive
+                      onConfirm={async () => {
+                        onParty(
+                          (await remote.removePartyMember(member.id)).party
+                        );
+                      }}
+                    />
+                  )}
+                </span>
               </li>
             );
           })}
@@ -248,7 +253,8 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
               Radix wraps the content in a table, which would break truncate. */}
           <ScrollArea
             type="auto"
-            className="-mr-4 [&>[data-radix-scroll-area-viewport]>div]:!block [&>[data-radix-scroll-area-viewport]]:max-h-[5.5rem]"
+            className="-mr-4"
+            viewportClassName="max-h-[5.5rem] [&>div]:!block"
           >
             <ul
               className="flex flex-col gap-1 pr-4 text-xs"
