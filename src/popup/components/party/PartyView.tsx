@@ -19,13 +19,12 @@ import {
 } from '@/components/ui/tooltip';
 import log from '@/managers/log';
 import CopyInviteButton from '@/popup/components/party/CopyInviteButton';
+import WeeklyGoalCard from '@/popup/components/party/WeeklyGoalCard';
 import {
   PARTY_NAME_MAX_LENGTH,
   describeFeedItem,
   describePartyError,
-  formatSeasonRemaining,
   formatTimeAgo,
-  goalProgress,
   memberBarWidth,
   validatePartyName,
 } from '@/popup/party';
@@ -159,33 +158,7 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
         <CopyInviteButton party={party} />
       </div>
 
-      <div className="rounded-lg bg-secondary p-3">
-        <p className="text-xs text-muted-foreground">Popped this week</p>
-        <p className="text-3xl font-bold leading-tight">
-          {party.seasonCount.toLocaleString('en-US')}
-        </p>
-        <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-          <span>
-            {party.seasonGoal > 0 && party.seasonCount >= party.seasonGoal
-              ? 'Weekly goal reached!'
-              : `Weekly goal ${party.seasonGoal.toLocaleString('en-US')}`}
-          </span>
-          <span>{formatSeasonRemaining(party.seasonEndsAt)}</span>
-        </div>
-        <div
-          className="mt-1 h-2 overflow-hidden rounded-full bg-background"
-          role="progressbar"
-          aria-label="Weekly goal"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={goalProgress(party)}
-        >
-          <div
-            className="h-full rounded-full bg-primary"
-            style={{ width: `${goalProgress(party)}%` }}
-          />
-        </div>
-      </div>
+      <WeeklyGoalCard party={party} />
 
       <TooltipProvider>
         <ul className="flex flex-col gap-2" aria-label="Members">
@@ -267,7 +240,12 @@ export default ({ party, selfId, onParty }: PartyViewProps) => {
           <h3 className="text-xs font-semibold text-muted-foreground">
             This week
           </h3>
-          <ul className="flex flex-col gap-1 text-xs" aria-label="Party news">
+          {/* Shows about four lines; the half line hints that it scrolls. */}
+          <ul
+            className="flex max-h-[5.5rem] flex-col gap-1 overflow-y-auto pr-2 text-xs"
+            aria-label="Party news"
+            tabIndex={0}
+          >
             {party.feed.map((item, index) => (
               <li key={index} className="flex justify-between gap-2">
                 <span className="truncate">{describeFeedItem(item)}</span>
