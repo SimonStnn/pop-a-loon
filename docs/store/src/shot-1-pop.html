@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Screenshot 1: pop balloons on any website</title>
+<link rel="stylesheet" href="store.css" />
+<style>
+  .blog-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 30px; border-bottom: 1px solid #eee; }
+  .blog-head b { font: 700 24px Georgia, serif; color: #2b2f3a; }
+  .blog-head nav { display: flex; gap: 22px; font: 15px system-ui, sans-serif; color: #6b7080; }
+  .hero { position: relative; height: 250px; margin: 22px 30px 0; overflow: hidden; border-radius: 10px;
+    background: linear-gradient(180deg, #ffb37a 0%, #ffd9a0 45%, #fff1d2 70%); }
+  .hero i { position: absolute; bottom: 0; left: 0; right: 0; height: 100%; }
+  .m1 { background: #8b6fb8; clip-path: polygon(0 70%, 18% 38%, 34% 62%, 52% 30%, 70% 58%, 86% 40%, 100% 60%, 100% 100%, 0 100%); }
+  .m2 { background: #5e4b92; clip-path: polygon(0 82%, 22% 58%, 40% 78%, 63% 52%, 82% 74%, 100% 62%, 100% 100%, 0 100%); }
+  .m3 { background: #3c3270; clip-path: polygon(0 92%, 30% 76%, 55% 90%, 78% 78%, 100% 88%, 100% 100%, 0 100%); }
+  .sun { position: absolute; left: 62%; top: 22%; width: 70px; height: 70px; border-radius: 50%; background: #fff3c4; box-shadow: 0 0 60px #fff3c4; }
+  article { padding: 22px 30px; color: #2b2f3a; }
+  article h2 { margin: 0 0 6px; font: 700 30px Georgia, serif; }
+  article .meta { margin-bottom: 14px; font: 14px system-ui, sans-serif; color: #8a8fa0; }
+  article p { margin: 0 0 12px; font-size: 17px; line-height: 1.6; color: #444a5a; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="rays"></div>
+  <svg class="cloud far" data-cloud="3" style="left:-60px; top:40px; width:360px"></svg>
+  <svg class="cloud far" data-cloud="9" style="left:880px; top:10px; width:300px"></svg>
+  <svg class="cloud" data-cloud="5" style="left:-80px; top:610px; width:560px"></svg>
+  <svg class="cloud" data-cloud="12" style="left:1010px; top:660px; width:420px"></svg>
+
+  <h1 class="headline" style="left:60px; top:150px; font-size:66px">
+    <span class="ink">Balloons float</span>
+    <span class="ink">up on any</span>
+    <span class="ink">website.</span>
+    <span class="ink yellow" style="margin-top:10px; font-size:84px">Pop them!</span>
+  </h1>
+  <div class="sub" style="left:62px; top:530px">Free · No sign-up · No ads</div>
+
+  <div class="browser" style="left:540px; top:70px; width:690px; height:690px">
+    <div class="bar">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <div class="url">wanderlog.example/dolomites</div>
+      <div class="ext"><img src="/resources/icons/icon-48.png" alt="" /><b>2.5k</b></div>
+    </div>
+    <div class="page">
+      <div class="blog-head"><b>Wanderlog</b><nav><span>Trips</span><span>Gear</span><span>About</span></nav></div>
+      <div class="hero"><span class="sun"></span><i class="m1"></i><i class="m2"></i><i class="m3"></i></div>
+      <article>
+        <h2>Three days in the Dolomites</h2>
+        <div class="meta">12 min read</div>
+        <p>We left before sunrise, when the valley was still blue and quiet. By the time the first lift opened, the peaks had turned orange and the whole ridge seemed to glow.</p>
+        <p>This guide covers the trails we walked, where we slept and what we would pack again.</p>
+      </article>
+    </div>
+  </div>
+
+  <div class="popup" data-route="" style="left:820px; top:136px; transform: scale(0.9)"></div>
+
+  <img class="balloon" src="/resources/balloons/default/balloon.svg" style="left:1010px; top:440px; width:190px; transform: rotate(7deg)" alt="" />
+  <img class="balloon" src="/resources/balloons/default/balloon.svg" style="left:780px; top:560px; width:150px; transform: rotate(-5deg)" alt="" />
+  <img class="balloon glow" src="/resources/balloons/gold/balloon.svg" style="left:410px; top:570px; width:170px; transform: rotate(-4deg)" alt="" />
+
+  <!-- The one being popped -->
+  <img class="balloon" src="/resources/balloons/default/balloon.svg" style="left:560px; top:250px; width:230px; transform: rotate(-4deg)" alt="" />
+  <svg class="burst" data-size="300" style="left:525px; top:185px"></svg>
+  <svg class="cursor" style="left:672px; top:318px; width:74px"></svg>
+</div>
+<script src="scene.js"></script>
+</body>
+</html>

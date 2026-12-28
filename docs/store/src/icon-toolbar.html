@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Toolbar icon</title>
+<!-- The small extension icons (16, 24, 32 px): the game's red balloon with a
+     thicker outline so it stays readable at 16 px. The 48 and 128 px icons
+     use the tile from icon.html.
+     ?size=16          balloon only
+     ?size=16&tile=1   balloon on the blue tile, like the store icon -->
+<style>html, body { margin: 0; background: transparent; overflow: hidden; } svg { display: block; }</style>
+</head>
+<body>
+<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="rubber" cx="38%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#ff8a91" />
+      <stop offset="55%" stop-color="#ff5059" />
+      <stop offset="100%" stop-color="#e23d48" />
+    </radialGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2f8fe0" />
+      <stop offset="60%" stop-color="#4aa8ee" />
+      <stop offset="100%" stop-color="#9fd8ff" />
+    </linearGradient>
+    <clipPath id="tileclip"><rect x="1" y="1" width="30" height="30" rx="7" /></clipPath>
+  </defs>
+  <g id="tile" style="display:none">
+    <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#sky)" />
+  </g>
+  <g id="balloon">
+    <!-- String -->
+    <path d="M16 25.6 q-1.6 1.6 0 3.2 q1.2 1.2 -0.4 2.4" fill="none" stroke="#1e285a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Knot -->
+    <path d="M16 22.6 l-2.6 3 h5.2 z" fill="#ff5059" stroke="#1e285a" stroke-width="2" stroke-linejoin="round" />
+    <!-- Body -->
+    <path d="M16 1.3 C22 1.3 25.6 6 25.6 11.4 C25.6 17.2 21 22.4 16 23.2 C11 22.4 6.4 17.2 6.4 11.4 C6.4 6 10 1.3 16 1.3 Z" fill="url(#rubber)" stroke="#1e285a" stroke-width="2.4" stroke-linejoin="round" />
+    <!-- Shine -->
+    <path d="M10.4 9.6 q0.8 -3.4 4 -4.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity="0.9" />
+  </g>
+  <rect id="edge" style="display:none" x="1" y="1" width="30" height="30" rx="7" fill="none" stroke="#1e285a" stroke-width="2" />
+</svg>
+<script>
+  const q = new URLSearchParams(location.search);
+  const size = Number(q.get('size') || 32);
+  const svg = document.querySelector('svg');
+  svg.setAttribute('width', size); svg.setAttribute('height', size);
+  if (q.get('tile')) {
+    // On the tile the balloon is smaller, sits a bit high and its string runs
+    // off the bottom edge, as in the store icon.
+    document.getElementById('tile').style.display = '';
+    document.getElementById('edge').style.display = '';
+    const b = document.getElementById('balloon');
+    b.setAttribute('transform', 'translate(16 17.5) scale(0.74) translate(-16 -14.5)');
+    b.setAttribute('clip-path', 'url(#tileclip)');
+    // The clip is in the balloon's own coordinates; wrap it so it clips in tile space.
+    const wrap = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    wrap.setAttribute('clip-path', 'url(#tileclip)');
+    b.removeAttribute('clip-path');
+    b.parentNode.insertBefore(wrap, b); wrap.appendChild(b);
+  }
+</script>
+</body>
+</html>

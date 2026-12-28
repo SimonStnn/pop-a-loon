@@ -88,10 +88,15 @@ jobs:
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
-          response=$(curl -sS --fail-with-body -X POST \
+          # Print Google's answer when a call fails: it says why.
+          if ! response=$(curl -sS --fail-with-body -X POST \
             -H "Authorization: Bearer $TOKEN" \
             -T pop-a-loon-chrome.zip \
-            "$API/upload/v2/$ITEM_PATH:upload")
+            "$API/upload/v2/$ITEM_PATH:upload"); then
+            echo "$response"
+            echo "::error::The Chrome Web Store refused the upload. Its answer is above."
+            exit 1
+          fi
           echo "$response"
           state=$(jq -r '.uploadState' <<< "$response")
 
@@ -99,9 +104,14 @@ jobs:
           for _ in $(seq 30); do
             [ "$state" = "IN_PROGRESS" ] || break
             sleep 10
-            state=$(curl -sS --fail-with-body \
+            if ! status=$(curl -sS --fail-with-body \
               -H "Authorization: Bearer $TOKEN" \
-              "$API/v2/$ITEM_PATH:fetchStatus" | jq -r '.lastAsyncUploadState')
+              "$API/v2/$ITEM_PATH:fetchStatus"); then
+              echo "$status"
+              echo "::error::Could not read the upload status. The answer is above."
+              exit 1
+            fi
+            state=$(jq -r '.lastAsyncUploadState' <<< "$status")
             echo "Upload state: $state"
           done
 
