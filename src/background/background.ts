@@ -2,6 +2,7 @@ import { abbreviateNumber } from 'js-abbreviation-number';
 import browser from 'webextension-polyfill';
 import { evaluateSpawnGate } from './spawn-policy';
 import { isValidBalloonName } from '@/balloon-names';
+import { needsConsent } from '@/consent';
 import {
   AlarmName,
   DEV_NOREMOTE,
@@ -80,7 +81,8 @@ const updateBadge = async (count?: number) => {
     | null = null;
   let manualSpawnInFlight: Promise<SpawnBalloonNowResponse> | null = null;
 
-  const setup = async () => {
+  /** Returns false while it waits for the player's consent. */
+  const setup = async (): Promise<boolean> => {
     log.info('Pop-a-loon version:', process.env.npm_package_version);
     log.debug(`Mode: ${process.env.NODE_ENV}`);
     log.debug('Browser:', getBrowser());
@@ -96,6 +98,15 @@ const updateBadge = async (count?: number) => {
 
     // Clear all alarms
     await browser.alarms.clearAll();
+
+    // Contact the server only after the player agreed. The welcome page or the
+    // popup asks for it and then sends `consentGiven`.
+    if (await needsConsent()) {
+      log.info('Waiting for consent');
+      await browser.action.setBadgeText({ text: '' });
+      return false;
+    }
+
     // The browser may stop the background before setup finishes or fails. Keep
     // a fallback armed until then, or nothing would ever start it again.
     await browser.alarms.create('restart', {
@@ -106,7 +117,7 @@ const updateBadge = async (count?: number) => {
     if (!remoteAvailable) {
       log.warn('Remote is not available, retrying in 1 minute');
       await browser.alarms.create('restart', { when: Date.now() + 60000 });
-      return;
+      return true;
     }
 
     // A token from an older version also means this account is already set up.
@@ -131,7 +142,7 @@ const updateBadge = async (count?: number) => {
         log.warn('Account needs recovery');
         await storage.sync.set('needsRecovery', true);
         await browser.alarms.clear('restart');
-        return;
+        return true;
       }
       throw e;
     }
@@ -157,6 +168,7 @@ const updateBadge = async (count?: number) => {
 
     await browser.alarms.clear('restart');
     log.debug('Setup complete');
+    return true;
   };
 
   const getSchedule = async () => await storage.local.get('spawnSchedule');
@@ -473,6 +485,9 @@ const updateBadge = async (count?: number) => {
   };
 
   const doSyncSchedule = async (forceRefresh: boolean) => {
+    // No account yet, so no balloons either.
+    if (await needsConsent()) return;
+
     let schedule: SpawnSchedule | null | undefined = forceRefresh
       ? undefined
       : await getSchedule();
@@ -554,10 +569,13 @@ const updateBadge = async (count?: number) => {
     }
   };
 
-  let backgroundScriptRunning = false;
-  const backgroundScript = async () => {
-    if (backgroundScriptRunning) return;
-    backgroundScriptRunning = true;
+  // Set once started, so setup runs only once. Cleared when it stopped to wait
+  // for consent, so it can run again after that.
+  let backgroundScriptRun: Promise<void> | null = null;
+  const backgroundScript = () =>
+    (backgroundScriptRun ??= runBackgroundScript());
+
+  const runBackgroundScript = async () => {
     try {
       // If extension is being run in firefox, set the browserAction popup
       if (getBrowser() === 'Firefox' && !('action' in browser)) {
@@ -565,7 +583,7 @@ const updateBadge = async (count?: number) => {
         (browser as any).action = (browser as any).browserAction;
       }
 
-      await setup();
+      if (!(await setup())) backgroundScriptRun = null;
     } catch (e) {
       log.error(e);
       log.info('Restarting in 1 minute');
@@ -652,6 +670,12 @@ const updateBadge = async (count?: number) => {
       case 'setLogLevel':
         log.setLevel(message.level);
         break;
+      case 'consentGiven':
+        // A run that began before the player agreed stops without an account:
+        // let it finish first, then run again.
+        await backgroundScriptRun;
+        await backgroundScript();
+        return Boolean(await storage.sync.get('user'));
       case 'onboardingReady': {
         const tabId = sender.tab?.id;
         if (tabId === undefined) return undefined;

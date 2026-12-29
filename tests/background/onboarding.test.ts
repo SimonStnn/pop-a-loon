@@ -82,6 +82,7 @@ jest.mock('webextension-polyfill', () => ({
 
 const remote = {
   isAvailable: jest.fn(),
+  NewUser: jest.fn(),
   getSelf: jest.fn(),
   getConfiguration: jest.fn(),
   getSpawnToken: jest.fn(),
@@ -251,5 +252,71 @@ describe('onboarding', () => {
 
     expect(stored.onboarding).toBeUndefined();
     expect(browserMock.scripting.executeScript).toHaveBeenCalled();
+  });
+
+  describe('without consent', () => {
+    beforeEach(() => {
+      delete stored.token;
+      remote.NewUser.mockResolvedValue({ token: 'new-token' });
+    });
+    const serverCalls = () =>
+      Object.values(remote).flatMap((method) => method.mock.calls).length;
+    const agree = (bg: Awaited<ReturnType<typeof startBackground>>) => {
+      stored.consentedAt = Date.now();
+      return bg.message({ action: 'consentGiven' }, welcomeTab);
+    };
+
+    test('a new install does not contact the server', async () => {
+      const bg = await startBackground();
+      await bg.install();
+      await bg.closeTab(welcomeTab);
+      await jest.advanceTimersByTimeAsync(5 * 60 * 1000);
+
+      expect(serverCalls()).toBe(0);
+      expect(stored.token).toBeUndefined();
+      expect([...alarms.keys()]).toEqual([]);
+    });
+
+    test('agreeing creates one account and sends the first balloon', async () => {
+      const bg = await startBackground();
+      await bg.install();
+      expect(await agree(bg)).toBe(true);
+      await bg.message({ action: 'onboardingReady' }, welcomeTab);
+
+      expect(remote.NewUser).toHaveBeenCalledTimes(1);
+      expect(stored.token).toBe('new-token');
+      expect(sentToWelcomePage()).toBe(true);
+    });
+
+    test('agreeing while the background is still starting works', async () => {
+      const bg = await startBackground();
+      // The start-up run and the consent message overlap.
+      const start = jest.advanceTimersByTimeAsync(500);
+      const agreed = agree(bg);
+      await start;
+      await jest.advanceTimersByTimeAsync(600);
+
+      expect(await agreed).toBe(true);
+      expect(remote.NewUser).toHaveBeenCalledTimes(1);
+    });
+
+    test('agreeing without a connection reports it and tries again', async () => {
+      remote.isAvailable.mockResolvedValue(false);
+      const bg = await startBackground();
+      await bg.install();
+
+      expect(await agree(bg)).toBe(false);
+      expect(remote.NewUser).not.toHaveBeenCalled();
+      expect(alarms.has('restart')).toBe(true);
+    });
+
+    test('a lost token leads to recovery, not to a consent question', async () => {
+      stored.accountInitialized = true;
+      const bg = await startBackground();
+      await bg.install();
+
+      expect(remote.getSelf).toHaveBeenCalled();
+      expect(remote.NewUser).not.toHaveBeenCalled();
+    });
   });
 });

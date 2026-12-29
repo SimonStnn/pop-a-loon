@@ -2,8 +2,10 @@ import { Loader2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import browser from 'webextension-polyfill';
+import DataConsent from '@/components/DataConsent';
 import UpdateUser from '@/components/forms/UpdateUser';
 import { Button } from '@/components/ui/button';
+import { giveConsent, needsConsent } from '@/consent';
 import { BalloonContainerId, Message } from '@/const';
 // The popup's styles, so the welcome page looks the same
 import '@/popup/style.css';
@@ -12,14 +14,23 @@ import PinIllustration from '@/welcome/PinIllustration';
 import { Step, Steps } from '@/welcome/Steps';
 
 /**
- * - intro: what Pop-a-loon is, and the "I'm ready" button
+ * - intro: what Pop-a-loon is, with the question to agree to the data use, or
+ *   an "I'm ready" button for someone who already has an account
+ * - offline: the player agreed, but the account could not be made yet
  * - preparing: waiting for the background to send the balloon
  * - rising: the balloon is on the page
  * - counting: the balloon was popped, waiting for the new count
  * - missed: the balloon floated away
  * - done: the first pop counted
  */
-type Stage = 'intro' | 'preparing' | 'rising' | 'counting' | 'missed' | 'done';
+type Stage =
+  | 'intro'
+  | 'offline'
+  | 'preparing'
+  | 'rising'
+  | 'counting'
+  | 'missed'
+  | 'done';
 
 // After the last balloon is gone, wait this long for a pop before calling it
 // missed: a popped balloon disappears before its count comes back.
@@ -46,7 +57,7 @@ const pinSteps = firefox
   ? 'Click the puzzle piece in your toolbar, then the gear next to Pop-a-loon, and choose "Pin to Toolbar".'
   : 'Click the puzzle piece in your toolbar, then the pin next to Pop-a-loon.';
 
-const Welcome = () => {
+const Welcome = ({ askConsent }: { askConsent: boolean }) => {
   const [stage, setStage] = useState<Stage>('intro');
   const [count, setCount] = useState(0);
   const stageRef = useRef(stage);
@@ -105,6 +116,11 @@ const Welcome = () => {
     sendMessage({ action: 'onboardingReady' });
   };
 
+  const agree = async () => {
+    if (await giveConsent()) ready();
+    else setStage('offline');
+  };
+
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-6 p-6 text-center">
       <img
@@ -127,11 +143,43 @@ const Welcome = () => {
               Spot one? Click it to pop it.
             </p>
           </div>
-          <Button size="lg" onClick={ready}>
-            I'm ready
-          </Button>
-          <Button variant="link" size="xs" onClick={closeTab}>
-            Skip, I'll find them while browsing
+          {askConsent ? (
+            <>
+              <DataConsent onAgree={agree} />
+              <div className="grid justify-items-center gap-1">
+                <Button variant="link" size="xs" onClick={closeTab}>
+                  Not now
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  No balloons and no account until you agree. You can do that
+                  later from the Pop-a-loon icon.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <Button size="lg" onClick={ready}>
+                I'm ready
+              </Button>
+              <Button variant="link" size="xs" onClick={closeTab}>
+                Skip, I'll find them while browsing
+              </Button>
+            </>
+          )}
+        </>
+      )}
+
+      {stage === 'offline' && (
+        <>
+          <div className="grid gap-2">
+            <h1 className="text-2xl font-bold">We can't reach the server</h1>
+            <p className="text-muted-foreground">
+              Pop-a-loon keeps trying. Your first balloon will float up while
+              you browse.
+            </p>
+          </div>
+          <Button size="lg" onClick={closeTab}>
+            Start browsing
           </Button>
         </>
       )}
@@ -208,4 +256,8 @@ const Welcome = () => {
   );
 };
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<Welcome />);
+needsConsent().then((askConsent) =>
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <Welcome askConsent={askConsent} />
+  )
+);

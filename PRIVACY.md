@@ -41,6 +41,21 @@ The `storage` permission saves your settings and anonymous progress; `alarms`
 schedules the next balloon; `idle` avoids spawning while you are away; and
 `scripting` injects the balloon.
 
+## Your consent
+
+After you install Pop-a-loon, the welcome page says what is stored and asks you
+to agree. Until you do, the extension creates no account, shows no balloons and
+sends nothing to the backend. You can also agree later in the extension popup.
+If you delete your account, you are asked again before a new one is made.
+Accounts that existed before this step was added keep working.
+
+Firefox (version 140 and later) also lists two kinds of data when you install:
+
+- **authentication information**: the anonymous account and its token, the
+  optional username and the recovery code;
+- **website activity**: your clicks on balloons. Other clicks, and the website
+  the balloon was on, are not collected.
+
 ## Limited Use of user data
 
 Pop-a-loon's use of information it receives through browser APIs follows the

@@ -177,6 +177,9 @@ export type Endpoint =
   | '/party/invite-code'
   | '/party/leaderboard';
 
+export const privacyPolicyUrl =
+  'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
+
 //
 // * Storage types
 //
@@ -189,6 +192,8 @@ export type SyncStorageStructure = {
   user: User;
   snooze: number | null;
   accountInitialized?: boolean;
+  /** When the player agreed to the data use, in milliseconds since the epoch. */
+  consentedAt?: number;
   needsRecovery?: boolean;
   recoveryCodeSaved?: boolean;
   /** When the user dismissed each message, in milliseconds since the epoch. */
@@ -260,6 +265,11 @@ type GetSpawnTokenMessage = {
   action: 'getSpawnToken';
 };
 
+/** The player agreed to the data use: create the account and start. */
+type ConsentGivenMessage = {
+  action: 'consentGiven';
+};
+
 /** The welcome page asks for its balloon, or for another try. */
 type OnboardingReadyMessage = {
   action: 'onboardingReady';
@@ -312,6 +322,7 @@ export type Message =
   | RefreshBadgeMessage
   | GetDebugInfoMessage
   | GetSpawnTokenMessage
+  | ConsentGivenMessage
   | OnboardingReadyMessage
   | OnboardingSpawnMessage;
 

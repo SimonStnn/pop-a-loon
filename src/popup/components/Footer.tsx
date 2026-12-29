@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from './ui/button';
 import { Separator } from '@/components/ui/separator';
+import { privacyPolicyUrl } from '@/const';
 import remote from '@/remote';
 import { getBrowser, getStoreUrl } from '@/utils';
 
 const discordUrl = 'https://discord.gg/gw5zeYScfq';
-const privacyPolicyUrl =
-  'https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md';
 
 const FooterLink = ({
   href,
