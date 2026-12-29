@@ -70,7 +70,7 @@ Rules the copy and images follow:
 - New summary in [manifest.json](../../manifest.json) (and `package.json`). On
   Chrome the manifest description is the store summary, so it goes live with
   the next release.
-- New name "Pop-a-loon: Balloon Popping Game" in the manifest, because the stores
+- New name "Pop-a-loon: The Balloon Popping Game" in the manifest, because the stores
   seem to weigh the name heavily in search and it says at once what the extension
   is. `short_name` keeps "Pop-a-loon" where the browser has little room. Do not
   add more keywords: Chrome treats that as spam.
