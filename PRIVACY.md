@@ -2,7 +2,7 @@
 version: 1
 last_updated: 2026-12-29
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
-contact: https://github.com/SimonStnn/pop-a-loon/issues
+contact: https://discord.gg/gw5zeYScfq
 ---
 
 # Pop-a-loon — Privacy Policy
@@ -154,7 +154,7 @@ delete the backend account — use Delete account first.
 Pop-a-loon does not require an account, an email address, or any personal
 details to play. We do not knowingly collect personal information from children
 beyond the optional public username described above. If you believe a child has
-provided personal information, please contact us through the issue tracker
+provided personal information, please contact us privately, as described
 below.
 
 ## Changes to this policy
@@ -166,5 +166,8 @@ with a new "Last updated" date.
 
 Pop-a-loon is operated by Simon Stijnen, an individual developer.
 
-Questions about this policy? Open an issue at
-https://github.com/SimonStnn/pop-a-loon/issues.
+- **Private questions**, for example about your own data: join our
+  [Discord server](https://discord.gg/gw5zeYScfq) and send the server owner a
+  private message. Please don't post personal details in a channel.
+- **General questions** about this policy: open an issue at
+  https://github.com/SimonStnn/pop-a-loon/issues. Issues are public.
