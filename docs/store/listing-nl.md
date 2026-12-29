@@ -5,6 +5,10 @@ has a Dutch locale (see "Dutch listing" in the [README](./README.md)). Lines
 marked **[parties]** stay out until a released version has parties. The line
 marked **[Firefox]** is for Firefox only, which has no video field.
 
+## Name
+
+> Pop-a-loon: The Balloon Popping Game
+
 ## Summary
 
 **Chrome** (at most 132 characters):
