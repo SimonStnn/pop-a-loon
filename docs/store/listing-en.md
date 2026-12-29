@@ -9,8 +9,10 @@ version has parties.
 
 ## Name
 
-Keep `Pop-a-loon`. See "Store title" in the README for the option to add a
-keyword.
+> Pop-a-loon: The Balloon Popping Game
+
+The same in every language. On Chrome it comes from the `name` in
+[manifest.json](../../manifest.json). In running text it stays Pop-a-loon.
 
 ## Summary
 
@@ -28,10 +30,13 @@ text in [manifest.json](../../manifest.json)):
 
 ## Description
 
-Same text for both stores.
+Same text for both stores. The line marked **[Firefox]** is for Firefox only:
+it has no video field, but it makes links clickable. Remove the mark when pasting.
 
 ```text
 Balloons float up on the websites you visit. Pop them!
+
+▶ Watch the video (44 seconds): https://www.youtube.com/watch?v=BNANOqwdrtU   [Firefox]
 
 Pop-a-loon is a small game that lives in your browser. Every now and then a balloon drifts up the page you are on: a news site, a recipe, your homework. One click and it pops. Your score goes up, and so does your place on the leaderboard.
 
@@ -61,6 +66,7 @@ Privacy policy: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
 
 JOIN IN
 • Discord: https://discord.gg/gw5zeYScfq
+• YouTube: https://www.youtube.com/@Pop-a-loon
 • TikTok and Instagram: @pop_a_loon
 • Ideas or bugs: https://github.com/SimonStnn/pop-a-loon/issues
 
