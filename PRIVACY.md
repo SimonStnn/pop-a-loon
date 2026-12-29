@@ -1,6 +1,6 @@
 ---
 version: 1
-last_updated: 2026-12-18
+last_updated: 2026-12-29
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
 contact: https://github.com/SimonStnn/pop-a-loon/issues
 ---
@@ -40,6 +40,14 @@ With these permissions the extension:
 The `storage` permission saves your settings and anonymous progress; `alarms`
 schedules the next balloon; `idle` avoids spawning while you are away; and
 `scripting` injects the balloon.
+
+## Limited Use of user data
+
+Pop-a-loon's use of information it receives through browser APIs follows the
+[Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use)
+of the Chrome Web Store User Data Policy. User data is used only to run the game:
+to keep your score, show the leaderboard and parties, and prevent abuse. It is
+not sold, not used for advertising and not used to judge creditworthiness.
 
 ## What we do NOT collect
 
