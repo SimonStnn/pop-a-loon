@@ -156,6 +156,8 @@ export function canHoldBalloons(fullscreenElement: Element | null): boolean {
 }
 
 /**
+ * The only element Pop-a-loon adds to a page: everything else goes inside it.
+ *
  * The balloon container sits in the full-screen element when there is one:
  * anything outside it is drawn behind it.
  */
@@ -167,6 +169,8 @@ export function getBalloonContainer() {
   if (!container) {
     container = document.createElement('div');
     container.id = BalloonContainerId;
+    // Keep it out of the page's layout, also before the stylesheet is loaded
+    container.style.position = 'fixed';
   }
   if (container.parentElement !== parent) parent.appendChild(container);
   return container;
@@ -176,8 +180,11 @@ export async function importStylesheet(
   id: string,
   href: string
 ): Promise<HTMLStyleElement> {
-  const styleElement = document.getElementById(id) as HTMLStyleElement | null;
-  if (styleElement) return styleElement;
+  // Only look in the container: the page can have an element with the same id
+  const styleElement = Array.from(getBalloonContainer().children).find(
+    (element) => element.id === id
+  );
+  if (styleElement) return styleElement as HTMLStyleElement;
 
   // Fetch the CSS file content
   const response = await fetch(href);
@@ -191,6 +198,26 @@ export async function importStylesheet(
   // Append the <style> element to the <head>
   getBalloonContainer().appendChild(style);
   return style;
+}
+
+/** Resolves when the image can be drawn without delay. */
+export async function loadImage(
+  image: HTMLImageElement,
+  src: string
+): Promise<void> {
+  image.src = src;
+  await image.decode();
+}
+
+/** Reject when the promise takes longer than the given time. */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(
+      () => reject(new Error(`Timed out after ${ms} ms`)),
+      ms
+    );
+    promise.then(resolve, reject).finally(() => clearTimeout(timeout));
+  });
 }
 
 export async function askOriginPermissions() {

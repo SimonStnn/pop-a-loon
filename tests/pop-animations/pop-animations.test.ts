@@ -16,6 +16,7 @@ import {
   PopAnimation,
   RubberTear,
 } from '@/pop-animations';
+import { getBalloonContainer } from '@/utils';
 
 fetchMock.enableMocks();
 
@@ -66,14 +67,14 @@ describe('Pop animations', () => {
     test('adds its pieces and removes them when finished', () => {
       create().play();
 
-      expect(document.body.children).toHaveLength(elementCount);
-      Array.from(document.body.children).forEach((element) => {
+      expect(getBalloonContainer().children).toHaveLength(elementCount);
+      Array.from(getBalloonContainer().children).forEach((element) => {
         expect(element.getAttribute('aria-hidden')).toBe('true');
         expect((element as HTMLElement).style.pointerEvents).toBe('none');
       });
 
       animations.forEach((animation) => animation.onfinish?.());
-      expect(document.body.children).toHaveLength(0);
+      expect(getBalloonContainer().children).toHaveLength(0);
     });
 
     test('only uses valid keyframes', () => {
@@ -90,7 +91,7 @@ describe('Pop animations', () => {
   test('does nothing when the image has no size', () => {
     new Dots(createImage(0)).play();
 
-    expect(document.body.children).toHaveLength(0);
+    expect(getBalloonContainer().children).toHaveLength(0);
   });
 
   describe('per balloon', () => {

@@ -1,4 +1,5 @@
 import Balloon, {
+  ASSETS_TIMEOUT_MS,
   balloonResourceLocation,
   PopOptions as BasePopOptions,
   basePopOptions as baseBalloonPopOptions,
@@ -6,7 +7,17 @@ import Balloon, {
 import { BalloonName } from '@/const';
 import storage from '@/managers/storage';
 import { FlyAway, PopAnimation, RubberTear } from '@/pop-animations';
-import { joinPaths, random, randomInRange } from '@/utils';
+import PopSound from '@/pop-sound';
+import {
+  joinPaths,
+  loadImage,
+  random,
+  randomInRange,
+  withTimeout,
+} from '@/utils';
+
+/** A balloon without sound is better than none, so don't wait for it longer. */
+const SOUND_TIMEOUT_MS = 1500;
 
 export type BuildProps = {
   size: number;
@@ -111,6 +122,8 @@ export default class Default extends Balloon {
    */
   public readonly popSound: HTMLAudioElement = new Audio();
 
+  private readonly popSoundPlayer = new PopSound(this.popSound);
+
   /**
    * The URL of the balloon image.
    */
@@ -199,14 +212,19 @@ export default class Default extends Balloon {
     const riseDuration = randomInRange(this.options.riseDuration);
     const waveDuration = randomInRange(this.options.swingDuration);
 
-    // Load the pop sound
-    this.popSound.src = this.popSoundUrl;
-    // Load the balloon image
-    this.balloonImage.src = this.balloonImageUrl;
-    (async () => {
-      // Set volume
-      this.popSound.volume = (await storage.sync.get('config')).popVolume / 100;
-    })();
+    this.waitFor(loadImage(this.balloonImage, this.balloonImageUrl));
+    this.waitFor(
+      withTimeout(this.loadPopSound(), SOUND_TIMEOUT_MS).catch(() => {})
+    );
+    // The user may only interact with the page after the balloon has spawned
+    const warmUp = () => this.popSoundPlayer.warmUp().catch(() => {});
+    this.element.addEventListener('pointerenter', warmUp);
+    this.element.addEventListener('pointerdown', warmUp);
+    // In case the page removes the balloon itself
+    setTimeout(
+      () => this.popSoundPlayer.release(),
+      riseDuration + ASSETS_TIMEOUT_MS
+    );
 
     this.element.classList.add('balloon');
     // Set data attribute
@@ -229,19 +247,19 @@ export default class Default extends Balloon {
     this.element.style.animationDuration = riseDuration.toString() + 'ms';
     this.element.style.animationTimingFunction = 'linear';
     this.element.style.animationFillMode = 'forwards';
-    this.element.style.animationName = 'rise';
+    this.element.style.animationName = 'pop-a-loon-rise';
     this.element.addEventListener('animationend', this.remove.bind(this));
     this.removeWhenOverdue(riseDuration);
 
     // Create a second div and apply the swing animation to it
     const swingElement = document.createElement('div');
     swingElement.setAttribute('data-element', 'swing');
-    swingElement.style.animation = `swing ${waveDuration / 2}s infinite ease-in-out`;
+    swingElement.style.animation = `pop-a-loon-swing ${waveDuration / 2}s infinite ease-in-out`;
     this.element.appendChild(swingElement);
 
     const waveElement = document.createElement('div');
     waveElement.setAttribute('data-element', 'wave');
-    waveElement.style.animation = `wave ${waveDuration / 2}s infinite ease-in-out`;
+    waveElement.style.animation = `pop-a-loon-wave ${waveDuration / 2}s infinite ease-in-out`;
     swingElement.appendChild(waveElement);
     // Start wave animation at -3/4 of the swing animation (makes sure the wave has started before the balloon comes on screen)
     waveElement.style.animationDelay = `-${(waveDuration * 3) / 4}s`;
@@ -249,6 +267,11 @@ export default class Default extends Balloon {
     this.swingDirection(random('left', 'right'));
 
     waveElement.appendChild(this.balloonImage);
+  }
+
+  private async loadPopSound(): Promise<void> {
+    const { popVolume } = await storage.sync.get('config');
+    await this.popSoundPlayer.load(this.popSoundUrl, popVolume / 100);
   }
 
   /**
@@ -286,12 +309,14 @@ export default class Default extends Balloon {
 
   public async pop(event: MouseEvent, options?: PopOptions) {
     options = { ...basePopOptions, ...options };
+    // Play the sound first: removing the balloon closes the audio output
+    if (options.playSound) this.popSoundPlayer.play();
     this.createPopAnimation(event).play();
     super.pop(event, options);
+  }
 
-    if (options.playSound) {
-      // Play the pop sound
-      this.popSound.play();
-    }
+  public remove(event?: Event): void {
+    super.remove();
+    this.popSoundPlayer.release();
   }
 }

@@ -467,7 +467,7 @@ export const devRemoteResponse: Record<Endpoint, any> = new Proxy(
 // * Other
 //
 
-export const BalloonContainerId = 'balloon-container';
+export const BalloonContainerId = 'pop-a-loon-container';
 
 /**
  * Where the content script leaves its spawn result: 'spawned', or why not.

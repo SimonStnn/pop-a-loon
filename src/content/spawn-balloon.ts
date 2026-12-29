@@ -84,13 +84,17 @@ const spawn = async (): Promise<string> => {
 
   const balloon = new Balloon();
   balloon.spawnToken = spawnTokenData?.spawnToken ?? undefined;
-  balloon.rise();
-
-  log.debug('Balloon spawned:', balloon.name);
-
-  log.timeEnd('debug', 'Balloon spawn time');
-  log.groupEnd('debug');
-  return 'spawned';
+  try {
+    await balloon.rise();
+    log.debug('Balloon spawned:', balloon.name);
+    return 'spawned';
+  } catch (e) {
+    log.softwarn('Balloon could not be loaded:', e);
+    return `balloon not loaded (${e})`;
+  } finally {
+    log.timeEnd('debug', 'Balloon spawn time');
+    log.groupEnd('debug');
+  }
 };
 
 // The background reads this right after injecting the script (see

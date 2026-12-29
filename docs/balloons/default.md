@@ -21,6 +21,7 @@ class Default {
   #flyAwayChance: number
   #createPopAnimation(event?: MouseEvent) PopAnimation
   +build() void
+  +remove(event?: Event) void
   +pop() Promise~void~
 }
 Default --|> Balloon
