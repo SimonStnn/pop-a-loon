@@ -9,8 +9,10 @@ version has parties.
 
 ## Name
 
-Keep `Pop-a-loon`. See "Store title" in the README for the option to add a
-keyword.
+> Pop-a-loon: The Balloon Popping Game
+
+The same in every language. On Chrome it comes from the `name` in
+[manifest.json](../../manifest.json). In running text it stays Pop-a-loon.
 
 ## Summary
 

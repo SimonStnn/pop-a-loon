@@ -70,6 +70,10 @@ Rules the copy and images follow:
 - New summary in [manifest.json](../../manifest.json) (and `package.json`). On
   Chrome the manifest description is the store summary, so it goes live with
   the next release.
+- New name "Pop-a-loon: The Balloon Popping Game" in the manifest, because the stores
+  seem to weigh the name heavily in search and it says at once what the extension
+  is. `short_name` keeps "Pop-a-loon" where the browser has little room. Do not
+  add more keywords: Chrome treats that as spam.
 - Five screenshots and two promo tiles in [images/](./images/). They show the
   real popup from a dev build, with made-up data.
 - English and Dutch store copy in the listing files.
@@ -82,7 +86,8 @@ Nothing here changes the live pages by itself. These steps need someone with
 access to the developer dashboards:
 
 1. Write down today's numbers on both stores (see "Measuring").
-2. **Firefox:** paste the summary and description from
+2. **Firefox:** check that the page shows the new name and change it if not.
+   Paste the summary and description from
    [listing-en.md](./listing-en.md), replace the screenshots (1, 2, 3, 5) with
    their captions, set the category to Games & Entertainment only and remove
    the tags. Add the Dutch text from [listing-nl.md](./listing-nl.md) as a
@@ -95,17 +100,15 @@ access to the developer dashboards:
 
 ## Decisions for you
 
-- **Store title.** Chrome and Firefox weigh the name heavily in search. "Pop-a-loon:
-  Balloon Popping Game" would be found by people who do not know the name yet.
-  Downside: the manifest name is also what the browser shows in the extensions
-  menu. If the Firefox dashboard lets you edit the listing name apart from the
-  manifest, try it there first.
 - **Dutch on Chrome.** The Chrome Web Store only offers languages the extension
   itself supports, through a `_locales` folder with at least the name and
   description. Firefox takes the Dutch translation right away. Adding `_locales`
   is a small code change, but it should be checked in both browsers.
 
 ## Measuring
+
+Place of Pop-a-loon in the Firefox Add-ons search on 29 December 2026, with the
+old name and the old summary: "balloon" 8, "balloon game" 6, "balloon pop" 4.
 
 Note these numbers before the change, then four weeks after:
 
