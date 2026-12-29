@@ -1,6 +1,6 @@
 {
   "name": "pop-a-loon",
-  "version": "1.27.0",
+  "version": "1.27.1",
   "description": "Balloons float up on the websites you visit. Pop them, find the rare ones and climb the leaderboard. Free, no sign-up, no ads.",
   "private": true,
   "scripts": {
