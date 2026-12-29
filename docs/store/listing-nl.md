@@ -4,6 +4,10 @@ Dutch copy for Firefox Add-ons, and for the Chrome Web Store once the extension
 has a Dutch locale (see "Dutch listing" in the [README](./README.md)). Lines
 marked **[parties]** stay out until a released version has parties.
 
+## Name
+
+> Pop-a-loon: Balloon Popping Game
+
 ## Summary
 
 **Chrome** (at most 132 characters):
