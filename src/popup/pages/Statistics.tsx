@@ -2,6 +2,7 @@ import { format, subDays } from 'date-fns';
 import { Calendar as CalendarIcon, Globe, CircleUser } from 'lucide-react';
 import React from 'react';
 import { DateRange } from 'react-day-picker';
+import { useSearchParams } from 'react-router-dom';
 import Main from '@/components/Main';
 import Graph from '@/components/graph';
 import { Button } from '@/components/ui/button';
@@ -33,7 +34,11 @@ export default () => {
     from: subDays(new Date(), 7),
     to: new Date(),
   });
-  const [global, setGlobal] = React.useState(true);
+  // The home screen links to the player's own history.
+  const [searchParams] = useSearchParams();
+  const [global, setGlobal] = React.useState(
+    searchParams.get('show') !== 'own'
+  );
 
   const handleDatePresetChange = async (value: string) => {
     const minDate = new Date('2024-07-01');
