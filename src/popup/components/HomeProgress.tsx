@@ -11,10 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { RemoteResponse } from '@/const';
 import log from '@/managers/log';
 import {
-  currentStreak,
   describeStreak,
   describeWeek,
-  historyStart,
+  lastWeekStart,
   placeInRanking,
   rankWindow,
   weeklyPops,
@@ -42,13 +41,10 @@ const loadPlace = async (): Promise<Place> => {
   return { user, rank, rows: placeInRanking(rank, user, topUsers) };
 };
 
-const loadActivity = async () => {
+const loadWeek = async () => {
   const now = new Date();
-  const { history } = await remote.getPopHistory(historyStart(now), now);
-  return {
-    week: describeWeek(weeklyPops(history, now)),
-    streak: describeStreak(currentStreak(history, now)),
-  };
+  const { history } = await remote.getPopHistory(lastWeekStart(now), now);
+  return { goal: describeWeek(weeklyPops(history, now)) };
 };
 
 const ProgressLink = (props: {
@@ -102,8 +98,8 @@ const Ranking = ({ rank, rows }: { rank: number; rows: RankRow[] }) => (
 /** The player's place this month, their goal for this week and their streak. */
 export default () => {
   const [place, setPlace] = useState<Loaded<Place>>(undefined);
-  const [activity, setActivity] =
-    useState<Loaded<Awaited<ReturnType<typeof loadActivity>>>>(undefined);
+  const [week, setWeek] =
+    useState<Loaded<Awaited<ReturnType<typeof loadWeek>>>>(undefined);
 
   useEffect(() => {
     // Apart from each other, so one failing does not hide the other. The
@@ -114,16 +110,16 @@ export default () => {
         log.warn('Could not load the place on the leaderboard', e);
         setPlace(null);
       });
-    loadActivity()
-      .then(setActivity)
+    loadWeek()
+      .then(setWeek)
       .catch((e) => {
         log.warn('Could not load the pop history', e);
-        setActivity(null);
+        setWeek(null);
       });
   }, []);
 
   // Wait for both: rows that come in one by one would push each other around.
-  if (place === undefined || activity === undefined) {
+  if (place === undefined || week === undefined) {
     return (
       <div className="flex flex-col gap-3 pb-2" aria-hidden="true">
         <Skeleton className="mx-auto h-5 w-44" />
@@ -133,7 +129,8 @@ export default () => {
     );
   }
 
-  const hasLinks = (place && !place.rank) || activity?.week || activity?.streak;
+  const streak = describeStreak(place?.user.currentStreak);
+  const hasLinks = (place && !place.rank) || week?.goal || streak;
 
   return (
     <div>
@@ -151,14 +148,14 @@ export default () => {
                 Set a username to see your place
               </ProgressLink>
             ))}
-          {activity?.week && (
+          {week?.goal && (
             <ProgressLink to="/statistics?show=own" icon={BarChart3}>
-              {activity.week}
+              {week.goal}
             </ProgressLink>
           )}
-          {activity?.streak && (
+          {streak && (
             <ProgressLink to="/statistics?show=own" icon={CalendarCheck}>
-              {activity.streak}
+              {streak}
             </ProgressLink>
           )}
         </ul>

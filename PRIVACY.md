@@ -1,6 +1,6 @@
 ---
 version: 1
-last_updated: 2026-12-18
+last_updated: 2026-12-29
 url: https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVACY.md
 contact: https://github.com/SimonStnn/pop-a-loon/issues
 ---
@@ -67,7 +67,9 @@ Data processed:
    real-world identity, although setting an optional username publicly links
    that ID to the username you choose.
 2. **Gameplay data** — the number of balloons popped, broken down by balloon
-   type, with timestamps (used for your stats, graphs, and the leaderboard).
+   type, with timestamps (used for your stats, graphs, and the leaderboard), and
+   your current and longest streak of days in a row with a pop. Only you can
+   see your streak.
 3. **Optional username** — you may choose a public username, which is shown on
    the leaderboard. It is optional and self-provided, and you can change or
    remove it at any time in the extension popup (**Settings → Account**).

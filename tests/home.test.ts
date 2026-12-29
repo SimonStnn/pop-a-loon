@@ -1,9 +1,7 @@
 import {
-  HISTORY_DAYS,
-  currentStreak,
   describeStreak,
   describeWeek,
-  historyStart,
+  lastWeekStart,
   placeInRanking,
   weeklyPops,
 } from '@/popup/home';
@@ -27,46 +25,25 @@ const user = (id: string, count: number): User => ({
   createdAt: '',
 });
 
-describe('historyStart', () => {
-  test('stays within the range the backend answers per day', () => {
-    const days = (now.getTime() - historyStart(now).getTime()) / 86_400_000;
-    expect(days).toBeGreaterThan(HISTORY_DAYS - 1);
-    expect(days).toBeLessThanOrEqual(31);
-  });
-});
-
-describe('currentStreak', () => {
-  test('counts the days up to today', () => {
-    expect(currentStreak(history(4, 0, 2, 1, 2), now).days).toBe(3);
-  });
-
-  test('keeps the streak while today has no pop yet', () => {
-    expect(currentStreak(history(0, 2, 1, 0), now).days).toBe(2);
-  });
-
-  test('ends after a whole day without a pop', () => {
-    expect(currentStreak(history(3, 3, 0, 0), now).days).toBe(0);
-  });
-
-  test('says when the streak may be longer than the history', () => {
-    const full = history(...Array(HISTORY_DAYS).fill(1));
-    expect(currentStreak(full, now)).toEqual({
-      days: HISTORY_DAYS,
-      capped: true,
-    });
-    expect(currentStreak(history(1, 1), now).capped).toBe(false);
-    expect(currentStreak([], now)).toEqual({ days: 0, capped: false });
+describe('lastWeekStart', () => {
+  test.each([
+    ['2026-12-28T00:00:00Z', '2026-12-21T00:00:00.000Z'],
+    ['2026-12-29T15:00:00Z', '2026-12-21T00:00:00.000Z'],
+    ['2027-01-03T23:59:59Z', '2026-12-21T00:00:00.000Z'],
+  ])('on %p is %p', (date, expected) => {
+    expect(lastWeekStart(new Date(date)).toISOString()).toBe(expected);
   });
 });
 
 describe('describeStreak', () => {
   test.each([
-    [{ days: 0, capped: false }, null],
-    [{ days: 1, capped: false }, null],
-    [{ days: 2, capped: false }, '2 days in a row'],
-    [{ days: 31, capped: true }, '31+ days in a row'],
-  ])('describes %j as %p', (streak, expected) => {
-    expect(describeStreak(streak)).toBe(expected);
+    [undefined, null],
+    [0, null],
+    [1, null],
+    [2, '2 days in a row'],
+    [100, '100 days in a row'],
+  ])('describes %p as %p', (days, expected) => {
+    expect(describeStreak(days)).toBe(expected);
   });
 });
 

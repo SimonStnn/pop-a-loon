@@ -2,70 +2,29 @@ import type { HistoryNode, RemoteResponse, User } from '@/const';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Days of history the home screen loads, today included. The backend answers
- * per day for at most 31 days; a longer range comes back in weeks.
- */
-export const HISTORY_DAYS = 31;
-
 /** A single day is not a streak yet. */
 export const MIN_STREAK = 2;
 
-const startOfDayUtc = (date: Date) =>
-  Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+/** Weeks start on Monday, in UTC, like party seasons. */
+const weekStart = (now: Date): number =>
+  Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) -
+  ((now.getUTCDay() + 6) % 7) * DAY_MS;
 
-/** Where the history for the home screen starts. */
-export const historyStart = (now: Date = new Date()): Date =>
-  new Date(startOfDayUtc(now) - (HISTORY_DAYS - 1) * DAY_MS);
+/** Where last week starts, and so the history for the home screen. */
+export const lastWeekStart = (now: Date = new Date()): Date =>
+  new Date(weekStart(now) - 7 * DAY_MS);
 
-/** Balloons popped per UTC day, by the start of that day. */
-const popsPerDay = (history: HistoryNode[]): Map<number, number> => {
-  const days = new Map<number, number>();
-  for (const { date, pops } of history) {
-    const day = startOfDayUtc(date);
-    const total = Object.values(pops).reduce((sum, count) => sum + count, 0);
-    days.set(day, (days.get(day) ?? 0) + total);
-  }
-  return days;
-};
-
-/**
- * Days in a row with a pop, in UTC like the rest of the game. Today only counts
- * once something is popped, but does not end the streak while it can still
- * happen.
- */
-export function currentStreak(
-  history: HistoryNode[],
-  now: Date = new Date()
-): {
-  days: number;
-  /** It may have started before the history. */ capped: boolean;
-} {
-  const pops = popsPerDay(history);
-  const start = historyStart(now).getTime();
-  let day = startOfDayUtc(now);
-  if (!pops.get(day)) day -= DAY_MS;
-
-  let days = 0;
-  while (day >= start && pops.get(day)) {
-    days++;
-    day -= DAY_MS;
-  }
-  return { days, capped: days > 0 && day < start };
-}
-
-/** Balloons popped this week and last week. Weeks start on Monday, in UTC. */
+/** Balloons popped this week and last week. */
 export function weeklyPops(
   history: HistoryNode[],
   now: Date = new Date()
 ): { thisWeek: number; lastWeek: number } {
-  const today = startOfDayUtc(now);
-  const monday = today - ((now.getUTCDay() + 6) % 7) * DAY_MS;
   let thisWeek = 0;
   let lastWeek = 0;
-  for (const [day, count] of popsPerDay(history)) {
-    if (day >= monday) thisWeek += count;
-    else if (day >= monday - 7 * DAY_MS) lastWeek += count;
+  for (const { date, pops } of history) {
+    const total = Object.values(pops).reduce((sum, count) => sum + count, 0);
+    if (date.getTime() >= weekStart(now)) thisWeek += total;
+    else if (date >= lastWeekStart(now)) lastWeek += total;
   }
   return { thisWeek, lastWeek };
 }
@@ -85,11 +44,10 @@ export function describeWeek(weeks: {
   return `${thisWeek} ${thisWeek === 1 ? 'pop' : 'pops'} this week`;
 }
 
-export function describeStreak(
-  streak: ReturnType<typeof currentStreak>
-): string | null {
-  if (streak.days < MIN_STREAK) return null;
-  return `${streak.days}${streak.capped ? '+' : ''} days in a row`;
+/** Missing while the backend does not keep streaks, or before the first pop. */
+export function describeStreak(days: number | undefined): string | null {
+  if (days === undefined || days < MIN_STREAK) return null;
+  return `${days.toLocaleString('en-US')} days in a row`;
 }
 
 export type RankRow = {

@@ -46,6 +46,9 @@ export type User = {
   email?: string;
   hasRecoveryCode?: boolean;
   count: number;
+  /** Days in a row with a pop, in UTC. Only for the player themselves. */
+  currentStreak?: number;
+  longestStreak?: number;
   updatedAt: string;
   createdAt: string;
 };
@@ -334,6 +337,8 @@ const dev_user: User = {
   username: 'John',
   email: '',
   count: 0,
+  currentStreak: 7,
+  longestStreak: 14,
   updatedAt: '2021-10-10T10:00:00Z',
   createdAt: '2021-10-10T10:00:00Z',
 };
