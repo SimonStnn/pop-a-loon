@@ -154,6 +154,8 @@ GitHub release for media, for example `media-2026-12`, with these rules:
 - **No store upload.** Publishing to the stores only runs on a push to `main`,
   so a media release does not start it.
 
-The showcase video for the Chrome listing (30 seconds, 1920×1080) is on
-[media-2026-12](https://github.com/SimonStnn/pop-a-loon/releases/tag/media-2026-12). Chrome only shows a video as a YouTube link, so it also has to be
-uploaded to YouTube. Firefox has no video field.
+The showcase video for the Chrome listing (44 seconds, 1920×1080) is on
+[YouTube](https://www.youtube.com/watch?v=BNANOqwdrtU). Chrome only shows a
+video as a YouTube link, so paste that link in the listing. Firefox has no video
+field, so its description links to the video. The older 30-second version, without parties, is on
+[media-2026-12](https://github.com/SimonStnn/pop-a-loon/releases/tag/media-2026-12).

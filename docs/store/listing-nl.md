@@ -2,7 +2,8 @@
 
 Dutch copy for Firefox Add-ons, and for the Chrome Web Store once the extension
 has a Dutch locale (see "Dutch listing" in the [README](./README.md)). Lines
-marked **[parties]** stay out until a released version has parties.
+marked **[parties]** stay out until a released version has parties. The line
+marked **[Firefox]** is for Firefox only, which has no video field.
 
 ## Name
 
@@ -25,6 +26,8 @@ marked **[parties]** stay out until a released version has parties.
 
 ```text
 Ballonnen zweven omhoog op de websites die je bezoekt. Laat ze knallen!
+
+▶ Bekijk de video (44 seconden, Engels): https://www.youtube.com/watch?v=BNANOqwdrtU   [Firefox]
 
 Pop-a-loon is een klein spel dat in je browser woont. Af en toe zweeft er een ballon omhoog op de pagina waar je bent: een nieuwssite, een recept, je huiswerk. Eén klik en hij knalt. Je score stijgt, en je plaats in het klassement ook.
 
@@ -54,6 +57,7 @@ Privacybeleid (Engels): https://github.com/SimonStnn/pop-a-loon/blob/main/PRIVAC
 
 DOE MEE
 • Discord: https://discord.gg/gw5zeYScfq
+• YouTube: https://www.youtube.com/@Pop-a-loon
 • TikTok en Instagram: @pop_a_loon
 • Ideeën of bugs: https://github.com/SimonStnn/pop-a-loon/issues
 
