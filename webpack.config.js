@@ -4,6 +4,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const path = require('path');
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin');
 const { EnvironmentPlugin, SourceMapDevToolPlugin } = require('webpack');
+const libraryPatches = require('./tasks/library-patches');
 
 function checkEnvVar(varName, defaultValue) {
   if (process.env[varName] === undefined) {
@@ -64,6 +65,9 @@ module.exports = {
     filename: '[name].js',
     chunkFilename: '[name].js',
     path: path.resolve(__dirname, 'dist'),
+    // All files are next to the HTML pages. Without this, webpack adds code
+    // to find the path, which Firefox's validator flags as eval.
+    publicPath: '',
   },
   optimization: {
     splitChunks: {
@@ -92,10 +96,12 @@ module.exports = {
         test: /\.css$/,
         use: ['style-loader', 'css-loader', 'postcss-loader'],
       },
+      ...(mode === 'production' ? [libraryPatches.rule] : []),
     ],
   },
   plugins: [
     ...sourceMapPlugins,
+    ...(mode === 'production' ? [new libraryPatches.CheckPlugin()] : []),
     new EnvironmentPlugin(['REMOTE', 'npm_package_version']),
     new HtmlWebpackPlugin({
       template: './src/popup/index.html', // Specify the path to your HTML template
