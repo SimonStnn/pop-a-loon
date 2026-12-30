@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Pop-a-loon",
+  "name": "Pop-a-loon: The Balloon Popping Game",
+  "short_name": "Pop-a-loon",
   "description": "Balloons float up on the websites you visit. Pop them, find the rare ones and climb the leaderboard. Free, no sign-up, no ads.",
   "permissions": ["storage", "alarms", "idle", "scripting"],
   "host_permissions": ["https://*/*", "http://*/*"],

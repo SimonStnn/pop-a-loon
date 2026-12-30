@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.youtube.com/@Pop-a-loon"><img src="https://img.shields.io/badge/YouTube-ff0000?style=for-the-badge&logo=youtube&logoColor=white" alt="YouTube" height="28"></a>
   <a href="https://www.tiktok.com/@pop_a_loon"><img src="https://img.shields.io/badge/TikTok-000000?style=for-the-badge&logo=tiktok&logoColor=white" alt="TikTok" height="28"></a>
   <a href="https://www.instagram.com/pop_a_loon/"><img src="https://img.shields.io/badge/Instagram-e4405f?style=for-the-badge&logo=instagram&logoColor=white" alt="Instagram" height="28"></a>
   <a href="https://discord.gg/gw5zeYScfq"><img src="https://img.shields.io/badge/Discord-5865f2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" height="28"></a>
@@ -38,6 +39,11 @@
 3. **Pop it.** Your score goes up, and so does your place on the leaderboard.
 
 ## Take a look
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=BNANOqwdrtU"><img src="https://img.youtube.com/vi/BNANOqwdrtU/maxresdefault.jpg" alt="Watch the Pop-a-loon video on YouTube" width="720"></a><br>
+  <b>▶ <a href="https://www.youtube.com/watch?v=BNANOqwdrtU">Watch the video</a> (44 seconds)</b>
+</p>
 
 |                                       Pop balloons anywhere                                       |                                            Find the rare ones                                             |
 | :-----------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------: |
@@ -62,7 +68,7 @@ Don't just take our word for it: read the [privacy policy](./PRIVACY.md) or the 
 ## Join in
 
 - **Play together:** send the link to a friend and try to beat their score.
-- **Follow along:** watch balloons get popped on [TikTok](https://www.tiktok.com/@pop_a_loon) and [Instagram](https://www.instagram.com/pop_a_loon/).
+- **Follow along:** watch balloons get popped on [YouTube](https://www.youtube.com/@Pop-a-loon), [TikTok](https://www.tiktok.com/@pop_a_loon) and [Instagram](https://www.instagram.com/pop_a_loon/).
 - **Talk to us:** join the [Discord](https://discord.gg/gw5zeYScfq).
 - **Found a bug or have an idea?** [Open an issue](https://github.com/SimonStnn/pop-a-loon/issues).
 - **Want to code?** [Build your own balloon](./docs/adding-balloon.md), or start with the [contributing guide](./CONTRIBUTING.md) and the [documentation](./docs/README.md), which also covers [manual installation](./docs/README.md#getting-started).
