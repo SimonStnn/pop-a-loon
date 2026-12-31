@@ -1,7 +1,7 @@
 import {
   BarChart3,
-  CalendarCheck,
   ChevronRight,
+  Flame,
   Trophy,
   type LucideIcon,
 } from 'lucide-react';
@@ -50,6 +50,7 @@ const loadWeek = async () => {
 const ProgressLink = (props: {
   to: string;
   icon: LucideIcon;
+  iconClassName?: string;
   children: React.ReactNode;
 }) => (
   <li>
@@ -57,7 +58,10 @@ const ProgressLink = (props: {
       to={props.to}
       className="flex h-10 items-center gap-2.5 rounded-sm text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <props.icon size={16} className="shrink-0 text-muted-foreground" />
+      <props.icon
+        size={16}
+        className={cn('shrink-0 text-muted-foreground', props.iconClassName)}
+      />
       <span className="flex-grow">{props.children}</span>
       <ChevronRight size={16} className="shrink-0 text-muted-foreground" />
     </Link>
@@ -154,7 +158,11 @@ export default () => {
             </ProgressLink>
           )}
           {streak && (
-            <ProgressLink to="/statistics?show=own" icon={CalendarCheck}>
+            <ProgressLink
+              to="/statistics?show=own"
+              icon={Flame}
+              iconClassName="fill-amber-400 text-orange-600"
+            >
               {streak}
             </ProgressLink>
           )}
