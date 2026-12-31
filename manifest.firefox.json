@@ -4,7 +4,10 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "pop-a-loon@pop-a-loon"
+      "id": "pop-a-loon@pop-a-loon",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo", "websiteActivity"]
+      }
     }
   }
 }
