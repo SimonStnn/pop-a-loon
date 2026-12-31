@@ -263,3 +263,7 @@ export function joinPaths(...paths: string[]): string {
     .filter((part) => part.length)
     .join('/');
 }
+
+/** When the monthly leaderboard starts; the backend counts in UTC. */
+export const startOfMonthUtc = (now: Date = new Date()): Date =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));

@@ -1,7 +1,7 @@
 import { type ClassValue } from 'clsx';
 import { Medal, ChevronLeft, ChevronRight } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ChallengeLink from '@/components/ChallengeLink';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -24,7 +24,7 @@ import {
 import { RemoteResponse } from '@/const';
 import PartyLeaderboard from '@/popup/components/party/PartyLeaderboard';
 import remote from '@/remote';
-import { cn } from '@/utils';
+import { cn, startOfMonthUtc } from '@/utils';
 
 const limit = 10;
 const maxPages = 10;
@@ -40,11 +40,6 @@ const TextSkeleton = ({ className }: { className: ClassValue }) => {
 };
 
 type Leaderboard = RemoteResponse['leaderboard'];
-
-const startOfMonthUtc = () => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-};
 
 const loadingBody = new Array(limit).fill(0).map((_, index) => (
   <TableRow key={index}>
@@ -180,7 +175,11 @@ export default () => {
   const [data, setData] = useState({} as Leaderboard);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [type, setType] = useState<keyof typeof LeaderboardType>('OVERALL');
+  // The home screen links straight to the monthly leaderboard.
+  const [searchParams] = useSearchParams();
+  const [type, setType] = useState<keyof typeof LeaderboardType>(
+    searchParams.get('tab') === 'monthly' ? 'MONTHLY' : 'OVERALL'
+  );
   const monthly = type === 'MONTHLY';
   const parties = type === 'PARTIES';
 
