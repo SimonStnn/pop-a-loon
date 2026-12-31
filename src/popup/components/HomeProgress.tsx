@@ -64,13 +64,13 @@ const ProgressLink = (props: {
   </li>
 );
 
-/** The player between the places next to them. The whole block is one link. */
+/** The player between the places next to them. Only the line above is a link. */
 const Ranking = ({ rank, rows }: { rank: number; rows: RankRow[] }) => (
-  <section className="group relative mb-3">
-    <h2 className="mb-2 text-center text-base font-semibold">
+  <section className="mb-3">
+    <h2 className="mb-1 text-center text-sm">
       <Link
         to="/general?tab=monthly"
-        className="after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+        className="inline-block rounded-sm px-2 py-1 text-muted-foreground underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         You are #{rank} this month
       </Link>
