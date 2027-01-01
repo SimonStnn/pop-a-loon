@@ -48,7 +48,7 @@ class BackendAPI {
   private static instance: BackendAPI;
   private static readonly BASE_URL =
     process.env.NODE_ENV === 'production'
-      ? 'https://pop-a-loon.stijnen.be'
+      ? 'https://api.pop-a-loon.com'
       : 'http://localhost:3000';
 
   private available: boolean | null = null;
