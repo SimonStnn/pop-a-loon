@@ -53,7 +53,7 @@ schedules the next balloon; `idle` avoids spawning while you are away; and
 ## What anonymous data is processed
 
 Pop-a-loon can be used fully anonymously. Anonymous data is synced with the
-backend service at `https://pop-a-loon.stijnen.be`; no cookies are used for
+backend service at `https://api.pop-a-loon.com`; no cookies are used for
 tracking. Once the anonymous account has been created, requests to the backend
 carry its access token in an HTTP header. To keep your pop count, stats, and
 leaderboard position in sync across browsers, the extension creates an
